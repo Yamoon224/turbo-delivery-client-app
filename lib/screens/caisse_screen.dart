@@ -1,0 +1,613 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+
+import '../routes/app_routes.dart';
+import '../utils/app_text_styles.dart';
+import '../utils/appcolors.dart';
+import '../widgets/gradient_text.dart';
+import '../widgets/primary_button.dart';
+
+class CaisseScreen extends StatefulWidget {
+  const CaisseScreen({super.key});
+
+  @override
+  State<CaisseScreen> createState() => _CaisseScreenState();
+}
+
+class _CaisseScreenState extends State<CaisseScreen>
+    with TickerProviderStateMixin {
+  late TabController _paymentTabController;
+
+  Map<String, String>? _thirdPartyInfo;
+
+  @override
+  void initState() {
+    super.initState();
+    _paymentTabController = TabController(length: 2, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _paymentTabController.dispose();
+    super.dispose();
+  }
+
+  List<Map<String, dynamic>> orderItems = [
+    {
+      'name': 'Double Burger au fromage',
+      'image': 'assets/images/food4.png',
+      'price': 8500,
+      'quantity': 1,
+    },
+    {
+      'name': 'Burger au poulet',
+      'image': 'assets/images/food3.png',
+      'price': 8500,
+      'quantity': 1,
+    },
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('À la caisse'),
+      ),
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _buildOrderSection(),
+              const SizedBox(height: 16),
+              _buildDeliverySection(),
+              const SizedBox(height: 10),
+              _buildProgramDeliveryButton(),
+              const SizedBox(height: 20),
+              _buildPaymentMethodSection(),
+              const SizedBox(height: 20),
+              Padding(
+                padding: const EdgeInsets.only(bottom: 20),
+                child: PrimaryButton(
+                  onPressed: () {},
+                  text: 'Valider la commande',
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildOrderSection() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        border: Border.all(color: AppColors.lightGrey),
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GradientText(
+            'Votre commande',
+            style: AppTextStyles.body(size: "text4", fontWeight: "bold"),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Text(
+                'Vous avez ${orderItems.length} articles chez',
+                style: AppTextStyles.body(),
+              ),
+              GradientText(
+                ' Agha',
+                style: AppTextStyles.body(fontWeight: "bold"),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: orderItems.length,
+            separatorBuilder: (_, __) => const SizedBox(height: 16),
+            itemBuilder: (context, index) {
+              final item = orderItems[index];
+              return _buildOrderItem(
+                item['name'],
+                item['image'],
+                item['price'],
+                item['quantity'],
+                index,
+              );
+            },
+          ),
+          _buildOrderSummary(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDeliverySection() {
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: AppColors.lightGrey),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GradientText(
+            'Livraison à',
+            style: AppTextStyles.body(
+              size: "text4",
+              fontWeight: "bold",
+            ),
+          ),
+          const SizedBox(height: 10),
+          _buildDeliveryInfo(),
+          const SizedBox(height: 10),
+          _buildGiftSection(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDeliveryInfo() {
+    return Row(
+      children: [
+        Container(
+          width: 60,
+          height: 60,
+          decoration: BoxDecoration(
+            image: const DecorationImage(
+              image: AssetImage('assets/images/map.png'),
+              fit: BoxFit.cover,
+            ),
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      'Ajoutez des informations sur la destination',
+                      style: AppTextStyles.body(
+                        size: "text7",
+                      ),
+                    ),
+                  ),
+                  _buildQuantityButton(
+                    TablerIcons.plus,
+                    AppColors.primaryRed,
+                    gradient: AppColors.linearGradient,
+                    onPressed: () {
+                      Navigator.pushNamed(
+                          context, AppRoutes.findlocationscreen);
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 5),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: _buildPhoneNumberSection(),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildPhoneNumberSection() {
+    return GestureDetector(
+      onTap: () {
+        // Action pour modifier le numéro de téléphone
+      },
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(70),
+          color: AppColors.lightGrey.withOpacity(0.5),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(TablerIcons.phone, size: 20),
+            const SizedBox(width: 5),
+            Text(
+              "+225 05 05 06 88 99",
+              style: AppTextStyles.body(),
+            ),
+            const SizedBox(width: 5),
+            Container(
+              height: 25,
+              width: 25,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.lightOrange,
+              ),
+              child: const Center(
+                child: Icon(
+                  TablerIcons.edit,
+                  color: AppColors.white,
+                  size: 15,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildProgramDeliveryButton() {
+    return GestureDetector(
+      onTap: () async {
+        DateTimeRange? dateRange = await showDateRangePicker(
+          context: context,
+          firstDate: DateTime.now(),
+          lastDate: DateTime.now().add(const Duration(days: 365)),
+          builder: (BuildContext context, Widget? child) {
+            return Theme(
+              data: ThemeData().copyWith(
+                primaryColor: AppColors.primaryRed,
+                colorScheme: ColorScheme(
+                  brightness: Brightness.light,
+                  primary: AppColors.primaryRed,
+                  onPrimary: Colors.white,
+                  primaryContainer: AppColors.primaryRed,
+                  secondary: AppColors.primaryRed.withOpacity(0.2),
+                  onSecondary: Colors.white,
+                  error: Colors.red,
+                  onError: Colors.white,
+                  surface: Colors.white,
+                  onSurface: Colors.black,
+                ),
+              ),
+              child: child!,
+            );
+          },
+        );
+
+        if (dateRange != null) {
+          // Traiter la plage de dates sélectionnée
+          print("Date de début : ${dateRange.start}");
+          print("Date de fin : ${dateRange.end}");
+          // Vous pouvez ajouter ici la logique pour gérer les dates sélectionnées
+        }
+      },
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(15),
+          border: Border.all(color: Colors.grey.shade300),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(TablerIcons.calendar_month, size: 20),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                "Programmer la livraison",
+                style: AppTextStyles.body(fontWeight: "semibold"),
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Icon(TablerIcons.chevron_right,
+                size: 20, color: AppColors.lightGrey),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGiftSection() {
+    if (_thirdPartyInfo != null) {
+      return Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          border: Border.all(color: AppColors.lightGrey),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: [
+            const Icon(TablerIcons.gift),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  GradientText(
+                    'Envoi à Mr ${_thirdPartyInfo!['name']}',
+                    style:
+                        AppTextStyles.body(size: "text5", fontWeight: "bold"),
+                  ),
+                  Text(
+                    "Retirer ce contact, si c'est vous le destinataire",
+                    style: AppTextStyles.body(
+                        size: "text7", color: AppColors.mediumGrey),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              icon: const Icon(TablerIcons.minus, color: AppColors.primaryRed),
+              onPressed: () {
+                setState(() {
+                  _thirdPartyInfo = null;
+                });
+              },
+            ),
+          ],
+        ),
+      );
+    } else {
+      return GestureDetector(
+        onTap: () async {
+          final result = await Navigator.pushNamed(
+                  context, AppRoutes.thirdpartyinformationsscreen)
+              as Map<String, String>?;
+          if (result != null) {
+            setState(() {
+              _thirdPartyInfo = result;
+            });
+          }
+        },
+        child: Container(
+          height: 53,
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: AppColors.lightGreen.withOpacity(0.1),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Row(
+            children: [
+              const Icon(TablerIcons.gift),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Vous envoyez à une tierce personne',
+                      style: AppTextStyles.body(size: "text5"),
+                    ),
+                    Text(
+                      'Ajoutez sa destination',
+                      style: AppTextStyles.body(size: "text7"),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+  }
+
+  // Mise à jour de la méthode _buildOrderItem
+  Widget _buildOrderItem(
+      String name, String imagePath, int price, int quantity, int index) {
+    return SizedBox(
+      height: 80,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(15),
+            child: Image.asset(
+              imagePath,
+              width: 80,
+              height: 80,
+              fit: BoxFit.cover,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  style: AppTextStyles.body(size: "text4"),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      height: 32,
+                      width: 100,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        color: AppColors.lightGrey.withOpacity(0.3),
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          _buildQuantityButton(
+                            TablerIcons.minus,
+                            AppColors.lightGrey,
+                            onPressed: () => _updateQuantity(index, -1),
+                          ),
+                          Text('$quantity'),
+                          _buildQuantityButton(
+                            TablerIcons.plus,
+                            AppColors.primaryRed,
+                            gradient: AppColors.linearGradient,
+                            onPressed: () => _updateQuantity(index, 1),
+                          ),
+                        ],
+                      ),
+                    ),
+                    GradientText(
+                      '${price.toString()} F CFA',
+                      style: AppTextStyles.body(size: "text4"),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Mise à jour de la méthode _buildQuantityButton
+  Widget _buildQuantityButton(IconData icon, Color color,
+      {Gradient? gradient, VoidCallback? onPressed}) {
+    return GestureDetector(
+      onTap: onPressed,
+      child: Container(
+        height: 20,
+        width: 20,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          gradient: gradient,
+          color: color,
+        ),
+        child: Icon(icon, size: 15, color: AppColors.white),
+      ),
+    );
+  }
+
+  // Nouvelle méthode pour mettre à jour la quantité
+  void _updateQuantity(int index, int change) {
+    setState(() {
+      orderItems[index]['quantity'] =
+          (orderItems[index]['quantity'] + change).clamp(0, 99);
+      if (orderItems[index]['quantity'] == 0) {
+        orderItems.removeAt(index);
+      }
+    });
+  }
+
+  // Mise à jour de la méthode _buildOrderSummary
+  Widget _buildOrderSummary() {
+    int total = 0;
+    for (var item in orderItems) {
+      total += ((item['price'] as int) * (item['quantity'] as int));
+    }
+
+    return Column(
+      children: [
+        for (var item in orderItems)
+          _buildSummaryRow('${item['name']} (${item['quantity']})',
+              '${(item['price'] * item['quantity'])} F CFA'),
+        _buildSummaryRow('Frais de services', '1 500 F CFA'),
+        _buildSummaryRow('Livraison', '1 000 F CFA'),
+        const Divider(height: 32, color: AppColors.lightGrey),
+        _buildSummaryRow('Total', '${(total + 2500)} F CFA', isTotal: true),
+      ],
+    );
+  }
+
+  Widget _buildSummaryRow(String label, String amount, {bool isTotal = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          isTotal
+              ? GradientText(label,
+                  style: AppTextStyles.body(fontWeight: "bold", size: "text4"))
+              : Text(label, style: AppTextStyles.body()),
+          isTotal
+              ? GradientText(amount,
+                  style: AppTextStyles.body(fontWeight: "bold", size: "text4"))
+              : Text(amount, style: AppTextStyles.body()),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPaymentMethodSection() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(15),
+        border: Border.all(color: AppColors.lightGrey),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          GradientText(
+            'Moyen de paiement',
+            style: AppTextStyles.body(size: "text4", fontWeight: "bold"),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 40,
+            width: double.infinity,
+            child: TabBar(
+              controller: _paymentTabController,
+              tabAlignment: TabAlignment.fill, // Changé de center à fill
+              isScrollable: false, // Changé de true à false
+              dividerHeight: 0,
+              indicatorSize: TabBarIndicatorSize.tab,
+              labelStyle: AppTextStyles.body(color: AppColors.white),
+              unselectedLabelStyle: AppTextStyles.body(color: AppColors.black),
+              indicator: BoxDecoration(
+                gradient: AppColors.linearGradient,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              tabs: const [
+                SizedBox(
+                  height: 40,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center, // Ajouté
+                    children: [
+                      Icon(TablerIcons.cash, color: AppColors.lightGrey),
+                      SizedBox(width: 10),
+                      Tab(
+                        child: Text(
+                          'En espèces',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(
+                  height: 40,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center, // Ajouté
+                    children: [
+                      Tab(
+                        child: Text(
+                          'Payer en ligne',
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              padding: EdgeInsets.zero,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

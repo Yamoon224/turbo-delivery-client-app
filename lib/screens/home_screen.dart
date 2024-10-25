@@ -1,0 +1,237 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import '../utils/app_text_styles.dart';
+import '../utils/appcolors.dart';
+import '../widgets/settings_container.dart';
+import 'favoris_screen.dart';
+import 'home_container.dart';
+import 'messages_screen.dart';
+import 'order_food_screen.dart';
+import 'orders_screen.dart';
+import 'settings_screen.dart';
+
+class HomeScreen extends StatefulWidget {
+  const HomeScreen({super.key});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  int _selectedIndex = 0;
+
+  void _onItemTapped(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
+    Navigator.pop(context);
+    // switch (index) {
+    //   case 1:
+    //     Navigator.pushNamed(context, AppRoutes.profilscreen);
+    //     break;
+    // }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      drawer: _buildDrawer(),
+      appBar: _buildAppBar(),
+      body: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 20),
+        child: Builder(
+          builder: (context) {
+            switch (_selectedIndex) {
+              case 0:
+                return const HomeContainer();
+              case 1:
+                return const FavorisScreen();
+              case 2:
+                return const OrdersScreen();
+              case 3:
+                return const MessagesScreen();
+              case 4:
+                return const SettingsContainer();
+              default:
+                return const HomeContainer();
+            }
+          },
+        ),
+      ),
+    );
+  }
+
+  AppBar _buildAppBar() {
+    return AppBar(
+      title: _selectedIndex != 0
+          ? const SizedBox.shrink()
+          : Align(
+              alignment: Alignment.centerLeft,
+              child: SizedBox(
+                width: 200,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Bonjour, Hélène',
+                        style: AppTextStyles.body(size: "text4")),
+                    const SizedBox(height: 4), // Ajout d'un espace vertical
+                    Row(
+                      children: [
+                        const Icon(TablerIcons.map_pin_filled,
+                            color: Colors.black, size: 16),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: DefaultTextStyle(
+                            style: AppTextStyles.body(size: "text5"),
+                            child: const Text('Marcory Zone 4',
+                                overflow: TextOverflow.ellipsis),
+                          ),
+                        ),
+                        const Icon(TablerIcons.chevron_down,
+                            color: Colors.black, size: 16),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+      leading: Builder(
+        builder: (BuildContext context) {
+          return GestureDetector(
+            onTap: () {
+              Scaffold.of(context).openDrawer();
+            },
+            child: const Padding(
+              padding: EdgeInsets.only(left: 15),
+              child: CircleAvatar(
+                backgroundImage: AssetImage('assets/images/profil.jpeg'),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildDrawer() {
+    return Drawer(
+      backgroundColor: AppColors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+      child: Padding(
+        padding: const EdgeInsets.only(top: 60, bottom: 10),
+        child: Column(
+          children: [
+            _buildDrawerHeader(),
+            const SizedBox(height: 20),
+            Expanded(child: _buildDrawerItems()),
+            _buildDrawerItem(5, TablerIcons.mail, 'Nous contacter',
+                isContact: true),
+            _buildDrawerItem(6, TablerIcons.logout, 'Se déconnecter',
+                isLogout: true),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDrawerHeader() {
+    return Container(
+      height: 45,
+      margin: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: AppColors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.4),
+            spreadRadius: 2,
+            blurRadius: 5,
+            offset: const Offset(0, 0),
+          ),
+        ],
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Row(
+        children: [
+          const CircleAvatar(
+            backgroundImage: AssetImage('assets/images/profil.jpeg'),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Sandrine Assi', style: AppTextStyles.body()),
+              Text('sadekbranding@gmail.com',
+                  style: AppTextStyles.body(size: "text7")),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDrawerItems() {
+    return ListView(
+      padding: EdgeInsets.zero,
+      children: [
+        _buildDrawerItem(0, TablerIcons.home, 'Accueil'),
+        _buildDrawerItem(1, TablerIcons.heart, 'Mes favoris'),
+        _buildDrawerItem(2, TablerIcons.checkup_list, 'Mes commandes'),
+        _buildDrawerItem(3, TablerIcons.message, 'Mes Messages'),
+        _buildDrawerItem(4, TablerIcons.settings, 'Paramètres'),
+      ],
+    );
+  }
+
+  Widget _buildDrawerItem(int index, IconData icon, String title,
+      {bool isLogout = false, bool isContact = false}) {
+    bool isSelected = _selectedIndex == index;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 300),
+      decoration: isSelected && !isLogout && !isContact
+          ? const BoxDecoration(
+              gradient: AppColors.linearGradient,
+            )
+          : null,
+      child: ListTile(
+        minTileHeight: 50,
+        leading: isLogout
+            ? ShaderMask(
+                shaderCallback: (Rect bounds) {
+                  return AppColors.linearGradient.createShader(bounds);
+                },
+                child: Icon(icon, color: Colors.white),
+              )
+            : Icon(icon, color: isSelected ? Colors.white : Colors.black),
+        title: isLogout
+            ? ShaderMask(
+                shaderCallback: (Rect bounds) {
+                  return AppColors.linearGradient.createShader(bounds);
+                },
+                child: Text(
+                  title,
+                  style: AppTextStyles.body(color: Colors.white),
+                ),
+              )
+            : Text(
+                title,
+                style: AppTextStyles.body(
+                    color: isSelected ? Colors.white : Colors.black),
+              ),
+        onTap: () {
+          if (isLogout) {
+            // Ajoutez ici la logique de déconnexion
+            Navigator.of(context).pop();
+          } else if (isContact) {
+            // Ajoutez ici la logique pour "Nous contacter"
+            Navigator.of(context).pop();
+            // Vous pouvez ajouter d'autres actions ici, comme ouvrir une page de contact
+          } else {
+            _onItemTapped(index);
+          }
+        },
+      ),
+    );
+  }
+}
