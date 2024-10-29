@@ -4,9 +4,11 @@ import '../screens/account_screen.dart';
 import '../screens/add_destination_information_screen.dart';
 import '../screens/add_position_screen.dart';
 import '../screens/caisse_screen.dart';
+import '../screens/cancel_order_screen.dart';
 import '../screens/cart_screen.dart';
 import '../screens/chat_screen.dart';
 import '../screens/courier_asking_screen.dart';
+import '../screens/create_shop_screen.dart';
 import '../screens/faq_screen.dart';
 import '../screens/favoris_screen.dart';
 import '../screens/files_and_links_screen.dart';
@@ -18,16 +20,18 @@ import '../screens/home_screen.dart';
 import '../screens/item_search_screen.dart';
 import '../screens/language_screen.dart';
 import '../screens/location_permission_screen.dart';
-import '../screens/messages_screen.dart';
+import '../screens/messages_container.dart';
 import '../screens/notifications_screen.dart';
 import '../screens/onboarding_screen.dart';
+import '../screens/order_done_screen.dart';
 import '../screens/order_food_screen.dart';
-import '../screens/orders_screen.dart';
+import '../screens/orders_container.dart';
 import '../screens/otp_screen.dart';
 import '../screens/password_set_screen.dart';
 import '../screens/politics_screen.dart';
 import '../screens/profil_creation.dart';
 import '../screens/race_screen.dart';
+import '../screens/rate_screen.dart';
 import '../screens/restaurant_screen.dart';
 import '../screens/restaurants_menu_screen.dart';
 import '../screens/shop_detail_screen.dart';
@@ -75,6 +79,10 @@ class AppRoutes {
   static const String helpscreen = '/helpscreen';
   static const String faqscreen = '/faqscreen';
   static const String politicsscreen = '/politicsscreen';
+  static const String cancelorderscreen = '/cancelorderscreen';
+  static const String ratescreen = '/ratescreen';
+  static const String orderdonescreen = '/orderdonescreen';
+  static const String createshopscreen = '/createshopscreen';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -90,10 +98,10 @@ class AppRoutes {
         return _createRoute(const HomeScreen());
       case favorisscreen:
         return _createRoute(const FavorisScreen());
-      case ordersscreen:
-        return _createRoute(const OrdersScreen());
-      case messagescreen:
-        return _createRoute(const MessagesScreen());
+      // case ordersscreen:
+      //   return _createRoute(const OrdersScreen());
+      // case messagescreen:
+      //   return _createRoute(const MessagesScreen());
       case otpscreen:
         final args = settings.arguments as String;
         return _createRoute(OtpScreen(phoneNumber: args));
@@ -109,6 +117,7 @@ class AppRoutes {
           shopName: args['shopName'],
           shopImage: args['shopImage'],
           item: args['item'],
+          isCustomerService: args['isCustomerService'] ?? false,
         ));
       case shopdetailscreen:
         final args = settings.arguments as Map<String, dynamic>;
@@ -121,7 +130,10 @@ class AppRoutes {
       case orderfoodscreen:
         return _createRoute(const OrderFoodScreen());
       case itemsearchscreen:
-        return _createRoute(const ItemSearchScreen());
+        final args = settings.arguments as String?;
+        return _createRoute(ItemSearchScreen(
+          foodType: args,
+        ));
       case filteritemscreen:
         return _createRoute(const FilterItemScreen());
       case restaurantsmenuscreen:
@@ -134,7 +146,11 @@ class AppRoutes {
       case courieraskingscreen:
         return _createRoute(const CourierAskingScreen());
       case racescreen:
-        return _createRoute(const RaceScreen());
+        final args = settings.arguments as Map<String, dynamic>;
+        return _createRoute(RaceScreen(
+          hasOrder: args['hasOrder'],
+          orderItem: args['orderItem'],
+        ));
       case fooddetailscreen:
         final args = settings.arguments as Map<String, dynamic>;
         return _createRoute(FoodDetailScreen(
@@ -164,6 +180,14 @@ class AppRoutes {
         return _createRoute(const FaqScreen());
       case politicsscreen:
         return _createRoute(const PoliticsScreen());
+      case cancelorderscreen:
+        return _createRoute(const CancelOrderScreen());
+      case ratescreen:
+        return _createRoute(const RateScreen());
+      case orderdonescreen:
+        return _createRoute(const OrderDoneScreen());
+      case createshopscreen:
+        return _createRoute(const CreateShopScreen());
       default:
         return MaterialPageRoute(
           builder: (_) => Scaffold(

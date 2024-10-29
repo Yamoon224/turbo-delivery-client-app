@@ -165,7 +165,10 @@ class _CourierAskingScreenState extends State<CourierAskingScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 20),
             child: PrimaryButton(
               onPressed: () {
-                Navigator.pushNamed(context, AppRoutes.racescreen);
+                Navigator.pushNamed(context, AppRoutes.racescreen, arguments: {
+                  "hasOrder": false,
+                  "orderItem": null,
+                });
               },
               text: "Confirmer la commande",
             ),

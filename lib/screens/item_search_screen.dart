@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:provider/provider.dart';
 
+import '../models/item.dart';
+import '../providers/cart_provider.dart';
 import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
 import '../widgets/gradient_text.dart';
+import '../widgets/primary_button.dart';
 
 class ItemSearchScreen extends StatefulWidget {
-  const ItemSearchScreen({super.key});
+  final String? foodType;
+  const ItemSearchScreen({super.key, this.foodType});
 
   @override
   State<ItemSearchScreen> createState() => _ItemSearchScreenState();
@@ -56,44 +62,51 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
     {
       "name": "Poulet pané au citron et à l'ail",
       "time": "30 min",
-      "price": "5 500 F CFA",
+      "price": "5500 F CFA",
       "image": "assets/images/food3.png",
+      "restaurantId": "agha",
     },
     {
       "name": "Double burger au fromage",
       "time": "30 min",
-      "price": "5 500 F CFA",
+      "price": "5500 F CFA",
       "image": "assets/images/food4.png",
+      "restaurantId": "agha",
     },
     {
       "name": "Shawarma",
       "time": "30 min",
-      "price": "5 500 F CFA",
+      "price": "5500 F CFA",
       "image": "assets/images/food5.png",
+      "restaurantId": "agha",
     },
     {
       "name": "Pizza",
       "time": "30 min",
-      "price": "5 500 F CFA",
+      "price": "5500 F CFA",
       "image": "assets/images/food6.png",
+      "restaurantId": "agha",
     },
     {
       "name": "Pizza",
       "time": "30 min",
-      "price": "5 500 F CFA",
+      "price": "5500 F CFA",
       "image": "assets/images/food6.png",
+      "restaurantId": "agha",
     },
     {
       "name": "Pizza",
       "time": "30 min",
-      "price": "5 500 F CFA",
+      "price": "5500 F CFA",
       "image": "assets/images/food6.png",
+      "restaurantId": "agha",
     },
     {
       "name": "Pizza",
       "time": "30 min",
-      "price": "5 500 F CFA",
+      "price": "5500 F CFA",
       "image": "assets/images/food6.png",
+      "restaurantId": "agha",
     },
   ];
 
@@ -139,8 +152,20 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
     super.initState();
     _searchTabController =
         TabController(length: searchCategories.length, vsync: this);
-    _foodTabController =
-        TabController(length: foodCategories.length, vsync: this);
+
+    // Initialiser _foodTabController avec l'index correspondant à foodType
+    int initialIndex = 0;
+    if (widget.foodType != null) {
+      initialIndex = foodCategories.indexOf(widget.foodType!);
+      if (initialIndex == -1)
+        initialIndex = 0; // Si foodType n'est pas trouvé, utiliser l'index 0
+    }
+
+    _foodTabController = TabController(
+      length: foodCategories.length,
+      vsync: this,
+      initialIndex: initialIndex,
+    );
 
     _controller = AnimationController(
       duration: const Duration(milliseconds: 300),
@@ -183,374 +208,459 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Row(
-            children: [
-              Expanded(
-                child: selectedRestaurant.isEmpty
-                    ? TextFormField(
-                        controller: searchController,
-                        onChanged: (value) {
-                          setState(() {
-                            isSearching = value.isNotEmpty;
-                          });
-                        },
-                        style: AppTextStyles.body(),
-                        decoration: InputDecoration(
-                          hintText: "Chercher ici...",
-                          filled: true,
-                          fillColor: AppColors.white,
-                          hintStyle:
-                              AppTextStyles.body(color: AppColors.mediumGrey),
-                          prefixIcon: const Icon(TablerIcons.search, size: 25),
-                          suffixIcon: isSearching
-                              ? GestureDetector(
-                                  onTap: () {
-                                    setState(() {
-                                      searchController.clear();
-                                      isSearching = false;
-                                    });
-                                  },
-                                  child: Padding(
-                                    padding: const EdgeInsets.all(12),
-                                    child: Container(
-                                      height: 16,
-                                      width: 16,
-                                      decoration: const BoxDecoration(
-                                        color: AppColors.mediumGrey,
-                                        shape: BoxShape.circle,
+    return Stack(
+      children: [
+        Scaffold(
+          appBar: AppBar(
+            title: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: selectedRestaurant.isEmpty
+                        ? TextFormField(
+                            controller: searchController,
+                            onChanged: (value) {
+                              setState(() {
+                                isSearching = value.isNotEmpty;
+                              });
+                            },
+                            style: AppTextStyles.body(),
+                            decoration: InputDecoration(
+                              hintText: "Chercher ici...",
+                              filled: true,
+                              fillColor: AppColors.white,
+                              hintStyle: AppTextStyles.body(
+                                  color: AppColors.mediumGrey),
+                              prefixIcon:
+                                  const Icon(TablerIcons.search, size: 25),
+                              suffixIcon: isSearching
+                                  ? GestureDetector(
+                                      onTap: () {
+                                        setState(() {
+                                          searchController.clear();
+                                          isSearching = false;
+                                        });
+                                      },
+                                      child: Padding(
+                                        padding: const EdgeInsets.all(12),
+                                        child: Container(
+                                          height: 16,
+                                          width: 16,
+                                          decoration: const BoxDecoration(
+                                            color: AppColors.mediumGrey,
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: const Center(
+                                            child: Icon(TablerIcons.x,
+                                                size: 13,
+                                                color: AppColors.white),
+                                          ),
+                                        ),
                                       ),
-                                      child: const Center(
-                                        child: Icon(TablerIcons.x,
-                                            size: 13, color: AppColors.white),
-                                      ),
+                                    )
+                                  : null,
+                              border: _buildInputBorder(),
+                              enabledBorder: _buildInputBorder(),
+                              focusedBorder: _buildInputBorder(),
+                              disabledBorder: _buildInputBorder(),
+                            ),
+                          )
+                        : Container(
+                            height: 43, // Ajoutez une hauteur fixe
+                            padding: const EdgeInsets.symmetric(
+                                horizontal: 12, vertical: 5),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(15),
+                              border: Border.all(color: Colors.grey.shade400),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(TablerIcons.search,
+                                    size: 25, color: AppColors.mediumGrey),
+                                const SizedBox(width: 5),
+                                Expanded(
+                                  child: SingleChildScrollView(
+                                    scrollDirection: Axis.horizontal,
+                                    child: Row(
+                                      children:
+                                          selectedRestaurant.map((restaurant) {
+                                        return Padding(
+                                          padding:
+                                              const EdgeInsets.only(right: 8),
+                                          child: Container(
+                                            padding: const EdgeInsets.symmetric(
+                                                horizontal: 8, vertical: 4),
+                                            decoration: BoxDecoration(
+                                              color: AppColors.primaryOrange
+                                                  .withOpacity(0.2),
+                                              borderRadius:
+                                                  BorderRadius.circular(20),
+                                            ),
+                                            child: Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                DefaultTextStyle(
+                                                  style: AppTextStyles.body(
+                                                    size: 'text5',
+                                                    color: AppColors.mediumGrey,
+                                                  ),
+                                                  child: Text(restaurant),
+                                                ),
+                                                const SizedBox(width: 4),
+                                                GestureDetector(
+                                                  onTap: () {
+                                                    setState(() {
+                                                      selectedRestaurant
+                                                          .remove(restaurant);
+                                                      if (selectedRestaurant
+                                                          .isEmpty) {
+                                                        filterData.remove(
+                                                            'restaurants');
+                                                      } else {
+                                                        filterData[
+                                                                'restaurants'] =
+                                                            selectedRestaurant;
+                                                      }
+                                                    });
+                                                  },
+                                                  child: Container(
+                                                    padding:
+                                                        const EdgeInsets.all(2),
+                                                    decoration: BoxDecoration(
+                                                      color: AppColors
+                                                          .mediumGrey
+                                                          .withOpacity(0.5),
+                                                      shape: BoxShape.circle,
+                                                    ),
+                                                    child: const Center(
+                                                      child: Icon(TablerIcons.x,
+                                                          size: 10,
+                                                          weight: 10,
+                                                          color:
+                                                              AppColors.white),
+                                                    ),
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        );
+                                      }).toList(),
                                     ),
                                   ),
-                                )
-                              : null,
-                          border: _buildInputBorder(),
-                          enabledBorder: _buildInputBorder(),
-                          focusedBorder: _buildInputBorder(),
-                          disabledBorder: _buildInputBorder(),
-                        ),
-                      )
-                    : Container(
-                        height: 43, // Ajoutez une hauteur fixe
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 5),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(15),
-                          border: Border.all(color: Colors.grey.shade400),
-                        ),
-                        child: Row(
-                          children: [
-                            const Icon(TablerIcons.search,
-                                size: 25, color: AppColors.mediumGrey),
-                            const SizedBox(width: 5),
-                            Expanded(
-                              child: SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: Row(
-                                  children:
-                                      selectedRestaurant.map((restaurant) {
-                                    return Padding(
-                                      padding: const EdgeInsets.only(right: 8),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 8, vertical: 4),
-                                        decoration: BoxDecoration(
-                                          color: AppColors.primaryOrange
-                                              .withOpacity(0.2),
-                                          borderRadius:
-                                              BorderRadius.circular(20),
-                                        ),
-                                        child: Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            DefaultTextStyle(
-                                              style: AppTextStyles.body(
-                                                size: 'text5',
-                                                color: AppColors.mediumGrey,
-                                              ),
-                                              child: Text(restaurant),
-                                            ),
-                                            const SizedBox(width: 4),
-                                            GestureDetector(
-                                              onTap: () {
-                                                setState(() {
-                                                  selectedRestaurant
-                                                      .remove(restaurant);
-                                                  if (selectedRestaurant
-                                                      .isEmpty) {
-                                                    filterData
-                                                        .remove('restaurants');
-                                                  } else {
-                                                    filterData['restaurants'] =
-                                                        selectedRestaurant;
-                                                  }
-                                                });
-                                              },
-                                              child: Container(
-                                                padding:
-                                                    const EdgeInsets.all(2),
-                                                decoration: BoxDecoration(
-                                                  color: AppColors.mediumGrey
-                                                      .withOpacity(0.5),
-                                                  shape: BoxShape.circle,
-                                                ),
-                                                child: const Center(
-                                                  child: Icon(TablerIcons.x,
-                                                      size: 10,
-                                                      weight: 10,
-                                                      color: AppColors.white),
-                                                ),
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    );
-                                  }).toList(),
                                 ),
+                              ],
+                            ),
+                          ),
+                  ),
+                  const SizedBox(width: 10),
+                  GestureDetector(
+                    onTap: () async {
+                      final result = await Navigator.pushNamed(
+                          context, AppRoutes.filteritemscreen);
+                      if (result != null && result is Map<String, dynamic>) {
+                        setState(() {
+                          filterData = result;
+                          selectedRestaurant = filterData['restaurants'] ?? '';
+                        });
+                        // Utilisez filterData pour mettre à jour votre recherche ou votre affichage
+                        print('Données du filtre : $filterData');
+                      }
+                    },
+                    child: const Icon(TablerIcons.adjustments_horizontal,
+                        size: 30),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          body: SafeArea(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: isSearching
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Align(
+                          alignment: Alignment.center,
+                          child: Container(
+                            height: 30,
+                            decoration: BoxDecoration(
+                              border: Border.all(color: Colors.grey.shade300),
+                              borderRadius: BorderRadius.circular(5),
+                            ),
+                            child: TabBar(
+                              controller: _searchTabController,
+                              tabAlignment: TabAlignment.center,
+                              isScrollable: true,
+                              dividerHeight: 0,
+                              indicatorSize: TabBarIndicatorSize.tab,
+                              labelStyle: AppTextStyles.body(
+                                  size: "text7", color: AppColors.white),
+                              unselectedLabelStyle: AppTextStyles.body(
+                                  size: "text7", color: AppColors.black),
+                              indicator: BoxDecoration(
+                                gradient: AppColors.linearGradient,
+                                borderRadius: BorderRadius.circular(5),
+                              ),
+                              tabs: searchCategories
+                                  .map((itemCategorie) => Tab(
+                                        child:
+                                            Center(child: Text(itemCategorie)),
+                                      ))
+                                  .toList(),
+                              padding: EdgeInsets.zero,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Expanded(
+                          child: ListView.builder(
+                            shrinkWrap: true,
+                            physics: const BouncingScrollPhysics(),
+                            itemCount: restaurants.length,
+                            itemBuilder: (context, index) {
+                              final restaurant = restaurants[index];
+                              return GestureDetector(
+                                onTap: () {
+                                  print(restaurant);
+                                  Navigator.pushNamed(
+                                    context,
+                                    AppRoutes.restaurantscreen,
+                                    arguments: restaurant,
+                                  );
+                                },
+                                child: _buildRestaurantItem(
+                                  name: restaurant["name"],
+                                  logo: restaurant["logo"],
+                                  image: restaurant["image"],
+                                  duration: restaurant["duration"],
+                                  rating: restaurant["rating"],
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            GradientText(
+                              'Récents',
+                              style: AppTextStyles.body(
+                                size: 'text4',
+                                fontWeight: 'bold',
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            SizedBox(
+                              height: 40,
+                              child: ListView.builder(
+                                scrollDirection: Axis.horizontal,
+                                shrinkWrap: true,
+                                itemCount: recentItems.length,
+                                itemBuilder: (context, index) {
+                                  return _buildRecentChip(recentItems[index]);
+                                },
                               ),
                             ),
                           ],
                         ),
-                      ),
-              ),
-              const SizedBox(width: 10),
-              GestureDetector(
-                onTap: () async {
-                  final result = await Navigator.pushNamed(
-                      context, AppRoutes.filteritemscreen);
-                  if (result != null && result is Map<String, dynamic>) {
-                    setState(() {
-                      filterData = result;
-                      selectedRestaurant = filterData['restaurants'] ?? '';
-                    });
-                    // Utilisez filterData pour mettre à jour votre recherche ou votre affichage
-                    print('Données du filtre : $filterData');
-                  }
-                },
-                child: const Icon(TablerIcons.adjustments_horizontal, size: 30),
-              ),
-            ],
-          ),
-        ),
-      ),
-      body: SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: isSearching
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: [
-                    Align(
-                      alignment: Alignment.center,
-                      child: Container(
-                        height: 30,
-                        decoration: BoxDecoration(
-                          border: Border.all(color: Colors.grey.shade300),
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        child: TabBar(
-                          controller: _searchTabController,
-                          tabAlignment: TabAlignment.center,
-                          isScrollable: true,
-                          dividerHeight: 0,
-                          indicatorSize: TabBarIndicatorSize.tab,
-                          labelStyle: AppTextStyles.body(
-                              size: "text7", color: AppColors.white),
-                          unselectedLabelStyle: AppTextStyles.body(
-                              size: "text7", color: AppColors.black),
-                          indicator: BoxDecoration(
-                            gradient: AppColors.linearGradient,
+                        const SizedBox(height: 20),
+                        Container(
+                          height: 30,
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Colors.grey.shade300),
                             borderRadius: BorderRadius.circular(5),
                           ),
-                          tabs: searchCategories
-                              .map((itemCategorie) => Tab(
-                                    child: Center(child: Text(itemCategorie)),
-                                  ))
-                              .toList(),
-                          padding: EdgeInsets.zero,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Expanded(
-                      child: ListView.builder(
-                        shrinkWrap: true,
-                        physics: const BouncingScrollPhysics(),
-                        itemCount: restaurants.length,
-                        itemBuilder: (context, index) {
-                          final restaurant = restaurants[index];
-                          return GestureDetector(
-                            onTap: () {
-                              print(restaurant);
-                              Navigator.pushNamed(
-                                context,
-                                AppRoutes.restaurantscreen,
-                                arguments: restaurant,
-                              );
-                            },
-                            child: _buildRestaurantItem(
-                              name: restaurant["name"],
-                              logo: restaurant["logo"],
-                              image: restaurant["image"],
-                              duration: restaurant["duration"],
-                              rating: restaurant["rating"],
+                          child: TabBar(
+                            controller: _foodTabController,
+                            tabAlignment: TabAlignment.center,
+                            isScrollable: true,
+                            dividerHeight: 0,
+                            indicatorSize: TabBarIndicatorSize.tab,
+                            labelStyle:
+                                AppTextStyles.body(color: AppColors.white),
+                            unselectedLabelStyle:
+                                AppTextStyles.body(color: AppColors.black),
+                            indicator: BoxDecoration(
+                              gradient: AppColors.linearGradient,
+                              borderRadius: BorderRadius.circular(5),
                             ),
-                          );
-                        },
-                      ),
-                    ),
-                  ],
-                )
-              : Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        GradientText(
-                          'Récents',
-                          style: AppTextStyles.body(
-                            size: 'text4',
-                            fontWeight: 'bold',
+                            tabs: foodCategories
+                                .map((label) => Tab(
+                                      child: Center(child: Text(label)),
+                                    ))
+                                .toList(),
+                            padding: EdgeInsets.zero,
                           ),
                         ),
                         const SizedBox(height: 10),
-                        SizedBox(
-                          height: 40,
+                        Expanded(
                           child: ListView.builder(
-                            scrollDirection: Axis.horizontal,
-                            shrinkWrap: true,
-                            itemCount: recentItems.length,
+                            itemCount: foodItems.length,
                             itemBuilder: (context, index) {
-                              return _buildRecentChip(recentItems[index]);
+                              return GestureDetector(
+                                  onTap: () {
+                                    Navigator.pushNamed(
+                                        context, AppRoutes.fooddetailscreen,
+                                        arguments: foodItems[index]);
+                                  },
+                                  child: _buildFoodItem(foodItems[index]));
                             },
                           ),
                         ),
                       ],
                     ),
-                    const SizedBox(height: 20),
-                    Container(
-                      height: 30,
-                      decoration: BoxDecoration(
-                        border: Border.all(color: Colors.grey.shade300),
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                      child: TabBar(
-                        controller: _foodTabController,
-                        tabAlignment: TabAlignment.center,
-                        isScrollable: true,
-                        dividerHeight: 0,
-                        indicatorSize: TabBarIndicatorSize.tab,
-                        labelStyle: AppTextStyles.body(
-                            size: "text7", color: AppColors.white),
-                        unselectedLabelStyle: AppTextStyles.body(
-                            size: "text7", color: AppColors.black),
-                        indicator: BoxDecoration(
-                          gradient: AppColors.linearGradient,
-                          borderRadius: BorderRadius.circular(5),
-                        ),
-                        tabs: foodCategories
-                            .map((label) => Tab(
-                                  child: Center(child: Text(label)),
-                                ))
-                            .toList(),
-                        padding: EdgeInsets.zero,
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Expanded(
-                      child: ListView.builder(
-                        itemCount: foodItems.length,
-                        itemBuilder: (context, index) {
-                          return _buildFoodItem(foodItems[index]);
-                        },
-                      ),
+            ),
+          ),
+        ),
+        Consumer<CartProvider>(
+          builder: (context, cart, child) {
+            if (cart.items.isEmpty) return const SizedBox.shrink();
+
+            return Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.white.withOpacity(0.5),
+                      spreadRadius: 1,
+                      blurRadius: 10,
                     ),
                   ],
                 ),
+                child: PrimaryButton(
+                  icon: TablerIcons.shopping_cart_plus,
+                  onPressed: () {
+                    Navigator.pushNamed(context, AppRoutes.cartscreen);
+                  },
+                  text:
+                      'Voir mon panier (${cart.itemCount} ${cart.itemCount > 1 ? 'articles' : 'article'})',
+                ),
+              ),
+            );
+          },
         ),
-      ),
+      ],
     );
   }
 
   Widget _buildFoodItem(Map<String, dynamic> item) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: SizedBox(
-        height: 75,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: Image.asset(
-                item['image'],
-                width: 96,
-                height: 80,
-                fit: BoxFit.contain,
+    return Consumer<CartProvider>(builder: (context, cartProvider, snapshot) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: SizedBox(
+          height: 75,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(10),
+                child: Image.asset(
+                  item['image'],
+                  width: 96,
+                  height: 80,
+                  fit: BoxFit.contain,
+                ),
               ),
-            ),
-            const SizedBox(width: 15),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    item['name'],
-                    style:
-                        AppTextStyles.body(size: 'text5', fontWeight: 'bold'),
-                  ),
-                  Row(
-                    children: [
-                      const Icon(TablerIcons.clock,
-                          size: 16, color: Colors.grey),
-                      const SizedBox(width: 5),
-                      Text(
-                        item['time'],
-                        style: AppTextStyles.body(color: Colors.grey),
-                      ),
-                    ],
-                  ),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      GradientText(
-                        item['price'],
-                        style: AppTextStyles.body(
-                          color: AppColors.primaryRed,
-                          fontWeight: 'bold',
+              const SizedBox(width: 15),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      item['name'],
+                      style:
+                          AppTextStyles.body(size: 'text5', fontWeight: 'bold'),
+                    ),
+                    Row(
+                      children: [
+                        const Icon(TablerIcons.clock,
+                            size: 16, color: Colors.grey),
+                        const SizedBox(width: 5),
+                        Text(
+                          item['time'],
+                          style: AppTextStyles.body(color: Colors.grey),
                         ),
-                      ),
-                      Container(
-                        height: 24,
-                        padding: const EdgeInsets.symmetric(horizontal: 15),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(10),
-                          gradient: AppColors.linearGradient,
+                      ],
+                    ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        GradientText(
+                          item['price'],
+                          style: AppTextStyles.body(
+                            color: AppColors.primaryRed,
+                            fontWeight: 'bold',
+                          ),
                         ),
-                        child: const Center(
-                          child: Icon(TablerIcons.shopping_cart,
-                              color: AppColors.white, size: 15),
+                        GestureDetector(
+                          onTap: () {
+                            try {
+                              cartProvider.addItem(
+                                Item(
+                                  id: (cartProvider.items.length + 1)
+                                      .toString(), // Assurez-vous d'avoir un ID unique
+                                  name: item['name'],
+                                  image: item['image'],
+                                  price: double.parse(
+                                      item['price'].replaceAll(' F CFA', '')),
+                                  duration: item['time'],
+                                  restaurantId: item[
+                                      'restaurantId'], // Ajoutez l'ID du restaurant
+                                ),
+                              );
+                              // ScaffoldMessenger.of(context).showSnackBar(
+                              //   const SnackBar(
+                              //     content: Text('Article ajouté au panier'),
+                              //     duration: Duration(seconds: 2),
+                              //   ),
+                              // );
+                            } catch (e) {
+                              print(e);
+                              // ScaffoldMessenger.of(context).showSnackBar(
+                              //   SnackBar(
+                              //     content: Text(e.toString()),
+                              //     backgroundColor: Colors.red,
+                              //     duration: const Duration(seconds: 2),
+                              //   ),
+                              // );
+                            }
+                          },
+                          child: Container(
+                            height: 24,
+                            padding: const EdgeInsets.symmetric(horizontal: 15),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(10),
+                              gradient: AppColors.linearGradient,
+                            ),
+                            child: const Center(
+                              child: Icon(TablerIcons.shopping_cart,
+                                  color: AppColors.white, size: 15),
+                            ),
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
-    );
+      );
+    });
   }
 
   Widget _buildRecentChip(String label) {
@@ -625,6 +735,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                 child: GestureDetector(
                   onTap: () {
                     setState(() {
+                      HapticFeedback.lightImpact();
                       favorites[name] = !(favorites[name] ?? false);
                       if (favorites[name]!) {
                         _controllers[name]!.forward();

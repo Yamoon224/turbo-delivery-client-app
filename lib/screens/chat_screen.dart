@@ -7,6 +7,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import 'package:path_provider/path_provider.dart';
 
+import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
 import '../widgets/gradient_text.dart';
@@ -14,15 +15,18 @@ import '../widgets/primary_button.dart';
 import '../widgets/secondary_button.dart';
 
 class ChatScreen extends StatefulWidget {
-  const ChatScreen(
-      {super.key,
-      required this.shopName,
-      required this.shopImage,
-      required this.item});
+  const ChatScreen({
+    super.key,
+    required this.shopName,
+    required this.shopImage,
+    required this.item,
+    this.isCustomerService = false,
+  });
 
   final String shopName;
   final String shopImage;
   final Map<String, dynamic> item;
+  final bool isCustomerService;
   @override
   State<ChatScreen> createState() => _ChatScreenState();
 }
@@ -41,37 +45,49 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
-    _messages.add({
-      'type': 'text',
-      'content':
-          "Discuter via Turbo Delivery pour des raisons de sécurité\n• Exigez le paiement après livraison\n• Commandez via Turbo Delivery",
-      'time': DateTime(2023, 1, 1, 13, 58),
-      'isMe': false,
-      'isAdmin': true,
-    });
 
-    // Ajout du message système
-    _messages.add({
-      'type': 'system',
-      'content': "Formulaire de livraison à domicile",
-      'time': DateTime.now(),
-    });
+    if (widget.isCustomerService) {
+      _messages.add({
+        'type': 'text',
+        'content':
+            "Cher client, votre commande a été prise en compte vous allez recevoir votre repas dans pratiquement\n47 min. Vous pouvez suivre le progression de votre commande sur la carte.",
+        'time': DateTime.now(),
+        'isMe': false,
+        'isAdmin': true,
+      });
+    } else {
+      _messages.add({
+        'type': 'text',
+        'content':
+            "Discuter via Turbo Delivery pour des raisons de sécurité\n• Exigez le paiement après livraison\n• Commandez via Turbo Delivery",
+        'time': DateTime(2023, 1, 1, 13, 58),
+        'isMe': false,
+        'isAdmin': true,
+      });
 
-    // Ajout du formulaire
-    _messages.add({
-      'type': 'form',
-      'content': {
-        'subtitle': 'Nouvelle commande',
-        'details': '3 robe | 102 000 F',
-        'fields': [
-          {'icon': TablerIcons.map_pin_filled, 'label': 'Lieu de reception'},
-          {'icon': TablerIcons.user, 'label': 'Destinataire', 'value': 'Moi'},
-          {'icon': TablerIcons.phone, 'label': 'Numéro de téléphone'},
-        ],
-      },
-      'time': DateTime.now(),
-      'isMe': false,
-    });
+      // Ajout du message système
+      _messages.add({
+        'type': 'system',
+        'content': "Formulaire de livraison à domicile",
+        'time': DateTime.now(),
+      });
+
+      // Ajout du formulaire
+      _messages.add({
+        'type': 'form',
+        'content': {
+          'subtitle': 'Nouvelle commande',
+          'details': '3 robe | 102 000 F',
+          'fields': [
+            {'icon': TablerIcons.map_pin_filled, 'label': 'Lieu de reception'},
+            {'icon': TablerIcons.user, 'label': 'Destinataire', 'value': 'Moi'},
+            {'icon': TablerIcons.phone, 'label': 'Numéro de téléphone'},
+          ],
+        },
+        'time': DateTime.now(),
+        'isMe': false,
+      });
+    }
   }
 
   String _formatTime(DateTime time) {
@@ -250,24 +266,32 @@ class _ChatScreenState extends State<ChatScreen> {
         title: Stack(
           alignment: Alignment.center,
           children: [
-            Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  height: 23,
-                  width: 23,
-                  decoration: BoxDecoration(
-                    image: DecorationImage(
-                      image: AssetImage(widget.shopImage),
-                      fit: BoxFit.cover,
+            widget.isCustomerService
+                ? const Text(
+                    'Turbo Service',
+                    style: TextStyle(
+                      color: Color(0xFFEF4444),
+                      fontWeight: FontWeight.bold,
                     ),
-                    shape: BoxShape.circle,
+                  )
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        height: 23,
+                        width: 23,
+                        decoration: BoxDecoration(
+                          image: DecorationImage(
+                            image: AssetImage(widget.shopImage),
+                            fit: BoxFit.cover,
+                          ),
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Text(widget.shopName),
+                    ],
                   ),
-                ),
-                const SizedBox(width: 10),
-                Text(widget.shopName),
-              ],
-            ),
           ],
         ),
       ),
@@ -469,9 +493,19 @@ class _ChatScreenState extends State<ChatScreen> {
                             ),
                           ),
                           ElevatedButton(
-                            onPressed: () {
-                              Navigator.pop(context);
-                            },
+                            onPressed: !widget.isCustomerService
+                                ? () {
+                                    Navigator.pop(context);
+                                  }
+                                : () {
+                                    print(widget.isCustomerService);
+                                    Navigator.pushNamed(
+                                        context, AppRoutes.racescreen,
+                                        arguments: {
+                                          "hasOrder": true,
+                                          "orderItem": widget.item,
+                                        });
+                                  },
                             style: ElevatedButton.styleFrom(
                               elevation: 0,
                               padding: const EdgeInsets.symmetric(
@@ -482,7 +516,9 @@ class _ChatScreenState extends State<ChatScreen> {
                               ),
                             ),
                             child: Text(
-                              "Voir l’annoce",
+                              widget.isCustomerService
+                                  ? "Voir la course"
+                                  : "Voir l'annonce",
                               style: AppTextStyles.body(color: AppColors.white),
                             ),
                           ),
@@ -986,11 +1022,11 @@ class AdminMessageBubble extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    "Bonjour cher client !\nVeuillez suivre ces instructions pour une bonne transaction",
-                    style: AppTextStyles.body(fontWeight: "bold"),
-                  ),
-                  const SizedBox(height: 4),
+                  // Text(
+                  //   "Bonjour cher client !\nVeuillez suivre ces instructions pour une bonne transaction",
+                  //   style: AppTextStyles.body(fontWeight: "bold"),
+                  // ),
+                  // const SizedBox(height: 4),
                   Text(
                     message,
                     style: AppTextStyles.body(color: AppColors.black),
@@ -1136,7 +1172,7 @@ class MultiImageMessageBubble extends StatelessWidget {
       context: context,
       builder: (BuildContext context) {
         return Dialog(
-          child: Container(
+          child: SizedBox(
             width: double.infinity,
             height: double.infinity,
             child: Stack(
@@ -1247,79 +1283,79 @@ class FormMessageBubble extends StatelessWidget {
                   const SizedBox(height: 5),
                   ...formData['fields'].map<Widget>((field) {
                     return Padding(
-                      padding: const EdgeInsets.only(bottom: 8, left: 30),
-                      child: SizedBox(
-                        height: 40,
-                        child: TextFormField(
-                          enabled: actionTaken == null ||
-                              field['label'] == 'Message',
-                          decoration: InputDecoration(
-                            prefixIcon: Icon(
-                              field['icon'],
-                              size: 20,
-                              color: AppColors.mediumGrey.withOpacity(0.8),
-                            ),
-                            suffixIcon: field['value'] != null
-                                ? Container(
-                                    height: 20,
-                                    width: 20,
-                                    margin: const EdgeInsets.only(
-                                        right: 10, top: 10, bottom: 10),
-                                    decoration: BoxDecoration(
-                                      color: AppColors.primaryRed,
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Center(
-                                      child: Text(
-                                        field['value'],
-                                        style: AppTextStyles.body(
-                                            size: 'text7',
-                                            color: AppColors.white),
+                        padding: const EdgeInsets.only(bottom: 8, left: 30),
+                        child: SizedBox(
+                          height: 40,
+                          child: TextFormField(
+                            enabled: actionTaken == null ||
+                                field['label'] == 'Message',
+                            decoration: InputDecoration(
+                              prefixIcon: Icon(
+                                field['icon'],
+                                size: 20,
+                                color: AppColors.mediumGrey.withOpacity(0.8),
+                              ),
+                              suffixIcon: field['value'] != null
+                                  ? Container(
+                                      height: 20,
+                                      width: 20,
+                                      margin: const EdgeInsets.only(
+                                          right: 10, top: 10, bottom: 10),
+                                      decoration: BoxDecoration(
+                                        color: AppColors.primaryRed,
+                                        borderRadius: BorderRadius.circular(10),
                                       ),
-                                    ))
-                                : field['label'] == 'Lieu de reception'
-                                    ? Image.asset(
-                                        'assets/images/mapsmallicon.png',
-                                        width: 20,
-                                        height: 20,
-                                      )
-                                    : null,
-                            hintText: field['label'],
-                            hintStyle: AppTextStyles.body(
-                              color: AppColors.mediumGrey.withOpacity(0.8),
+                                      child: Center(
+                                        child: Text(
+                                          field['value'],
+                                          style: AppTextStyles.body(
+                                              size: 'text7',
+                                              color: AppColors.white),
+                                        ),
+                                      ))
+                                  : field['label'] == 'Lieu de reception'
+                                      ? Image.asset(
+                                          'assets/images/mapsmallicon.png',
+                                          width: 20,
+                                          height: 20,
+                                        )
+                                      : null,
+                              hintText: field['label'],
+                              hintStyle: AppTextStyles.body(
+                                color: AppColors.mediumGrey.withOpacity(0.8),
+                              ),
+                              contentPadding: const EdgeInsets.symmetric(
+                                  vertical: 10, horizontal: 12),
+                              border: OutlineInputBorder(
+                                borderSide: const BorderSide(
+                                    color: AppColors.lightGrey),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              focusedBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(
+                                    color: AppColors.lightGrey),
+                              ),
+                              enabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: const BorderSide(
+                                    color: AppColors.lightGrey),
+                              ),
+                              disabledBorder: OutlineInputBorder(
+                                borderRadius: BorderRadius.circular(10),
+                                borderSide: BorderSide(
+                                    color:
+                                        AppColors.lightGrey.withOpacity(0.5)),
+                              ),
                             ),
-                            contentPadding: const EdgeInsets.symmetric(
-                                vertical: 10, horizontal: 12),
-                            border: OutlineInputBorder(
-                              borderSide:
-                                  const BorderSide(color: AppColors.lightGrey),
-                              borderRadius: BorderRadius.circular(10),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              borderSide:
-                                  const BorderSide(color: AppColors.lightGrey),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              borderSide:
-                                  const BorderSide(color: AppColors.lightGrey),
-                            ),
-                            disabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(10),
-                              borderSide: BorderSide(
-                                  color: AppColors.lightGrey.withOpacity(0.5)),
+                            style: AppTextStyles.body(
+                              color: actionTaken == null ||
+                                      field['label'] == 'Message'
+                                  ? AppColors.black
+                                  : AppColors.mediumGrey,
                             ),
                           ),
-                          style: AppTextStyles.body(
-                            color: actionTaken == null ||
-                                    field['label'] == 'Message'
-                                ? AppColors.black
-                                : AppColors.mediumGrey,
-                          ),
-                        ),
-                      ),
-                    );
+                        ));
                   }).toList(),
                   const SizedBox(height: 5),
                   Container(

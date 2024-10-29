@@ -1,6 +1,7 @@
 import 'package:carousel_slider/carousel_options.dart';
 import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:shimmer/shimmer.dart';
 
@@ -317,10 +318,16 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
           ),
           itemCount: foodTypes.length,
           itemBuilder: (context, index) {
-            return _buildFoodTypeItem(
-              foodTypes[index]["name"]!,
-              foodTypes[index]["image"]!,
-              index,
+            return GestureDetector(
+              onTap: () {
+                Navigator.pushNamed(context, AppRoutes.itemsearchscreen,
+                    arguments: foodTypes[index]["name"]);
+              },
+              child: _buildFoodTypeItem(
+                foodTypes[index]["name"]!,
+                foodTypes[index]["image"]!,
+                index,
+              ),
             );
           },
         ),

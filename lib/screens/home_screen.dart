@@ -1,14 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
 import '../widgets/settings_container.dart';
 import 'favoris_screen.dart';
 import 'home_container.dart';
-import 'messages_screen.dart';
-import 'order_food_screen.dart';
-import 'orders_screen.dart';
-import 'settings_screen.dart';
+import 'messages_container.dart';
+import 'orders_container.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -19,6 +18,12 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
+
+  void updateSelectedIndex(int index) {
+    setState(() {
+      _selectedIndex = index;
+    });
+  }
 
   void _onItemTapped(int index) {
     setState(() {
@@ -47,9 +52,12 @@ class _HomeScreenState extends State<HomeScreen> {
               case 1:
                 return const FavorisScreen();
               case 2:
-                return const OrdersScreen();
+                return const OrdersContainer();
               case 3:
-                return const MessagesScreen();
+                return MessagesContainer(
+                  onUpdateIndex: updateSelectedIndex,
+                  currentIndex: _selectedIndex,
+                );
               case 4:
                 return const SettingsContainer();
               default:
@@ -65,33 +73,38 @@ class _HomeScreenState extends State<HomeScreen> {
     return AppBar(
       title: _selectedIndex != 0
           ? const SizedBox.shrink()
-          : Align(
-              alignment: Alignment.centerLeft,
-              child: SizedBox(
-                width: 200,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Bonjour, Hélène',
-                        style: AppTextStyles.body(size: "text4")),
-                    const SizedBox(height: 4), // Ajout d'un espace vertical
-                    Row(
-                      children: [
-                        const Icon(TablerIcons.map_pin_filled,
-                            color: Colors.black, size: 16),
-                        const SizedBox(width: 4),
-                        Expanded(
-                          child: DefaultTextStyle(
-                            style: AppTextStyles.body(size: "text5"),
-                            child: const Text('Marcory Zone 4',
-                                overflow: TextOverflow.ellipsis),
+          : GestureDetector(
+              onTap: () {
+                Navigator.pushNamed(context, AppRoutes.findlocationscreen);
+              },
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: SizedBox(
+                  width: 200,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Bonjour, Hélène',
+                          style: AppTextStyles.body(size: "text4")),
+                      const SizedBox(height: 4), // Ajout d'un espace vertical
+                      Row(
+                        children: [
+                          const Icon(TablerIcons.map_pin_filled,
+                              color: Colors.black, size: 16),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: DefaultTextStyle(
+                              style: AppTextStyles.body(size: "text5"),
+                              child: const Text('Marcory Zone 4',
+                                  overflow: TextOverflow.ellipsis),
+                            ),
                           ),
-                        ),
-                        const Icon(TablerIcons.chevron_down,
-                            color: Colors.black, size: 16),
-                      ],
-                    ),
-                  ],
+                          const Icon(TablerIcons.chevron_down,
+                              color: Colors.black, size: 16),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

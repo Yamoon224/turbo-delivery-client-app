@@ -185,6 +185,9 @@ class _ShoppingStoreScreenState extends State<ShoppingStoreScreen>
                   ),
                   PopupMenuItem<String>(
                     value: 'Créer un établissement',
+                    onTap: () {
+                      Navigator.pushNamed(context, AppRoutes.createshopscreen);
+                    },
                     child: Row(
                       children: [
                         const Icon(TablerIcons.building_store, size: 20),

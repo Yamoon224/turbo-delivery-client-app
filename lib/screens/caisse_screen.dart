@@ -4,6 +4,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
+import '../widgets/custom_loading_overlay.dart';
 import '../widgets/gradient_text.dart';
 import '../widgets/primary_button.dart';
 
@@ -17,8 +18,38 @@ class CaisseScreen extends StatefulWidget {
 class _CaisseScreenState extends State<CaisseScreen>
     with TickerProviderStateMixin {
   late TabController _paymentTabController;
+  bool _isLoading = false;
 
   Map<String, String>? _thirdPartyInfo;
+
+  DateTime _selectedDate = DateTime.now();
+  TimeOfDay _selectedTime = TimeOfDay.now();
+  bool _isDeliveryScheduled = false;
+
+  void _onSuivantPressed() async {
+    setState(() {
+      _isLoading = true;
+    });
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => const Dialog(
+        child: CustomLoadingOverlay(),
+      ),
+    );
+    await Future.delayed(const Duration(seconds: 3));
+    Navigator.of(context).pop();
+
+    setState(() {
+      _isLoading = false;
+    });
+    Navigator.pop(context);
+    Navigator.pop(context);
+    Navigator.pop(context);
+    Navigator.pop(context);
+
+    // Logique pour passer à l'étape suivante
+  }
 
   @override
   void initState() {
@@ -70,7 +101,7 @@ class _CaisseScreenState extends State<CaisseScreen>
               Padding(
                 padding: const EdgeInsets.only(bottom: 20),
                 child: PrimaryButton(
-                  onPressed: () {},
+                  onPressed: _isLoading ? null : _onSuivantPressed,
                   text: 'Valider la commande',
                 ),
               ),
@@ -256,39 +287,12 @@ class _CaisseScreenState extends State<CaisseScreen>
 
   Widget _buildProgramDeliveryButton() {
     return GestureDetector(
-      onTap: () async {
-        DateTimeRange? dateRange = await showDateRangePicker(
+      onTap: () {
+        showModalBottomSheet(
           context: context,
-          firstDate: DateTime.now(),
-          lastDate: DateTime.now().add(const Duration(days: 365)),
-          builder: (BuildContext context, Widget? child) {
-            return Theme(
-              data: ThemeData().copyWith(
-                primaryColor: AppColors.primaryRed,
-                colorScheme: ColorScheme(
-                  brightness: Brightness.light,
-                  primary: AppColors.primaryRed,
-                  onPrimary: Colors.white,
-                  primaryContainer: AppColors.primaryRed,
-                  secondary: AppColors.primaryRed.withOpacity(0.2),
-                  onSecondary: Colors.white,
-                  error: Colors.red,
-                  onError: Colors.white,
-                  surface: Colors.white,
-                  onSurface: Colors.black,
-                ),
-              ),
-              child: child!,
-            );
-          },
+          backgroundColor: Colors.transparent,
+          builder: (context) => _buildDeliveryScheduleBottomSheet(),
         );
-
-        if (dateRange != null) {
-          // Traiter la plage de dates sélectionnée
-          print("Date de début : ${dateRange.start}");
-          print("Date de fin : ${dateRange.end}");
-          // Vous pouvez ajouter ici la logique pour gérer les dates sélectionnées
-        }
       },
       child: Container(
         width: double.infinity,
@@ -299,23 +303,215 @@ class _CaisseScreenState extends State<CaisseScreen>
           border: Border.all(color: Colors.grey.shade300),
         ),
         child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
           children: [
             const Icon(TablerIcons.calendar_month, size: 20),
             const SizedBox(width: 10),
             Expanded(
-              child: Text(
-                "Programmer la livraison",
-                style: AppTextStyles.body(fontWeight: "semibold"),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    "Livraison",
+                    style: AppTextStyles.body(
+                      size: "text7",
+                      color: AppColors.mediumGrey,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    _isDeliveryScheduled
+                        ? "${_isToday(_selectedDate) ? "Aujourd'hui" : _formatDate(_selectedDate)} à ${_selectedTime.format(context)}"
+                        : "Programmer la livraison",
+                    style: AppTextStyles.body(fontWeight: "semibold"),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(width: 10),
             const Icon(TablerIcons.chevron_right,
                 size: 20, color: AppColors.lightGrey),
           ],
         ),
       ),
     );
+  }
+
+  Widget _buildDeliveryScheduleBottomSheet() {
+    return StatefulBuilder(
+      builder: (context, setModalState) {
+        // Renommé setState en setModalState pour éviter la confusion
+        return Container(
+          padding: const EdgeInsets.all(16),
+          decoration: const BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              GradientText(
+                'Programmer la livraison',
+                style: AppTextStyles.body(size: "text4", fontWeight: "bold"),
+              ),
+              const SizedBox(height: 20),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _buildTimeSelector(
+                    value: _selectedTime.hour.toString().padLeft(2, '0'),
+                    onPlus: () {
+                      setState(() {
+                        final newHour = (_selectedTime.hour + 1) % 24;
+                        _selectedTime = TimeOfDay(
+                            hour: newHour, minute: _selectedTime.minute);
+                      });
+                    },
+                    onMinus: () {
+                      setState(() {
+                        final newHour = (_selectedTime.hour - 1 + 24) % 24;
+                        _selectedTime = TimeOfDay(
+                            hour: newHour, minute: _selectedTime.minute);
+                      });
+                    },
+                  ),
+                  const SizedBox(width: 20),
+                  _buildTimeSelector(
+                    value: _selectedTime.minute.toString().padLeft(2, '0'),
+                    onPlus: () {
+                      setState(() {
+                        final newMinute = (_selectedTime.minute + 1) % 60;
+                        _selectedTime = TimeOfDay(
+                            hour: _selectedTime.hour, minute: newMinute);
+                      });
+                    },
+                    onMinus: () {
+                      setState(() {
+                        final newMinute = (_selectedTime.minute - 1 + 60) % 60;
+                        _selectedTime = TimeOfDay(
+                            hour: _selectedTime.hour, minute: newMinute);
+                      });
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              Row(
+                children: [
+                  GestureDetector(
+                    onTap: () async {
+                      final DateTime? picked = await showDatePicker(
+                        context: context,
+                        initialEntryMode: DatePickerEntryMode.calendarOnly,
+                        initialDate: _selectedDate,
+                        firstDate: DateTime.now(),
+                        lastDate: DateTime.now().add(const Duration(days: 30)),
+                        builder: (context, child) {
+                          return Theme(
+                            data: Theme.of(context).copyWith(
+                              colorScheme: const ColorScheme.light(
+                                primary: AppColors.primaryRed,
+                                onPrimary: Colors.white,
+                                surface: Colors.white,
+                                onSurface: Colors.black,
+                              ),
+                            ),
+                            child: child!,
+                          );
+                        },
+                      );
+                      if (picked != null) {
+                        setState(() {
+                          _selectedDate = picked;
+                        });
+                      }
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 20, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: AppColors.lightGrey.withOpacity(0.2),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Text(
+                        _isToday(_selectedDate)
+                            ? "Aujourd'hui"
+                            : "Sélectionner",
+                        style: AppTextStyles.body(),
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  Text(
+                    _formatDate(_selectedDate),
+                    style: AppTextStyles.body(fontWeight: "semibold"),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              PrimaryButton(
+                onPressed: () {
+                  // Mettre à jour l'état du widget parent
+                  setState(() {
+                    _isDeliveryScheduled = true;
+                  });
+                  // Mettre à jour l'état de la modal
+                  setModalState(() {});
+                  Navigator.pop(context);
+                },
+                text: 'Enregistrer',
+              ),
+              const SizedBox(height: 10),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildTimeSelector({
+    required String value,
+    required VoidCallback onPlus,
+    required VoidCallback onMinus,
+  }) {
+    return Container(
+      width: 73,
+      height: 115,
+      decoration: BoxDecoration(
+        color: Colors.grey[100],
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+        children: [
+          IconButton(
+            onPressed: onPlus,
+            icon: const Icon(Icons.add, size: 20),
+          ),
+          Text(
+            value,
+            style: AppTextStyles.body(size: "text5", fontWeight: "bold"),
+          ),
+          IconButton(
+            onPressed: onMinus,
+            icon: const Icon(Icons.remove, size: 20),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // Ajoutez ces fonctions utilitaires
+  bool _isToday(DateTime date) {
+    final now = DateTime.now();
+    return date.year == now.year &&
+        date.month == now.month &&
+        date.day == now.day;
+  }
+
+  String _formatDate(DateTime date) {
+    final jours = ['Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+    final jour = jours[date.weekday - 1];
+    return '$jour ${date.day.toString().padLeft(2, '0')}/${date.month.toString().padLeft(2, '0')}/${date.year}';
   }
 
   Widget _buildGiftSection() {
