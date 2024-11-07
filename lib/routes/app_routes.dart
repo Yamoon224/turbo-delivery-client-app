@@ -163,7 +163,10 @@ class AppRoutes {
       case adddestinationinformationscreen:
         return _createRoute(const AddDestinationInformationScreen());
       case addpositionscreen:
-        return _createRoute(const AddPositionScreen());
+        final args = settings.arguments as Map<String, dynamic>?;
+        return _createRoute(AddPositionScreen(
+          typePosition: args?['typePosition'],
+        ));
       case thirdpartyinformationsscreen:
         return _createRoute(const ThirdPartyInformationsScreen());
       case findlocationscreen:

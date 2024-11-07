@@ -555,7 +555,12 @@ class _ChatScreenState extends State<ChatScreen> {
                             const SizedBox(width: 10),
                             Expanded(
                               child: ElevatedButton(
-                                onPressed: () {},
+                                onPressed: () {
+                                  Navigator.pushNamed(
+                                    context,
+                                    AppRoutes.cancelorderscreen,
+                                  );
+                                },
                                 style: ElevatedButton.styleFrom(
                                   elevation: 1,
                                   padding:

@@ -557,6 +557,10 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
 
   Widget _buildFoodItem(Map<String, dynamic> item) {
     return Consumer<CartProvider>(builder: (context, cartProvider, snapshot) {
+      // Vérifier si l'article est dans le panier
+      final cartItem = cartProvider.getItemByName(item['name']);
+      final bool isInCart = cartItem != null;
+
       return Padding(
         padding: const EdgeInsets.symmetric(vertical: 10),
         child: SizedBox(
@@ -605,52 +609,93 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                             fontWeight: 'bold',
                           ),
                         ),
-                        GestureDetector(
-                          onTap: () {
-                            try {
-                              cartProvider.addItem(
-                                Item(
-                                  id: (cartProvider.items.length + 1)
-                                      .toString(), // Assurez-vous d'avoir un ID unique
-                                  name: item['name'],
-                                  image: item['image'],
-                                  price: double.parse(
-                                      item['price'].replaceAll(' F CFA', '')),
-                                  duration: item['time'],
-                                  restaurantId: item[
-                                      'restaurantId'], // Ajoutez l'ID du restaurant
-                                ),
-                              );
-                              // ScaffoldMessenger.of(context).showSnackBar(
-                              //   const SnackBar(
-                              //     content: Text('Article ajouté au panier'),
-                              //     duration: Duration(seconds: 2),
-                              //   ),
-                              // );
-                            } catch (e) {
-                              print(e);
-                              // ScaffoldMessenger.of(context).showSnackBar(
-                              //   SnackBar(
-                              //     content: Text(e.toString()),
-                              //     backgroundColor: Colors.red,
-                              //     duration: const Duration(seconds: 2),
-                              //   ),
-                              // );
-                            }
-                          },
-                          child: Container(
-                            height: 24,
-                            padding: const EdgeInsets.symmetric(horizontal: 15),
+                        if (isInCart)
+                          Container(
+                            height: 32,
+                            width: 100,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
                             decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(10),
-                              gradient: AppColors.linearGradient,
+                              color: AppColors.lightGrey.withOpacity(0.3),
+                              borderRadius: BorderRadius.circular(15),
                             ),
-                            child: const Center(
-                              child: Icon(TablerIcons.shopping_cart,
-                                  color: AppColors.white, size: 15),
+                            child: Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Container(
+                                  height: 20,
+                                  width: 20,
+                                  decoration: const BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: AppColors.lightGrey,
+                                  ),
+                                  child: GestureDetector(
+                                    child: const Icon(TablerIcons.minus,
+                                        size: 15, color: AppColors.white),
+                                    onTap: () {
+                                      cartProvider
+                                          .decrementQuantity(cartItem.id);
+                                    },
+                                  ),
+                                ),
+                                Text(
+                                  '${cartItem.quantity}',
+                                ),
+                                Container(
+                                  height: 20,
+                                  width: 20,
+                                  decoration: const BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    gradient: AppColors.linearGradient,
+                                  ),
+                                  child: GestureDetector(
+                                    child: const Icon(TablerIcons.plus,
+                                        size: 15, color: AppColors.white),
+                                    onTap: () {
+                                      cartProvider.addItem(cartItem);
+                                    },
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        else
+                          GestureDetector(
+                            onTap: () {
+                              try {
+                                cartProvider.addItem(
+                                  Item(
+                                    id: DateTime.now()
+                                        .toString(), // ID unique basé sur le timestamp
+                                    name: item['name'],
+                                    image: item['image'],
+                                    price: double.parse(
+                                        item['price'].replaceAll(' F CFA', '')),
+                                    duration: item['time'],
+                                    quantity: 1,
+                                    restaurantId: item['restaurantId'],
+                                  ),
+                                );
+                              } catch (e) {
+                                print(e);
+                              }
+                            },
+                            child: Container(
+                              height: 24,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 15),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(10),
+                                gradient: AppColors.linearGradient,
+                              ),
+                              child: const Center(
+                                child: Icon(
+                                  TablerIcons.shopping_cart,
+                                  color: AppColors.white,
+                                  size: 15,
+                                ),
+                              ),
                             ),
                           ),
-                        ),
                       ],
                     ),
                   ],

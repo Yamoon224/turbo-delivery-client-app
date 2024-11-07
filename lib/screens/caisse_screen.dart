@@ -20,7 +20,7 @@ class _CaisseScreenState extends State<CaisseScreen>
   late TabController _paymentTabController;
   bool _isLoading = false;
 
-  Map<String, String>? _thirdPartyInfo;
+  Map<String, String?> _thirdPartyInfo = {};
 
   DateTime _selectedDate = DateTime.now();
   TimeOfDay _selectedTime = TimeOfDay.now();
@@ -43,6 +43,7 @@ class _CaisseScreenState extends State<CaisseScreen>
     setState(() {
       _isLoading = false;
     });
+
     Navigator.pop(context);
     Navigator.pop(context);
     Navigator.pop(context);
@@ -214,7 +215,8 @@ class _CaisseScreenState extends State<CaisseScreen>
                 children: [
                   Expanded(
                     child: Text(
-                      'Ajoutez des informations sur la destination',
+                      _thirdPartyInfo?['position'] ??
+                          'Ajoutez des informations sur la destination',
                       style: AppTextStyles.body(
                         size: "text7",
                       ),
@@ -224,9 +226,19 @@ class _CaisseScreenState extends State<CaisseScreen>
                     TablerIcons.plus,
                     AppColors.primaryRed,
                     gradient: AppColors.linearGradient,
-                    onPressed: () {
-                      Navigator.pushNamed(
-                          context, AppRoutes.findlocationscreen);
+                    onPressed: () async {
+                      final result = await Navigator.pushNamed(
+                              context, AppRoutes.addpositionscreen)
+                          as Map<String, dynamic>?;
+
+                      if (result != null) {
+                        setState(() {
+                          _thirdPartyInfo = {
+                            ...?_thirdPartyInfo,
+                            'position': result['position'],
+                          };
+                        });
+                      }
                     },
                   ),
                 ],
@@ -515,7 +527,7 @@ class _CaisseScreenState extends State<CaisseScreen>
   }
 
   Widget _buildGiftSection() {
-    if (_thirdPartyInfo != null) {
+    if (_thirdPartyInfo?['name'] != null) {
       return Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
@@ -547,7 +559,11 @@ class _CaisseScreenState extends State<CaisseScreen>
               icon: const Icon(TablerIcons.minus, color: AppColors.primaryRed),
               onPressed: () {
                 setState(() {
-                  _thirdPartyInfo = null;
+                  _thirdPartyInfo = {
+                    'position': _thirdPartyInfo!['position']!,
+                    'name': null,
+                    'phone': null,
+                  };
                 });
               },
             ),
@@ -562,7 +578,11 @@ class _CaisseScreenState extends State<CaisseScreen>
               as Map<String, String>?;
           if (result != null) {
             setState(() {
-              _thirdPartyInfo = result;
+              _thirdPartyInfo = {
+                ...?_thirdPartyInfo,
+                'name': result['name']!,
+                'phone': result['phone']!,
+              };
             });
           }
         },

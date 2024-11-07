@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:geocoding/geocoding.dart';
 
 import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
@@ -23,6 +26,65 @@ class _AddDestinationInformationScreenState
   TextEditingController nomBatimentController = TextEditingController();
   TextEditingController informationsSupplementairesController =
       TextEditingController();
+  GoogleMapController? mapController;
+  static const LatLng _defaultLocation = LatLng(5.3364, -4.0267); // Abidjan
+  Position? _currentPosition;
+  LatLng? _markerPosition;
+  String _currentAddress = 'Chargement...';
+  bool _isDragging = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _getCurrentLocation();
+  }
+
+  Future<void> _getCurrentLocation() async {
+    try {
+      Position position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      );
+      setState(() {
+        _currentPosition = position;
+        _markerPosition = LatLng(position.latitude, position.longitude);
+      });
+
+      if (mapController != null) {
+        mapController!.animateCamera(
+          CameraUpdate.newCameraPosition(
+            CameraPosition(
+              target: LatLng(position.latitude, position.longitude),
+              zoom: 15,
+            ),
+          ),
+        );
+      }
+
+      await _updateAddress(LatLng(position.latitude, position.longitude));
+    } catch (e) {
+      print("Erreur lors de l'obtention de la position: $e");
+    }
+  }
+
+  Future<void> _updateAddress(LatLng position) async {
+    try {
+      List<Placemark> placemarks = await placemarkFromCoordinates(
+        position.latitude,
+        position.longitude,
+      );
+
+      if (placemarks.isNotEmpty) {
+        Placemark place = placemarks[0];
+        setState(() {
+          _currentAddress = '${place.street}, ${place.locality}';
+        });
+      }
+    } catch (e) {
+      print("Erreur lors de l'obtention de l'adresse: $e");
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -30,67 +92,47 @@ class _AddDestinationInformationScreenState
       body: Stack(
         children: [
           // Image qui s'étend sur tout l'écran
-          Image.asset(
-            'assets/images/map.png', // Remplacez par le chemin de votre image
-            fit: BoxFit.cover,
-            width: double.infinity,
-            height: double.infinity,
+          GoogleMap(
+            initialCameraPosition: CameraPosition(
+              target: _currentPosition != null
+                  ? LatLng(
+                      _currentPosition!.latitude, _currentPosition!.longitude)
+                  : _defaultLocation,
+              zoom: 15,
+            ),
+            onMapCreated: (GoogleMapController controller) {
+              mapController = controller;
+            },
+            myLocationEnabled: true,
+            zoomControlsEnabled: false,
+            mapToolbarEnabled: false,
+            onCameraMoveStarted: () {
+              setState(() {
+                _isDragging = true;
+              });
+            },
+            onCameraMove: (CameraPosition position) {
+              setState(() {
+                _markerPosition = position.target;
+              });
+            },
+            onCameraIdle: () {
+              setState(() {
+                _isDragging = false;
+              });
+              if (_markerPosition != null) {
+                _updateAddress(_markerPosition!);
+              }
+            },
           ),
 
-          Positioned(
-            left: 213,
-            top: 128,
-            child: Column(
-              children: [
-                ShaderMask(
-                  shaderCallback: (Rect bounds) {
-                    return const LinearGradient(
-                      colors: [Color(0xFF00D685), Color(0xFF3BB346)],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ).createShader(bounds);
-                  },
-                  child: const Icon(
-                    TablerIcons.map_pin_filled,
-                    size: 25,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  height: 66,
-                  width: 144,
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: AppColors.white,
-                    borderRadius: BorderRadius.circular(15),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.mediumGrey.withOpacity(0.2),
-                        offset: const Offset(0, 2),
-                        blurRadius: 2,
-                        spreadRadius: 1,
-                      ),
-                    ],
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(
-                        'Marcory Zone 4, Rue du Canal',
-                        style: AppTextStyles.body(fontWeight: 'bold'),
-                        textAlign: TextAlign.center,
-                      ),
-                      GradientText(
-                        'Utiliser ce point',
-                        style: AppTextStyles.body(size: 'text7'),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+          if (_markerPosition != null && !_isDragging)
+            Positioned.fill(
+              child: CustomMarker(
+                markerPosition: _markerPosition!,
+                address: _currentAddress,
+              ),
             ),
-          ),
 
           // Bouton de retour
           Positioned(
@@ -165,7 +207,9 @@ class _AddDestinationInformationScreenState
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                'Rue Alex Fleming',
+                                _currentPosition == null
+                                    ? 'Chargement...'
+                                    : _currentAddress,
                                 style: AppTextStyles.body(size: 'text5'),
                               ),
                               Text(
@@ -321,6 +365,76 @@ class _AddDestinationInformationScreenState
           borderRadius: BorderRadius.circular(15),
           borderSide: BorderSide.none,
         ),
+      ),
+    );
+  }
+}
+
+class CustomMarker extends StatelessWidget {
+  final LatLng markerPosition;
+  final String address;
+
+  const CustomMarker({
+    required this.markerPosition,
+    required this.address,
+    Key? key,
+  }) : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ShaderMask(
+            shaderCallback: (Rect bounds) {
+              return const LinearGradient(
+                colors: [Color(0xFF00D685), Color(0xFF3BB346)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ).createShader(bounds);
+            },
+            child: const Icon(
+              TablerIcons.map_pin_filled,
+              size: 25,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            height: 66,
+            width: 144,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(
+              color: AppColors.white,
+              borderRadius: BorderRadius.circular(15),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.mediumGrey.withOpacity(0.2),
+                  offset: const Offset(0, 2),
+                  blurRadius: 2,
+                  spreadRadius: 1,
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Text(
+                  address,
+                  overflow: TextOverflow.ellipsis,
+                  maxLines: 2,
+                  style: AppTextStyles.body(fontWeight: 'bold'),
+                  textAlign: TextAlign.center,
+                ),
+                GradientText(
+                  'Utiliser ce point',
+                  style: AppTextStyles.body(size: 'text7'),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

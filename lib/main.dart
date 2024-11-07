@@ -12,11 +12,11 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'screens/splash_screen.dart';
 import 'utils/theme.dart';
-//import 'package:flutter/rendering.dart';
+import 'config/env_config.dart';
 
-void main() {
+void main() async {
+  await EnvConfig.load();
   WidgetsFlutterBinding.ensureInitialized();
-  // FlutterNativeSplash.preserve(widgetsBinding: widgetsBinding);
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,

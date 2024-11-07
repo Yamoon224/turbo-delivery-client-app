@@ -19,6 +19,9 @@ class _CourierAskingScreenState extends State<CourierAskingScreen> {
   final TextEditingController _receiverController = TextEditingController();
   final TextEditingController _receiverPhoneController =
       TextEditingController();
+  Map? pickupPosition;
+  Map? destinationPosition;
+
   @override
   Widget build(BuildContext context) {
     return Stack(
@@ -71,15 +74,43 @@ class _CourierAskingScreenState extends State<CourierAskingScreen> {
                                 size: "text4", fontWeight: "bold")),
                         const SizedBox(height: 15),
                         _buildDeliveryDetailItem(
+                          onTap: () async {
+                            final result = await Navigator.pushNamed(
+                                context, AppRoutes.addpositionscreen,
+                                arguments: {'typePosition': 'pickup'});
+                            if (result != null) {
+                              (result as Map)['type'] == 'pickup'
+                                  ? setState(() {
+                                      pickupPosition = result;
+                                    })
+                                  : null;
+                            }
+                          },
                           icon: TablerIcons.circle_filled,
                           color: Colors.amber,
-                          text: "Prise en charge du colis",
+                          text: pickupPosition != null
+                              ? (pickupPosition!['position'] as String)
+                              : "Prise en charge du colis",
                         ),
                         const SizedBox(height: 15),
                         _buildDeliveryDetailItem(
+                          onTap: () async {
+                            final result = await Navigator.pushNamed(
+                                context, AppRoutes.addpositionscreen,
+                                arguments: {'typePosition': 'destination'});
+                            if (result != null) {
+                              (result as Map)['type'] == 'destination'
+                                  ? setState(() {
+                                      destinationPosition = result;
+                                    })
+                                  : null;
+                            }
+                          },
                           icon: TablerIcons.map_pin_filled,
                           color: Colors.red,
-                          text: "Destination",
+                          text: destinationPosition != null
+                              ? (destinationPosition!['position'] as String)
+                              : "Destination",
                         ),
                         const SizedBox(height: 20),
                         GradientText("Destinataire",
@@ -178,24 +209,28 @@ class _CourierAskingScreenState extends State<CourierAskingScreen> {
     );
   }
 
-  Widget _buildDeliveryDetailItem({
-    required IconData icon,
-    required Color color,
-    required String text,
-  }) {
-    return ListTile(
-      minTileHeight: 40,
-      shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(15),
-          side: const BorderSide(color: AppColors.lightGrey)),
-      leading: Icon(
-        icon,
-        color: color,
-        size: 15,
+  Widget _buildDeliveryDetailItem(
+      {required IconData icon,
+      required Color color,
+      required String text,
+      required Function() onTap}) {
+    return InkWell(
+      onTap: onTap,
+      child: ListTile(
+        minTileHeight: 40,
+        shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+            side: const BorderSide(color: AppColors.lightGrey)),
+        leading: Icon(
+          icon,
+          color: color,
+          size: 15,
+        ),
+        title:
+            Text(text, style: AppTextStyles.body(color: AppColors.mediumGrey)),
+        trailing:
+            const Icon(TablerIcons.chevron_right, color: AppColors.lightGrey),
       ),
-      title: Text(text, style: AppTextStyles.body(color: AppColors.mediumGrey)),
-      trailing:
-          const Icon(TablerIcons.chevron_right, color: AppColors.lightGrey),
     );
   }
 

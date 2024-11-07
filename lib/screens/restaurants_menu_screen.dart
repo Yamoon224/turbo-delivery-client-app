@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
 import '../widgets/gradient_text.dart';
@@ -109,7 +110,10 @@ class _RestaurantsMenuScreenState extends State<RestaurantsMenuScreen>
         title: const Text("Restaurants"),
         actions: [
           IconButton(
-            onPressed: () {},
+            onPressed: () {
+              Navigator.pushNamed(context, AppRoutes.itemsearchscreen,
+                  arguments: foodTypes[_selectedIndex]["name"]);
+            },
             icon: const Icon(TablerIcons.search),
           ),
         ],

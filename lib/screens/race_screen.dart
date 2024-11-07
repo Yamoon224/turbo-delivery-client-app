@@ -1,7 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter_polyline_points/flutter_polyline_points.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:turbodeliveryclient/widgets/primary_button.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
+import 'package:location/location.dart';
 
+import '../config/env_config.dart';
 import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
@@ -22,53 +28,424 @@ class _RaceScreenState extends State<RaceScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _animationController;
   late Animation<double> _animation;
-  bool _isSearching = true;
+
+  bool _isSearching = false;
+  //bool _isSearching = true;
   bool _isFirstStepCompleted = false;
   bool _isFullPathCompleted = false; // Nouvelle variable
+
+  GoogleMapController? _mapController;
+  final LatLng _center = const LatLng(5.3364, -4.0267); // Coordonnées d'Abidjan
+
+  LatLng? _currentPosition;
+  final Location _location = Location();
+
+  LatLng? _dragPosition;
+  Set<Marker> _markers = {};
+
+  LatLng? _driverPosition;
+  LatLng _deliveryDestination =
+      const LatLng(5.3200, -4.0167); // Position de livraison finale
+  Timer? _driverMovementTimer;
+
+  Map<PolylineId, Polyline> polylines = {};
+  List<LatLng> polylineCoordinates = [];
+  PolylinePoints polylinePoints = PolylinePoints();
+  final String googleAPiKey = EnvConfig.mapsApiKey;
+
+  // Environ 0.009 degrés = 1 km
+  static const double ONE_KM = 0.009;
+
+  Map<PolylineId, Polyline> deliveryPolylines = {};
+  List<LatLng> deliveryPolylineCoordinates = [];
+
+  BitmapDescriptor? _deliveryMarkerIcon;
+  BitmapDescriptor? _userMarkerIcon;
+  BitmapDescriptor? _packageMarkerIcon;
+
+  int estimatedDurationInMinutes = 0;
 
   @override
   void initState() {
     super.initState();
+
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      await _createMarkerIcons();
+    });
+    // Initialiser l'AnimationController
     _animationController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1500),
-    );
-    _animation = Tween<double>(begin: 0.6, end: 1.2).animate(
-      CurvedAnimation(
-        parent: _animationController,
-        curve: Curves.easeInOutCubic,
-      ),
-    );
-    _animationController.repeat(reverse: true);
+      duration: const Duration(seconds: 2),
+    )..repeat();
+
+    _animation =
+        Tween<double>(begin: 0.8, end: 1.2).animate(_animationController);
 
     // Premier délai pour arrêter la recherche
-    Future.delayed(const Duration(seconds: 5), () {
-      _animationController.stop();
-      setState(() {
-        _isSearching = false;
-      });
+    // Future.delayed(const Duration(seconds: 5), () {
+    //   _animationController.stop();
+    //   setState(() {
+    //     _isSearching = false;
+    //   });
 
-      // Deuxième délai pour mettre à jour l'étape suivante
-      Future.delayed(const Duration(seconds: 5), () {
+    //   // Deuxième délai pour mettre à jour l'étape suivante
+    //   Future.delayed(const Duration(seconds: 5), () {
+    //     setState(() {
+    //       _isFirstStepCompleted = true;
+    //     });
+
+    //     // Troisième délai pour compléter tout le parcours
+    //     Future.delayed(const Duration(seconds: 5), () {
+    //       setState(() {
+    //         _isFullPathCompleted = true;
+    //       });
+    //       _showDeliveryCodeDialog(context); // Afficher le dialogue ici
+    //     });
+    //   });
+    // });
+
+    _getCurrentLocation().then((_) {
+      if (_currentPosition != null) {
         setState(() {
-          _isFirstStepCompleted = true;
-        });
+          // Position du livreur à 1 km au nord de l'utilisateur
+          _driverPosition = LatLng(
+              _currentPosition!.latitude + ONE_KM, _currentPosition!.longitude);
 
-        // Troisième délai pour compléter tout le parcours
-        Future.delayed(const Duration(seconds: 5), () {
-          setState(() {
-            _isFullPathCompleted = true;
-          });
-          _showDeliveryCodeDialog(context); // Afficher le dialogue ici
+          // Position de livraison à 1 km au sud de l'utilisateur
+          _deliveryDestination = LatLng(
+              _currentPosition!.latitude - ONE_KM, _currentPosition!.longitude);
         });
-      });
+        _getPolylinePoints();
+        _getDeliveryPolylinePoints();
+      }
     });
+
+    // Initialiser la position du livreur
+    // _driverPosition =
+    //     const LatLng(5.3464, -4.0367); // Position initiale du livreur
+    _startDriverMovement();
+
+    _createMarkerIcons();
   }
 
   @override
   void dispose() {
+    _driverMovementTimer?.cancel();
+    _mapController?.dispose();
     _animationController.dispose();
     super.dispose();
+  }
+
+  Future<void> _getCurrentLocation() async {
+    try {
+      // Vérifier les permissions
+      bool serviceEnabled = await _location.serviceEnabled();
+      print("Service enabled: $serviceEnabled");
+
+      if (!serviceEnabled) {
+        serviceEnabled = await _location.requestService();
+        print("Service after request: $serviceEnabled");
+        if (!serviceEnabled) return;
+      }
+
+      PermissionStatus permissionGranted = await _location.hasPermission();
+      print("Initial permission: $permissionGranted");
+
+      if (permissionGranted == PermissionStatus.denied) {
+        permissionGranted = await _location.requestPermission();
+        print("Permission after request: $permissionGranted");
+        if (permissionGranted != PermissionStatus.granted) return;
+      }
+
+      print("Attempting to get location...");
+      LocationData locationData = await _location.getLocation().timeout(
+            const Duration(seconds: 10),
+            onTimeout: () =>
+                throw TimeoutException('Location request timed out'),
+          );
+
+      setState(() {
+        _currentPosition = LatLng(
+          locationData.latitude!,
+          locationData.longitude!,
+        );
+      });
+    } catch (e) {
+      print("Erreur détaillée lors de l'obtention de la position: $e");
+    }
+  }
+
+  void _startDriverMovement() {
+    const updateInterval = Duration(seconds: 3);
+    int currentPointIndex = 0;
+    List<LatLng> currentSegmentPoints = [];
+    List<LatLng> traveledPoints = []; // Points déjà parcourus
+
+    _driverMovementTimer = Timer.periodic(updateInterval, (timer) async {
+      if (_currentPosition != null && _driverPosition != null) {
+        if (currentSegmentPoints.isEmpty) {
+          if (!_isFirstStepCompleted) {
+            currentSegmentPoints = await _getRouteCoordinates(
+              _driverPosition!,
+              _currentPosition!,
+            );
+          } else if (!_isFullPathCompleted) {
+            currentSegmentPoints = await _getRouteCoordinates(
+              _currentPosition!,
+              _deliveryDestination,
+            );
+            currentPointIndex = 0;
+          }
+        }
+
+        if (currentSegmentPoints.isNotEmpty &&
+            currentPointIndex < currentSegmentPoints.length) {
+          setState(() {
+            _driverPosition = currentSegmentPoints[currentPointIndex];
+
+            // Ajouter le point au trajet parcouru
+            traveledPoints.add(currentSegmentPoints[currentPointIndex]);
+
+            // Mettre à jour les polylines
+            polylines.clear();
+            // Polyline avec dégradé pour le trajet parcouru
+            _addGradientPolyLine(traveledPoints, "traveled");
+            // Polyline bleue pour le reste du trajet
+            if (currentPointIndex < currentSegmentPoints.length - 1) {
+              _addPolyLine(
+                currentSegmentPoints.sublist(currentPointIndex),
+                "remaining",
+                Colors.grey.shade400,
+              );
+            }
+
+            currentPointIndex++;
+
+            // Vérifier si nous avons atteint la fin du segment
+            if (currentPointIndex >= currentSegmentPoints.length) {
+              if (!_isFirstStepCompleted) {
+                _isFirstStepCompleted = true;
+                currentSegmentPoints
+                    .clear(); // Préparer pour le prochain segment
+              } else if (!_isFullPathCompleted) {
+                _isFullPathCompleted = true;
+                timer.cancel();
+                _showDeliveryCodeDialog(context);
+              }
+            }
+
+            // Mettre à jour les marqueurs
+            _updateMarkers();
+
+            // Mettre à jour le temps estimé
+            if (estimatedDurationInMinutes > 0) {
+              estimatedDurationInMinutes =
+                  ((currentSegmentPoints.length - currentPointIndex) * 3 / 60)
+                      .round();
+            }
+          });
+        }
+      }
+    });
+  }
+
+  Future<List<LatLng>> _getRouteCoordinates(
+      LatLng origin, LatLng destination) async {
+    List<LatLng> polylineCoordinates = [];
+
+    PolylineResult result = await polylinePoints.getRouteBetweenCoordinates(
+      request: PolylineRequest(
+        origin: PointLatLng(origin.latitude, origin.longitude),
+        destination: PointLatLng(destination.latitude, destination.longitude),
+        mode: TravelMode.driving,
+        optimizeWaypoints: true, // Optimiser le trajet
+      ),
+      googleApiKey: googleAPiKey,
+    );
+
+    if (result.points.isNotEmpty) {
+      setState(() {
+        estimatedDurationInMinutes = (result.totalDurationValue! / 60).round();
+      });
+      for (var point in result.points) {
+        polylineCoordinates.add(LatLng(point.latitude, point.longitude));
+      }
+    }
+
+    return polylineCoordinates;
+  }
+
+  void _addPolyLine(List<LatLng> polylineCoordinates, String id, Color color) {
+    PolylineId polylineId = PolylineId(id);
+    Polyline polyline = Polyline(
+      polylineId: polylineId,
+      color: color,
+      points: polylineCoordinates,
+      width: 3,
+    );
+    polylines[polylineId] = polyline;
+  }
+
+  Future<void> _getPolylinePoints() async {
+    if (_currentPosition == null || _driverPosition == null) return;
+
+    PolylineResult result = await polylinePoints.getRouteBetweenCoordinates(
+      request: PolylineRequest(
+        origin:
+            PointLatLng(_driverPosition!.latitude, _driverPosition!.longitude),
+        destination: PointLatLng(
+            _currentPosition!.latitude, _currentPosition!.longitude),
+        mode: TravelMode.driving,
+        optimizeWaypoints: true,
+      ),
+      googleApiKey: googleAPiKey,
+    );
+
+    if (result.points.isNotEmpty) {
+      int estimatedDurationInSeconds = result.totalDurationValue!;
+      int estimatedDurationInMinutes =
+          (estimatedDurationInSeconds / 60).round();
+      polylineCoordinates = result.points
+          .map((point) => LatLng(point.latitude, point.longitude))
+          .toList();
+      setState(() {
+        _addGradientPolyLine(polylineCoordinates, "poly1");
+        // _addPolyLine(polylineCoordinates, "poly1", Colors.blue);
+      });
+    }
+  }
+
+  void _updateMarkers() {
+    _markers = {
+      if (_currentPosition != null)
+        Marker(
+          markerId: const MarkerId('user'),
+          position: _currentPosition!,
+          icon: _userMarkerIcon ??
+              BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueBlue),
+        ),
+      if (_driverPosition != null)
+        Marker(
+          markerId: const MarkerId('driver'),
+          position: _driverPosition!,
+          icon: _deliveryMarkerIcon ??
+              BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueGreen),
+        ),
+      Marker(
+        markerId: const MarkerId('destination'),
+        position: _deliveryDestination,
+        icon: _packageMarkerIcon ??
+            BitmapDescriptor.defaultMarkerWithHue(BitmapDescriptor.hueRed),
+        anchor: const Offset(0.5, 0.5),
+        zIndex: 2,
+      ),
+    };
+
+    // Modification ici : récupérer le zoom actuel avant de mettre à jour la caméra
+    if (_mapController != null && _driverPosition != null) {
+      _mapController!.getZoomLevel().then((currentZoom) {
+        _mapController!.animateCamera(
+          CameraUpdate.newCameraPosition(
+            CameraPosition(
+              target: _driverPosition!,
+              zoom:
+                  currentZoom, // Utiliser le zoom actuel au lieu d'une valeur fixe
+              // tilt: 80.0,
+              // bearing: 0.0,
+            ),
+          ),
+        );
+      });
+    }
+  }
+
+  Future<void> _getDeliveryPolylinePoints() async {
+    if (_currentPosition == null) return;
+
+    PolylineResult result = await polylinePoints.getRouteBetweenCoordinates(
+      request: PolylineRequest(
+        origin: PointLatLng(
+            _currentPosition!.latitude, _currentPosition!.longitude),
+        destination: PointLatLng(
+            _deliveryDestination.latitude, _deliveryDestination.longitude),
+        mode: TravelMode.driving,
+        optimizeWaypoints: true,
+      ),
+      googleApiKey: googleAPiKey,
+    );
+
+    if (result.points.isNotEmpty) {
+      int estimatedDurationInSeconds = result.totalDurationValue!;
+      int estimatedDurationInMinutes =
+          (estimatedDurationInSeconds / 60).round();
+      deliveryPolylineCoordinates = result.points
+          .map((point) => LatLng(point.latitude, point.longitude))
+          .toList();
+      setState(() {
+        _addGradientPolyLine(deliveryPolylineCoordinates, "poly2");
+      });
+    }
+  }
+
+  void _addGradientPolyLine(List<LatLng> polylineCoordinates, String id) {
+    int segments = polylineCoordinates.length - 1;
+
+    for (int i = 0; i < segments; i++) {
+      // Calculer la couleur pour ce segment
+      double progress = i / segments;
+      Color segmentColor = Color.lerp(
+        AppColors.linearGradient.colors[0],
+        AppColors.linearGradient.colors[1],
+        progress,
+      )!;
+
+      PolylineId polylineId = PolylineId('${id}_$i');
+      Polyline polyline = Polyline(
+        polylineId: polylineId,
+        color: segmentColor,
+        points: [
+          polylineCoordinates[i],
+          polylineCoordinates[i + 1],
+        ],
+        width: 3,
+      );
+
+      polylines[polylineId] = polyline;
+    }
+  }
+
+  Future<void> _createMarkerIcons() async {
+    try {
+      final BitmapDescriptor deliveryIcon = await BitmapDescriptor.asset(
+        ImageConfiguration.empty,
+        width: 30,
+        height: 30,
+        'assets/images/livreurbitmap.png',
+      );
+      final BitmapDescriptor userIcon = await BitmapDescriptor.asset(
+        ImageConfiguration.empty,
+        width: 30,
+        height: 30,
+        'assets/images/userbit.png',
+      );
+      final BitmapDescriptor packageIcon = await BitmapDescriptor.asset(
+        ImageConfiguration.empty,
+        width: 30,
+        height: 30,
+        'assets/images/packagebit.png',
+      );
+
+      setState(() {
+        _deliveryMarkerIcon = deliveryIcon;
+        _userMarkerIcon = userIcon;
+        _packageMarkerIcon = packageIcon;
+        // Forcer la mise à jour des marqueurs après avoir chargé l'icône
+        _updateMarkers();
+      });
+      print("Marker icon created successfully1");
+    } catch (e) {
+      print("Error creating marker icon: $e");
+    }
   }
 
   @override
@@ -76,27 +453,64 @@ class _RaceScreenState extends State<RaceScreen>
     return Scaffold(
       body: Stack(
         children: [
-          Container(
-            decoration: const BoxDecoration(
-              image: DecorationImage(
-                image: AssetImage("assets/images/map.png"),
-                fit: BoxFit.contain,
-              ),
+          GoogleMap(
+            initialCameraPosition: CameraPosition(
+              target: _currentPosition ??
+                  _center, // Utilisez la position actuelle si disponible
+              zoom: 15.0,
             ),
+            onMapCreated: (GoogleMapController controller) {
+              _mapController = controller;
+              if (_currentPosition != null) {
+                controller.animateCamera(
+                  CameraUpdate.newCameraPosition(
+                    CameraPosition(
+                      target: _driverPosition!,
+                      zoom: 15.0,
+                    ),
+                  ),
+                );
+              }
+            },
+            markers: _markers,
+            onTap: (LatLng position) {
+              setState(() {
+                _dragPosition = position;
+                _markers = {
+                  Marker(
+                    markerId: const MarkerId('dragMarker'),
+                    position: position,
+                    draggable: true,
+                    onDragEnd: (newPosition) {
+                      setState(() {
+                        _dragPosition = newPosition;
+                      });
+                    },
+                  ),
+                };
+              });
+            },
+            myLocationEnabled: true,
+            myLocationButtonEnabled: true, // Activez le bouton de localisation
+            zoomControlsEnabled: true, // Activez les contrôles de zoom
+            mapToolbarEnabled: false,
+            polylines: Set<Polyline>.of(polylines.values)
+              ..addAll(deliveryPolylines.values),
           ),
-          if (!_isSearching && widget.hasOrder)
-            Positioned(
-              top: 200,
-              left: 0,
-              child: Image.asset("assets/images/routes1.png"),
-            )
-          else if (_isSearching && !widget.hasOrder)
-            Positioned(
-              top: 300,
-              left: 0,
-              child: Image.asset("assets/images/routes.png"),
-            )
-          else
+          // if (!_isSearching && widget.hasOrder)
+          //   Positioned(
+          //     top: 200,
+          //     left: 0,
+          //     child: Image.asset("assets/images/routes1.png"),
+          //   )
+          // else if (_isSearching && !widget.hasOrder)
+          //   Positioned(
+          //     top: 300,
+          //     left: 0,
+          //     child: Image.asset("assets/images/routes.png"),
+          //   )
+          //  else
+          if (_currentPosition == null)
             Positioned(
               top: 300,
               left: 0,
@@ -744,7 +1158,19 @@ class _RaceScreenState extends State<RaceScreen>
                               child: const Icon(TablerIcons.soup,
                                   color: Colors.white),
                             )
-                          : Icon(TablerIcons.package, color: Colors.grey),
+                          : ShaderMask(
+                              shaderCallback: (bounds) {
+                                return (_isFirstStepCompleted ||
+                                        _isFullPathCompleted)
+                                    ? AppColors.linearGradient
+                                        .createShader(bounds)
+                                    : const LinearGradient(
+                                            colors: [Colors.grey, Colors.grey])
+                                        .createShader(bounds);
+                              },
+                              child: const Icon(TablerIcons.package,
+                                  color: Colors.white),
+                            ),
                       const SizedBox(width: 8),
                       // Points et icône de livraison
                       ...List.generate(
@@ -824,7 +1250,11 @@ class _RaceScreenState extends State<RaceScreen>
                           ? (_isFirstStepCompleted
                               ? "Le coursier est au resto et attend le colis"
                               : "Le coursier se dirige vers le restaurant dans 2 minutes")
-                          : "Le coursier se dirige vers l'endroit dans 2 minutes",
+                          : ((!_isFirstStepCompleted && !_isFullPathCompleted
+                              ? "Le coursier se dirige vers l'endroit dans $estimatedDurationInMinutes minutes"
+                              : _isFirstStepCompleted && !_isFullPathCompleted
+                                  ? "Colis récupéré livraison en cours"
+                                  : "Livraison terminée")),
                       style:
                           AppTextStyles.body(color: Colors.grey, size: "text7")
                               .copyWith(fontStyle: FontStyle.italic),

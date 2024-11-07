@@ -104,4 +104,36 @@ class CartProvider with ChangeNotifier {
     _currentRestaurantId = null;
     notifyListeners();
   }
+
+  // Ajouter cette méthode pour vérifier si un article est dans le panier
+  Item? getItemByName(String name) {
+    try {
+      return _items.values.firstWhere((item) => item.name == name);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  // Ajouter cette méthode pour mettre à jour la quantité
+  void updateItemQuantity(String id, int quantity) {
+    if (!_items.containsKey(id)) return;
+
+    if (quantity <= 0) {
+      removeItem(id);
+    } else {
+      _items.update(
+        id,
+        (existingItem) => Item(
+          id: existingItem.id,
+          name: existingItem.name,
+          image: existingItem.image,
+          price: existingItem.price,
+          duration: existingItem.duration,
+          quantity: quantity,
+          restaurantId: existingItem.restaurantId,
+        ),
+      );
+    }
+    notifyListeners();
+  }
 }

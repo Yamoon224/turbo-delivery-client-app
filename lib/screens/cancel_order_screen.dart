@@ -68,7 +68,9 @@ class _CancelOrderScreenState extends State<CancelOrderScreen> {
             const Spacer(),
             PrimaryButton(
               text: "Envoyer",
-              onPressed: () {},
+              onPressed: () {
+                Navigator.pop(context);
+              },
             ),
           ],
         ),
