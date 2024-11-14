@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:provider/provider.dart';
 import 'package:turbodeliveryclient/routes/app_routes.dart';
+import '../api/api_client.dart';
+import '../providers/user_provider.dart';
+import '../repositories/user_repository.dart';
+import '../services/api_service.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
 import '../widgets/custom_loading_overlay.dart';
@@ -16,6 +21,7 @@ class PasswordSetScreen extends StatefulWidget {
 
 class _PasswordSetScreenState extends State<PasswordSetScreen> {
   final TextEditingController _passwordController = TextEditingController();
+  final ApiService _apiService = ApiService(UserRepository(ApiClient()));
   bool _obscureText = true;
   bool _isPasswordValid = true;
   bool _hasMinLength = false;
@@ -37,16 +43,15 @@ class _PasswordSetScreenState extends State<PasswordSetScreen> {
     });
   }
 
-  void _onSuivantPressed() {
-    print("liliiii");
+  void _onSuivantPressed() async {
     setState(() {
       _showErrorMessage = true;
       if (_isPasswordValid) {
         _isLoading = true;
       }
     });
+
     if (_isPasswordValid) {
-      // Simuler un délai pour le chargement
       showDialog(
         context: context,
         barrierDismissible: false,
@@ -54,10 +59,40 @@ class _PasswordSetScreenState extends State<PasswordSetScreen> {
           child: CustomLoadingOverlay(),
         ),
       );
-      Future.delayed(const Duration(seconds: 3), () {
-        Navigator.of(context).pop(); // Ferme le dialogue de chargement
+
+      try {
+        final response = await _apiService.setPassword(
+            _passwordController.text,
+            Provider.of<UserProvider>(context, listen: false)
+                    .user
+                    ?.phoneNumber ??
+                '');
+
+        Navigator.of(context).pop();
+
+        Provider.of<UserProvider>(context, listen: false)
+            .updateUserFromJson(response['user']);
+        setState(() {
+          _isLoading = false;
+        });
         _showSuccessDialog();
-      });
+      } catch (e) {
+        Navigator.of(context).pop();
+
+        setState(() {
+          _isLoading = false;
+        });
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+                "Une erreur s'est produite lors de la création du mot de passe"),
+            backgroundColor: Colors.red,
+          ),
+        );
+
+        print(e);
+      }
     }
   }
 
@@ -100,12 +135,8 @@ class _PasswordSetScreenState extends State<PasswordSetScreen> {
                     PrimaryButton(
                       text: "Suivant",
                       onPressed: () {
-                        setState(() {
-                          _showSuccessMessage = false;
-                          _isLoading = false;
-                          Navigator.of(context).pop(); // Ferme le dialogue
-                          Navigator.pushNamed(context, AppRoutes.homescreen);
-                        });
+                        Navigator.of(context).pop(); // Ferme le dialogue
+                        Navigator.pushNamed(context, AppRoutes.homescreen);
                       },
                     ),
                   ],
@@ -144,6 +175,7 @@ class _PasswordSetScreenState extends State<PasswordSetScreen> {
                   TextField(
                     controller: _passwordController,
                     obscureText: _obscureText,
+                    style: AppTextStyles.body(),
                     onChanged: _validatePassword,
                     decoration: InputDecoration(
                       hintText: "*********",

@@ -211,7 +211,7 @@ class _CartScreenState extends State<CartScreen> {
                     if (!mounted) return;
                     Navigator.pushNamed(context, AppRoutes.caissescreen);
                   },
-                  text: 'A la caisse',
+                  text: 'À la caisse',
                 ),
               ],
             ),

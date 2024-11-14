@@ -1,11 +1,17 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:provider/provider.dart';
 
+import '../api/api_client.dart';
+import '../providers/user_provider.dart';
 import '../routes/app_routes.dart';
+import '../services/api_service.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
+import '../widgets/custom_loading_overlay.dart';
 import '../widgets/primary_button.dart';
+import '../repositories/user_repository.dart';
 
 class ProfilCreation extends StatefulWidget {
   const ProfilCreation({super.key});
@@ -15,6 +21,8 @@ class ProfilCreation extends StatefulWidget {
 }
 
 class _ProfilCreationState extends State<ProfilCreation> {
+  final _formKey = GlobalKey<FormState>();
+
   DateTime _selectedDate = DateTime.now();
 
   String? _selectedSexe;
@@ -23,8 +31,33 @@ class _ProfilCreationState extends State<ProfilCreation> {
   int _selectedYear = DateTime.now().year;
   final TextEditingController _nomController = TextEditingController();
   final TextEditingController _prenomController = TextEditingController();
-  final TextEditingController _villeController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
+  List<String> _genres = [];
+  bool _isLoading = true;
+  final ApiService _apiService = ApiService(UserRepository(ApiClient()));
+  final UserProvider _userProvider = UserProvider();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadGenres();
+  }
+
+  Future<void> _loadGenres() async {
+    try {
+      final genres = await _apiService.listGender();
+      setState(() {
+        _genres = genres;
+        _isLoading = false;
+      });
+    } catch (e) {
+      print('Erreur lors du chargement des genres: $e');
+      setState(() {
+        _isLoading = false;
+      });
+    }
+  }
+
   String _getMonthName(int month) {
     const monthNames = [
       'Janvier',
@@ -47,31 +80,194 @@ class _ProfilCreationState extends State<ProfilCreation> {
     _selectedDate = DateTime(_selectedYear, _selectedMonth, _selectedDay);
   }
 
+  void _createAccount() async {
+    if (_formKey.currentState?.validate() ?? false) {
+      // Validation supplémentaire pour le genre
+      if (_selectedSexe == null || _selectedSexe!.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            animation: CurvedAnimation(
+              parent: const AlwaysStoppedAnimation(1),
+              curve: Curves.elasticOut,
+            ),
+            duration: const Duration(seconds: 3),
+            margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+            behavior: SnackBarBehavior.floating,
+            elevation: 2,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15),
+            ),
+            content: Row(
+              children: [
+                const Icon(
+                  TablerIcons.alert_circle,
+                  color: AppColors.white,
+                ),
+                const SizedBox(width: 20),
+                Text(
+                  'Veuillez sélectionner votre genre',
+                  style: AppTextStyles.body(color: AppColors.white),
+                ),
+              ],
+            ),
+          ),
+        );
+        return;
+      }
+
+      // Validation de la date de naissance
+      if (_selectedDate == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            animation: CurvedAnimation(
+              parent: const AlwaysStoppedAnimation(1),
+              curve: Curves.elasticOut,
+            ),
+            duration: const Duration(seconds: 3),
+            margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+            behavior: SnackBarBehavior.floating,
+            elevation: 2,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15),
+            ),
+            content: Text(
+              'Veuillez sélectionner votre date de naissance',
+              style: AppTextStyles.body(color: AppColors.white),
+            ),
+          ),
+        );
+        return;
+      }
+
+      String formattedDate =
+          "${_selectedDay.toString().padLeft(2, '0')}/${_selectedMonth.toString().padLeft(2, '0')}/$_selectedYear";
+      try {
+        // Vérification finale que tous les champs sont remplis
+        final userData = {
+          "phoneNumber": Provider.of<UserProvider>(context, listen: false)
+              .user
+              ?.phoneNumber,
+          'gender': _selectedSexe,
+          'nom': _nomController.text,
+          'prenoms': _prenomController.text,
+          'birthDay': formattedDate,
+          'email': _emailController.text,
+        };
+
+        // Vérification que toutes les valeurs sont non nulles et non vides
+        if (userData.values
+            .any((value) => value == null || value.toString().isEmpty)) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              animation: CurvedAnimation(
+                parent: const AlwaysStoppedAnimation(1),
+                curve: Curves.elasticOut,
+              ),
+              duration: const Duration(seconds: 3),
+              margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+              behavior: SnackBarBehavior.floating,
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(15),
+              ),
+              content: Text(
+                'Veuillez remplir tous les champs',
+                style: AppTextStyles.body(color: AppColors.white),
+              ),
+            ),
+          );
+          return;
+        }
+
+        // Afficher le loading
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (context) => const Dialog(
+            child: CustomLoadingOverlay(),
+          ),
+        );
+
+        // Appel API
+        final response = await _apiService.createUser(userData);
+
+        Navigator.of(context).pop(); // Fermer le loading
+
+        // Redirection
+        Navigator.pushNamed(context, AppRoutes.passwordsetscreen);
+      } catch (e) {
+        Navigator.of(context).pop(); // Fermer le loading
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            animation: CurvedAnimation(
+              parent: const AlwaysStoppedAnimation(1),
+              curve: Curves.elasticOut,
+            ),
+            duration: const Duration(seconds: 3),
+            margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+            behavior: SnackBarBehavior.floating,
+            elevation: 2,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15),
+            ),
+            content: Text(
+              'Erreur: ${e.toString()}',
+              style: AppTextStyles.body(color: AppColors.white),
+            ),
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Profil Creation'),
+        title: Text('Profil ${_userProvider.user?.phoneNumber}'),
       ),
-      body: SingleChildScrollView(
-        child: Padding(
-          padding: const EdgeInsets.all(20.0),
-          child: Column(
-            children: [
-              _buildDropdownField(
-                  'Sexe', _selectedSexe, ['Masculin', 'Féminin']),
-              _buildTextField('Nom', 'Nom', _nomController),
-              _buildTextField('Prénom', 'Prénom', _prenomController),
-              _buildDatePicker('Date de naissance'),
-              _buildTextField('Adresse mail', 'Email', _emailController),
-              const SizedBox(height: 20),
-              PrimaryButton(
-                text: 'Créer votre compte',
-                onPressed: () {
-                  Navigator.pushNamed(context, AppRoutes.passwordsetscreen);
-                },
-              ),
-            ],
+      body: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Padding(
+            padding: const EdgeInsets.all(20.0),
+            child: Column(
+              children: [
+                _buildDropdownField('Sexe', _selectedSexe, _genres),
+                _buildTextField('Nom', 'Nom', _nomController,
+                    validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Veuillez entrer votre nom';
+                  }
+                  return null;
+                }),
+                _buildTextField('Prénoms', 'Prénoms', _prenomController,
+                    validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Veuillez entrer votre prénom';
+                  }
+                  return null;
+                }),
+                _buildDatePicker('Date de naissance'),
+                _buildTextField('Adresse mail', 'Email', _emailController,
+                    validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return 'Veuillez entrer votre email';
+                  }
+                  if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$')
+                      .hasMatch(value)) {
+                    return 'Veuillez entrer un email valide';
+                  }
+                  return null;
+                }),
+                const SizedBox(height: 20),
+                PrimaryButton(
+                  text: 'Créer votre compte',
+                  onPressed: _createAccount,
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -99,29 +295,33 @@ class _ProfilCreationState extends State<ProfilCreation> {
                   color: AppColors.textFieldColor,
                   borderRadius: BorderRadius.circular(15),
                 ),
-                child: DropdownButtonHideUnderline(
-                  child: DropdownButton<String>(
-                    value: value,
-                    isExpanded: true,
-                    icon: const Icon(TablerIcons.chevron_down),
-                    style: AppTextStyles.body(),
-                    hint: Text("Choisis un type", style: AppTextStyles.body()),
-                    onChanged: (String? newValue) {
-                      setState(() {
-                        _selectedSexe = newValue;
-                      });
-                    },
-                    borderRadius: BorderRadius.circular(15),
-                    items: items.map<DropdownMenuItem<String>>((String value) {
-                      return DropdownMenuItem<String>(
-                        value: value,
-                        child: Text(value, style: AppTextStyles.body()),
-                      );
-                    }).toList(),
-                    dropdownColor: Colors.white,
-                    menuMaxHeight: 300,
-                  ),
-                ),
+                child: _isLoading
+                    ? const Center(child: CircularProgressIndicator())
+                    : DropdownButtonHideUnderline(
+                        child: DropdownButton<String>(
+                          value: value,
+                          isExpanded: true,
+                          icon: const Icon(TablerIcons.chevron_down),
+                          style: AppTextStyles.body(),
+                          hint: Text("Sélectionnez votre genre",
+                              style: AppTextStyles.body()),
+                          onChanged: (String? newValue) {
+                            setState(() {
+                              _selectedSexe = newValue;
+                            });
+                          },
+                          borderRadius: BorderRadius.circular(15),
+                          items: items
+                              .map<DropdownMenuItem<String>>((String value) {
+                            return DropdownMenuItem<String>(
+                              value: value,
+                              child: Text(value, style: AppTextStyles.body()),
+                            );
+                          }).toList(),
+                          dropdownColor: Colors.white,
+                          menuMaxHeight: 300,
+                        ),
+                      ),
               ),
             ),
           ],
@@ -241,15 +441,17 @@ class _ProfilCreationState extends State<ProfilCreation> {
   }
 
   Widget _buildTextField(
-      String label, String hintText, TextEditingController controller) {
+      String label, String hintText, TextEditingController controller,
+      {String? Function(String?)? validator}) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: AppTextStyles.body()),
         const SizedBox(height: 8),
-        TextField(
+        TextFormField(
           controller: controller,
           style: AppTextStyles.body(),
+          validator: validator,
           decoration: InputDecoration(
             hintText: hintText,
             hintStyle: AppTextStyles.body(color: Colors.grey[500]!),
@@ -264,6 +466,12 @@ class _ProfilCreationState extends State<ProfilCreation> {
             focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(15),
                 borderSide: BorderSide.none),
+            errorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(15),
+                borderSide: const BorderSide(color: Colors.red)),
+            focusedErrorBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(15),
+                borderSide: const BorderSide(color: Colors.red)),
             contentPadding:
                 const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
           ),

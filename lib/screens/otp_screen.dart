@@ -4,12 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:otp_text_field/otp_text_field.dart';
 import 'package:otp_text_field/style.dart';
+import 'package:provider/provider.dart';
 import 'package:turbodeliveryclient/routes/app_routes.dart';
 
+import '../api/api_client.dart';
+import '../providers/user_provider.dart';
+import '../repositories/user_repository.dart';
+import '../services/api_service.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
 import '../widgets/custom_loading_overlay.dart';
-import '../widgets/gradient_text.dart';
 import '../widgets/primary_button.dart';
 
 class OtpScreen extends StatefulWidget {
@@ -27,6 +31,8 @@ class _OtpScreenState extends State<OtpScreen> {
   bool _showResendLink = false;
   String codeOtp = "";
   bool _isLoading = false;
+  final ApiService _apiService = ApiService(UserRepository(ApiClient()));
+  final UserProvider _userProvider = UserProvider();
 
   @override
   void initState() {
@@ -53,25 +59,99 @@ class _OtpScreenState extends State<OtpScreen> {
     });
   }
 
-  void _resendCode() {
-    // Logique pour renvoyer le code
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text("Code de vérification renvoyé !"),
-      ),
-    );
+  void _resendCode() async {
     setState(() {
-      _seconds = 60;
-      _showResendLink = false;
-      _startTimer();
+      _isLoading = true;
     });
+
+    try {
+      // Appel API pour renvoyer le code
+      final response = await _apiService.getUserOtp(widget.phoneNumber ?? '');
+      print(response);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          animation: CurvedAnimation(
+            parent: const AlwaysStoppedAnimation(1),
+            curve: Curves.elasticOut,
+          ),
+          duration: const Duration(seconds: 3),
+          margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+          behavior: SnackBarBehavior.floating,
+          elevation: 2,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+          content: Row(
+            children: [
+              const Icon(
+                TablerIcons.circle_check,
+                color: AppColors.white,
+              ),
+              const SizedBox(width: 20),
+              Text(
+                "Code de vérification renvoyé !",
+                style: AppTextStyles.body(
+                  color: AppColors.white,
+                  fontWeight: "medium",
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+
+      setState(() {
+        _seconds = 60;
+        _showResendLink = false;
+        _isLoading = false;
+      });
+
+      _startTimer();
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          animation: CurvedAnimation(
+            parent: const AlwaysStoppedAnimation(1),
+            curve: Curves.elasticOut,
+          ),
+          duration: const Duration(seconds: 3),
+          margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+          behavior: SnackBarBehavior.floating,
+          elevation: 2,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+          content: Row(
+            children: [
+              const Icon(
+                TablerIcons.alert_circle,
+                color: AppColors.white,
+              ),
+              const SizedBox(width: 20),
+              Text(
+                (e as ValidationException).message,
+                style: AppTextStyles.body(
+                  color: AppColors.white,
+                  fontWeight: "medium",
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
   }
 
   void _onSuivantPressed() async {
     setState(() {
       _isLoading = true;
     });
-
     // Afficher le dialogue de chargement
     showDialog(
       context: context,
@@ -81,16 +161,64 @@ class _OtpScreenState extends State<OtpScreen> {
       ),
     );
 
-    // Attendre 3 secondes
-    await Future.delayed(const Duration(seconds: 3));
+    try {
+      final response = await _apiService.verifyOtp(codeOtp);
+      Provider.of<UserProvider>(context, listen: false)
+          .updateUserFromJson(response['user']);
+
+      // Fermer le dialogue
+      Navigator.of(context).pop();
+
+      setState(() {
+        _isLoading = false;
+      });
+      Navigator.pushNamed(context, AppRoutes.profilcreation);
+    } catch (e) {
+      Navigator.of(context).pop();
+
+      setState(() {
+        _isLoading = false;
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          animation: CurvedAnimation(
+            parent: const AlwaysStoppedAnimation(1),
+            curve: Curves.elasticOut,
+          ),
+          duration: const Duration(seconds: 3),
+          margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+          behavior: SnackBarBehavior.floating,
+          elevation: 2,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(15),
+          ),
+          content: Row(
+            children: [
+              const Icon(
+                TablerIcons.alert_circle,
+                color: AppColors.white,
+              ),
+              const SizedBox(width: 20),
+              Text(
+                (e as ValidationException).message,
+                style: AppTextStyles.body(
+                  color: AppColors.white,
+                  fontWeight: "medium",
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     // Fermer le dialogue
-    Navigator.of(context).pop();
+    // Navigator.of(context).pop();
 
-    setState(() {
-      _isLoading = false;
-    });
-    Navigator.pushNamed(context, AppRoutes.profilcreation);
+    // setState(() {
+    //   _isLoading = false;
+    // });
 
     // Logique pour passer à l'étape suivante
   }
@@ -172,26 +300,15 @@ class _OtpScreenState extends State<OtpScreen> {
                     length: 4,
                     width: MediaQuery.of(context).size.width,
                     fieldWidth: 40,
-                    otpFieldStyle: OtpFieldStyle(),
+                    otpFieldStyle: OtpFieldStyle(
+                      focusBorderColor: AppColors.primaryRed,
+                    ),
                     fieldStyle: FieldStyle.box,
                     keyboardType: TextInputType.phone,
                     onChanged: (value) {
                       setState(() {
                         codeOtp = value;
                       });
-                    },
-                    onCompleted: (code) async {
-                      // Logique pour vérifier le code OTP
-                      if (code == "1234") {
-                        // Code OTP correct, passer à l'étape suivante
-                        Navigator.pushNamed(context, AppRoutes.profilcreation);
-                      } else {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text("Code OTP incorrect"),
-                          ),
-                        );
-                      }
                     },
                   ),
                 ),

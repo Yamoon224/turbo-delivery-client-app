@@ -215,11 +215,9 @@ class _CaisseScreenState extends State<CaisseScreen>
                 children: [
                   Expanded(
                     child: Text(
-                      _thirdPartyInfo?['position'] ??
+                      _thirdPartyInfo['position'] ??
                           'Ajoutez des informations sur la destination',
-                      style: AppTextStyles.body(
-                        size: "text7",
-                      ),
+                      style: AppTextStyles.body(),
                     ),
                   ),
                   _buildQuantityButton(
@@ -234,7 +232,7 @@ class _CaisseScreenState extends State<CaisseScreen>
                       if (result != null) {
                         setState(() {
                           _thirdPartyInfo = {
-                            ...?_thirdPartyInfo,
+                            ..._thirdPartyInfo,
                             'position': result['position'],
                           };
                         });

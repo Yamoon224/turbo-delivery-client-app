@@ -25,81 +25,83 @@ class _RateScreenState extends State<RateScreen> {
       appBar: AppBar(
         title: const Text("Noter la course"),
       ),
-      body: Padding(
-        padding: const EdgeInsets.all(16.0),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // Ajout du système d'étoiles
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: List.generate(5, (index) {
-                return GestureDetector(
-                  onTap: () => setState(() => rating = index + 1),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 4.0),
-                    child: ShaderMask(
-                      shaderCallback: (Rect bounds) {
-                        return rating > index
-                            ? AppColors.linearGradient.createShader(bounds)
-                            : const LinearGradient(
-                                colors: [
-                                  AppColors.lightGrey,
-                                  AppColors.lightGrey
-                                ],
-                              ).createShader(bounds);
-                      },
-                      child: const Icon(
-                        TablerIcons.star,
-                        size: 30,
-                        color: Colors.white,
+      body: SingleChildScrollView(
+        child: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Ajout du système d'étoiles
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: List.generate(5, (index) {
+                  return GestureDetector(
+                    onTap: () => setState(() => rating = index + 1),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4.0),
+                      child: ShaderMask(
+                        shaderCallback: (Rect bounds) {
+                          return rating > index
+                              ? AppColors.linearGradient.createShader(bounds)
+                              : const LinearGradient(
+                                  colors: [
+                                    AppColors.lightGrey,
+                                    AppColors.lightGrey
+                                  ],
+                                ).createShader(bounds);
+                        },
+                        child: const Icon(
+                          TablerIcons.star,
+                          size: 30,
+                          color: Colors.white,
+                        ),
                       ),
                     ),
-                  ),
-                );
-              }),
-            ),
-            const SizedBox(height: 24),
-            _buildReasonOption("Livraison rapide"),
-            _buildReasonOption("Impossible de contacter le coursier"),
-            _buildReasonOption("Mauvaise adresse affichée"),
-            _buildReasonOption("Le coursier n’est pas venu à temps"),
-            _buildReasonOption("Le plat est froid"),
-            const SizedBox(height: 16),
-            GradientText(
-              "Autres",
-              style: AppTextStyles.body(size: "text4", fontWeight: "bold"),
-            ),
-            const SizedBox(height: 16),
-            TextField(
-              style: AppTextStyles.body(),
-              decoration: InputDecoration(
-                hintText: "Donnez un autre raison",
-                enabledBorder: OutlineInputBorder(
-                  borderSide: const BorderSide(color: AppColors.lightGrey),
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                focusedBorder: OutlineInputBorder(
-                  borderSide: const BorderSide(color: AppColors.lightGrey),
-                  borderRadius: BorderRadius.circular(15),
-                ),
-                border: OutlineInputBorder(
-                  borderSide: const BorderSide(color: AppColors.lightGrey),
-                  borderRadius: BorderRadius.circular(15),
-                ),
+                  );
+                }),
               ),
-              maxLines: 3,
-              onChanged: (value) => setState(() => explanation = value),
-            ),
-            const Spacer(),
-            PrimaryButton(
-              text: "Envoyer",
-              onPressed: () {
-                Navigator.pop(context);
-                Navigator.pushNamed(context, AppRoutes.orderdonescreen);
-              },
-            ),
-          ],
+              const SizedBox(height: 24),
+              _buildReasonOption("Livraison rapide"),
+              _buildReasonOption("Impossible de contacter le coursier"),
+              _buildReasonOption("Mauvaise adresse affichée"),
+              _buildReasonOption("Le coursier n’est pas venu à temps"),
+              _buildReasonOption("Le plat est froid"),
+              const SizedBox(height: 16),
+              GradientText(
+                "Autres",
+                style: AppTextStyles.body(size: "text4", fontWeight: "bold"),
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                style: AppTextStyles.body(),
+                decoration: InputDecoration(
+                  hintText: "Donnez un autre raison",
+                  enabledBorder: OutlineInputBorder(
+                    borderSide: const BorderSide(color: AppColors.lightGrey),
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderSide: const BorderSide(color: AppColors.lightGrey),
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  border: OutlineInputBorder(
+                    borderSide: const BorderSide(color: AppColors.lightGrey),
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                ),
+                maxLines: 3,
+                onChanged: (value) => setState(() => explanation = value),
+              ),
+              const Spacer(),
+              PrimaryButton(
+                text: "Envoyer",
+                onPressed: () {
+                  Navigator.pop(context);
+                  Navigator.pushNamed(context, AppRoutes.orderdonescreen);
+                },
+              ),
+            ],
+          ),
         ),
       ),
     );
