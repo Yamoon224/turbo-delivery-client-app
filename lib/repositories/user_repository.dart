@@ -45,6 +45,30 @@ class UserRepository {
     return response.data;
   }
 
+  Future<Map<String, dynamic>> loginUser(
+      String phoneNumber, String password) async {
+    final response = await _apiClient.post(
+      Endpoints.login,
+      data: {
+        'phoneNumber': phoneNumber,
+        'password': password,
+      },
+    );
+    return response.data;
+  }
+
+  Future<Map<String, dynamic>> getUserProfile() async {
+    final response = await _apiClient.get(Endpoints.authProfile);
+    return response.data;
+  }
+
+  Future<Map<String, dynamic>> updateUserProfile(
+      Map<String, dynamic> userData) async {
+    final response =
+        await _apiClient.post(Endpoints.updateProfile, data: userData);
+    return response.data;
+  }
+
   // Future<String> createUser(String email) async {
   //   final response =
   //       await _apiClient.post(Endpoints.authUser, data: {'email': email});

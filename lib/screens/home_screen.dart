@@ -8,6 +8,7 @@ import 'favoris_screen.dart';
 import 'home_container.dart';
 import 'messages_container.dart';
 import 'orders_container.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -18,6 +19,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
+  final _storage = const FlutterSecureStorage();
 
   void updateSelectedIndex(int index) {
     setState(() {
@@ -35,6 +37,19 @@ class _HomeScreenState extends State<HomeScreen> {
     //     Navigator.pushNamed(context, AppRoutes.profilscreen);
     //     break;
     // }
+  }
+
+  Future<void> _handleLogout() async {
+    // Suppression des tokens
+    await _storage.delete(key: 'authToken');
+    await _storage.delete(key: 'refreshToken');
+
+    // Fermeture du drawer et redirection vers la page de login
+    Navigator.of(context).pop(); // Ferme le drawer
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      AppRoutes.signin, // Remplacez par votre route de login
+      (route) => false,
+    );
   }
 
   @override
@@ -234,8 +249,7 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
         onTap: () {
           if (isLogout) {
-            // Ajoutez ici la logique de déconnexion
-            Navigator.of(context).pop();
+            _handleLogout();
           } else if (isContact) {
             // Ajoutez ici la logique pour "Nous contacter"
             Navigator.of(context).pop();

@@ -14,6 +14,7 @@ import '../screens/favoris_screen.dart';
 import '../screens/files_and_links_screen.dart';
 import '../screens/filter_item_screen.dart';
 import '../screens/find_location_screen.dart';
+import '../screens/first_step_reset_password.dart';
 import '../screens/food_detail_screen.dart';
 import '../screens/help_screen.dart';
 import '../screens/home_screen.dart';
@@ -39,6 +40,7 @@ import '../screens/shopping_store_screen.dart';
 import '../screens/signin_screen.dart';
 import '../screens/splash_screen.dart';
 import '../screens/third_party_informations_screen.dart';
+import '../screens/third_step_reset_password.dart';
 
 class AppRoutes {
   static const String splash = '/';
@@ -83,6 +85,8 @@ class AppRoutes {
   static const String ratescreen = '/ratescreen';
   static const String orderdonescreen = '/orderdonescreen';
   static const String createshopscreen = '/createshopscreen';
+  static const String firststepresetpassword = '/firststepresetpassword';
+  static const String thirdstepresetpassword = '/thirdstepresetpassword';
 
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
@@ -191,6 +195,10 @@ class AppRoutes {
         return _createRoute(const OrderDoneScreen());
       case createshopscreen:
         return _createRoute(const CreateShopScreen());
+      case firststepresetpassword:
+        return _createRoute(const FirstStepResetPassword());
+      case thirdstepresetpassword:
+        return _createRoute(const ThirdStepResetPassword());
       default:
         return MaterialPageRoute(
           builder: (_) => Scaffold(

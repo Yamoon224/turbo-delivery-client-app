@@ -54,6 +54,26 @@ class ApiService {
     }
   }
 
+  Future<dynamic> loginUser(String password, String phoneNumber) async {
+    try {
+      final response = await _userRepository.loginUser(password, phoneNumber);
+
+      // Sauvegarde des tokens avec la bonne clé
+      await _storage.write(key: 'authToken', value: response['auhToken']);
+      await _storage.write(
+          key: 'refreshToken', value: response['refreshToken']);
+
+      // Vérification
+      final savedToken = await _storage.read(key: 'authToken');
+      print('Token sauvegardé: $savedToken');
+
+      return response;
+    } catch (e) {
+      print('Erreur lors de la connexion : $e');
+      rethrow;
+    }
+  }
+
   Future<List<String>> listGender() async {
     return await _userRepository.listGender();
   }

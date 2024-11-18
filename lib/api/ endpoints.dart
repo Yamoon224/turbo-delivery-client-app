@@ -7,6 +7,8 @@ class Endpoints {
   static const String stepFour = '/user/register/step/four';
   static const String refreshToken = '/user/refresh/token';
   static const String login = '/user/login';
+  static const String authProfile = '/user/profile';
+  static const String updateProfile = '/user/update/profile';
   static const String gender = '/user/gender';
   // Ajoutez d'autres endpoints ici
 }
