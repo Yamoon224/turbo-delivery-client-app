@@ -1,24 +1,40 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:provider/provider.dart';
 
+import '../api/api_client.dart';
+import '../providers/user_provider.dart';
+import '../repositories/user_repository.dart';
+import '../routes/app_routes.dart';
+import '../services/api_service.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
+import '../widgets/custom_loading_overlay.dart';
 import '../widgets/gradient_text.dart';
 import '../widgets/primary_button.dart';
 
-class ThirdStepResetPassword extends StatefulWidget {
-  const ThirdStepResetPassword({super.key});
+class FinalStepResetPassword extends StatefulWidget {
+  const FinalStepResetPassword({super.key});
 
   @override
-  State<ThirdStepResetPassword> createState() => _ThirdStepResetPasswordState();
+  State<FinalStepResetPassword> createState() => _FinalStepResetPasswordState();
 }
 
-class _ThirdStepResetPasswordState extends State<ThirdStepResetPassword> {
+class _FinalStepResetPasswordState extends State<FinalStepResetPassword> {
   final _formKey = GlobalKey<FormState>();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
   bool _obscurePassword = true;
+  bool _isLoading = false;
   bool _obscureConfirmPassword = true;
+  final apiService = ApiService(UserRepository(ApiClient()));
+
+  @override
+  void dispose() {
+    _passwordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -59,7 +75,7 @@ class _ThirdStepResetPasswordState extends State<ThirdStepResetPassword> {
                   return null;
                 },
                 decoration: InputDecoration(
-                  hintText: "Ancien mot de passe",
+                  hintText: "Nouveau mot de passe",
                   hintStyle: AppTextStyles.body(color: Colors.grey[500]!),
                   filled: true,
                   fillColor: Colors.grey[200],
@@ -118,7 +134,7 @@ class _ThirdStepResetPasswordState extends State<ThirdStepResetPassword> {
                   return null;
                 },
                 decoration: InputDecoration(
-                  hintText: "Nouveau mot de passe",
+                  hintText: "Confirmer le mot de passe",
                   hintStyle: AppTextStyles.body(color: Colors.grey[500]!),
                   filled: true,
                   fillColor: Colors.grey[200],
@@ -163,16 +179,79 @@ class _ThirdStepResetPasswordState extends State<ThirdStepResetPassword> {
                 ),
               ),
               const SizedBox(height: 30),
-              Container(
+              PrimaryButton(
                 width: double.infinity,
-                child: PrimaryButton(
-                  text: "Réinitialiser le mot de passe",
-                  onPressed: () {
-                    if (_formKey.currentState?.validate() ?? false) {
-                      // Ajouter ici la logique pour réinitialiser le mot de passe
+                text: "Confirmer le mot de passe",
+                onPressed: () async {
+                  if (_formKey.currentState?.validate() ?? false) {
+                    try {
+                      setState(() {
+                        _isLoading = true;
+                      });
+                      // Afficher le dialogue de chargement
+                      showDialog(
+                        context: context,
+                        barrierDismissible: false,
+                        builder: (context) => const Dialog(
+                          child: CustomLoadingOverlay(),
+                        ),
+                      );
+                      final phoneNumber =
+                          Provider.of<UserProvider>(context, listen: false)
+                              .user
+                              ?.phoneNumber;
+                      final response = await apiService.resetPasswordStepFinal(
+                          _passwordController.text, phoneNumber ?? '');
+
+                      print(response);
+                      Navigator.of(context).pop();
+                      Provider.of<UserProvider>(context, listen: false)
+                          .updateUserFromJson(response);
+                      Navigator.pushNamed(context, AppRoutes.homescreen);
+                    } catch (e) {
+                      //Navigator.of(context).pop();
+
+                      setState(() {
+                        _isLoading = false;
+                      });
+
+                      // Afficher le SnackBar avec le message d'erreur
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          animation: CurvedAnimation(
+                            parent: const AlwaysStoppedAnimation(1),
+                            curve: Curves.elasticOut,
+                          ),
+                          duration: const Duration(seconds: 3),
+                          margin: const EdgeInsets.symmetric(
+                              horizontal: 20, vertical: 15),
+                          behavior: SnackBarBehavior.floating,
+                          elevation: 2,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                          content: Row(
+                            children: [
+                              const Icon(
+                                TablerIcons.alert_circle,
+                                color: AppColors.white,
+                              ),
+                              const SizedBox(width: 20),
+                              Text(
+                                (e as ValidationException).message,
+                                style: AppTextStyles.body(
+                                  color: AppColors.white,
+                                  fontWeight: "medium",
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
                     }
-                  },
-                ),
+                  }
+                },
               ),
             ],
           ),

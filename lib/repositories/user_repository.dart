@@ -49,11 +49,9 @@ class UserRepository {
       String phoneNumber, String password) async {
     final response = await _apiClient.post(
       Endpoints.login,
-      data: {
-        'phoneNumber': phoneNumber,
-        'password': password,
-      },
+      data: {"phoneNumber": phoneNumber, "password": password},
     );
+
     return response.data;
   }
 
@@ -66,6 +64,27 @@ class UserRepository {
       Map<String, dynamic> userData) async {
     final response =
         await _apiClient.post(Endpoints.updateProfile, data: userData);
+    return response.data;
+  }
+
+  Future<Map<String, dynamic>> resetPasswordStepOne(String phoneNumber) async {
+    final response =
+        await _apiClient.post(Endpoints.resetPasswordStepOne, data: {
+      'phoneNumber': phoneNumber,
+    });
+    return response.data;
+  }
+
+  Future<Map<String, dynamic>> resetPasswordStepTwo(String code) async {
+    final response = await _apiClient
+        .post(Endpoints.resetPasswordStepTwo, data: {'code': code});
+    return response.data;
+  }
+
+  Future<Map<String, dynamic>> resetPasswordStepFinal(
+      String password, String phoneNumber) async {
+    final response = await _apiClient.post(Endpoints.resetPasswordStepFinal,
+        data: {'password': password, 'phoneNumber': phoneNumber});
     return response.data;
   }
 

@@ -74,6 +74,35 @@ class ApiService {
     }
   }
 
+  Future<dynamic> resetPasswordStepOne(String phoneNumber) async {
+    try {
+      return await _userRepository.resetPasswordStepOne(phoneNumber);
+    } catch (e) {
+      print('Erreur lors de la réinitialisation du mot de passe : $e');
+      rethrow;
+    }
+  }
+
+  Future<dynamic> resetPasswordStepTwo(String code) async {
+    try {
+      return await _userRepository.resetPasswordStepTwo(code);
+    } catch (e) {
+      print('Erreur lors de la réinitialisation du mot de passe : $e');
+      rethrow;
+    }
+  }
+
+  Future<dynamic> resetPasswordStepFinal(
+      String password, String phoneNumber) async {
+    try {
+      return await _userRepository.resetPasswordStepFinal(
+          password, phoneNumber);
+    } catch (e) {
+      print('Erreur lors de la réinitialisation du mot de passe : $e');
+      rethrow;
+    }
+  }
+
   Future<List<String>> listGender() async {
     return await _userRepository.listGender();
   }

@@ -472,7 +472,8 @@ class _SigninScreenState extends State<SigninScreen> {
                               return AppColors.linearGradient
                                   .createShader(bounds);
                             },
-                            child: const Icon(TablerIcons.lock),
+                            child: const Icon(TablerIcons.lock,
+                                color: AppColors.primaryRed),
                           ),
                           suffixIcon: IconButton(
                             icon: Icon(

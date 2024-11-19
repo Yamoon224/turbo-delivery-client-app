@@ -145,13 +145,10 @@ class _FirstStepResetPasswordState extends State<FirstStepResetPassword> {
                           ),
                         );
                         try {
-                          // final response =
-                          //     await apiService.getUserOtp(phoneNumber);
+                          final response = await apiService
+                              .resetPasswordStepOne(phoneNumber);
 
-                          // Provider.of<UserProvider>(context, listen: false)
-                          //     .updateUserFromJson(response['user']);
-
-                          // print(response);
+                          print(response);
                           Navigator.of(context).pop();
 
                           // Affiche le SnackBar de succès
@@ -194,7 +191,7 @@ class _FirstStepResetPasswordState extends State<FirstStepResetPassword> {
                           // });
                           Navigator.pushNamed(
                             context,
-                            AppRoutes.thirdstepresetpassword,
+                            AppRoutes.secondstepresetpassword,
                           );
                         } catch (e) {
                           Navigator.of(context).pop();

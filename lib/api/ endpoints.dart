@@ -10,5 +10,9 @@ class Endpoints {
   static const String authProfile = '/user/profile';
   static const String updateProfile = '/user/update/profile';
   static const String gender = '/user/gender';
+  static const String resetPasswordStepOne = '/user/forget/password/step/one';
+  static const String resetPasswordStepTwo = '/user/forget/password/step/two';
+  static const String resetPasswordStepFinal =
+      '/user/forget/password/step/final';
   // Ajoutez d'autres endpoints ici
 }
