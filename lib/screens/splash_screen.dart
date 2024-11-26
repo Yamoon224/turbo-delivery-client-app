@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../routes/app_routes.dart';
+import '../services/storage_service.dart';
 import '../widgets/primary_button.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -16,6 +19,9 @@ class _SplashScreenState extends State<SplashScreen>
   late AnimationController _controller;
   late Animation<double> _animation;
 
+  final _storageService = StorageService();
+  bool _hasSeenOnboarding = false;
+
   @override
   void initState() {
     super.initState();
@@ -28,22 +34,49 @@ class _SplashScreenState extends State<SplashScreen>
       curve: Curves.easeIn,
     );
     _controller.forward();
+    _checkFirstLaunch();
   }
 
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
+  Future<void> _checkFirstLaunch() async {
+    final prefs = await SharedPreferences.getInstance();
+    final hasSeenOnboarding = prefs.getBool("hasSeenOnboarding") ?? false;
+
+    setState(() {
+      _hasSeenOnboarding = hasSeenOnboarding;
+      print("hasSeenOnboarding: $hasSeenOnboarding");
+    });
+
+    if (hasSeenOnboarding) {
+      // Si ce n'est pas le premier lancement, attendre 3 secondes puis naviguer
+      Future.delayed(const Duration(seconds: 3), () {
+        _navigateToNextScreen();
+      });
+    }
   }
 
   Future<void> _navigateToNextScreen() async {
     LocationPermission permission = await Geolocator.checkPermission();
 
+    if (!mounted) return;
+
     if (permission == LocationPermission.denied ||
         permission == LocationPermission.deniedForever) {
       Navigator.of(context).pushReplacementNamed('/locationpermissionscreen');
     } else {
-      Navigator.of(context).pushReplacementNamed(AppRoutes.onboarding);
+      final prefs = await SharedPreferences.getInstance();
+
+      if (!_hasSeenOnboarding) {
+        // Si c'est le premier lancement, marquer comme vu
+        await prefs.setBool("hasSeenOnboarding", true);
+        Navigator.of(context).pushReplacementNamed(AppRoutes.onboarding);
+      } else {
+        final token = await _storageService.getToken();
+        if (token == null) {
+          Navigator.of(context).pushReplacementNamed(AppRoutes.signin);
+        } else {
+          Navigator.of(context).pushReplacementNamed(AppRoutes.homescreen);
+        }
+      }
     }
   }
 
@@ -77,20 +110,28 @@ class _SplashScreenState extends State<SplashScreen>
                   ),
                 ),
               ),
-              Positioned(
-                bottom: 40,
-                left: 20,
-                right: 20,
-                child: PrimaryButton(
-                  width: 157,
-                  text: "Continuer",
-                  onPressed: _navigateToNextScreen,
+              // Afficher le bouton uniquement si c'est le premier lancement
+              if (!_hasSeenOnboarding)
+                Positioned(
+                  bottom: 40,
+                  left: 20,
+                  right: 20,
+                  child: PrimaryButton(
+                    width: 157,
+                    text: "Continuer",
+                    onPressed: _navigateToNextScreen,
+                  ),
                 ),
-              ),
             ],
           ),
         ),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
   }
 }

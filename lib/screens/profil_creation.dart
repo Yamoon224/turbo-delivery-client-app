@@ -189,7 +189,7 @@ class _ProfilCreationState extends State<ProfilCreation> {
         );
 
         // Appel API
-        final response = await _apiService.createUser(userData);
+        await _apiService.createUser(userData);
 
         Navigator.of(context).pop(); // Fermer le loading
 

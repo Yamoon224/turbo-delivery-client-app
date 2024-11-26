@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:intl_phone_number_input/intl_phone_number_input.dart';
-import 'package:provider/provider.dart';
 import 'package:turbodeliveryclient/repositories/user_repository.dart';
 
 import '../api/api_client.dart';
-import '../providers/user_provider.dart';
 import '../routes/app_routes.dart';
 import '../services/api_service.dart';
 import '../utils/app_text_styles.dart';

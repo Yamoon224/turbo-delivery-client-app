@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../routes/app_routes.dart';
+import '../services/storage_service.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
 import '../widgets/settings_container.dart';
@@ -19,7 +20,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
-  final _storage = const FlutterSecureStorage();
+  final _storageService = StorageService();
 
   void updateSelectedIndex(int index) {
     setState(() {
@@ -41,8 +42,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _handleLogout() async {
     // Suppression des tokens
-    await _storage.delete(key: 'authToken');
-    await _storage.delete(key: 'refreshToken');
+    print("loiccccc");
+    final token = await _storageService.getToken();
+    print(token);
+    await _storageService.deleteToken();
+    await _storageService.deleteRefreshToken();
 
     // Fermeture du drawer et redirection vers la page de login
     Navigator.of(context).pop(); // Ferme le drawer

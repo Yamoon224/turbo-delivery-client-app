@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
@@ -14,6 +15,8 @@ class OnboardingScreen extends StatefulWidget {
 class _OnboardingScreenState extends State<OnboardingScreen> {
   final PageController _pageController = PageController();
   int _currentPage = 0;
+
+  static const String ONBOARDING_KEY = 'has_seen_onboarding';
 
   List<OnboardingPage> pages = [
     OnboardingPage(
@@ -33,12 +36,12 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     ),
   ];
 
-  void _goToLastPage() {
-    _pageController.animateToPage(
-      pages.length - 1,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeInOut,
-    );
+  void _completeOnboarding() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool("hasSeenOnboarding", true);
+
+    if (!mounted) return;
+    Navigator.pushReplacementNamed(context, AppRoutes.signin);
   }
 
   @override
@@ -89,8 +92,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                           curve: Curves.easeInOut,
                         );
                       } else {
-                        Navigator.pushReplacementNamed(
-                            context, AppRoutes.signin);
+                        _completeOnboarding();
                       }
                     },
                   ),
