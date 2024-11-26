@@ -20,7 +20,7 @@ class _SplashScreenState extends State<SplashScreen>
   late Animation<double> _animation;
 
   final _storageService = StorageService();
-  bool _isFirstLaunch = true;
+  bool _hasSeenOnboarding = false;
 
   @override
   void initState() {
@@ -39,13 +39,14 @@ class _SplashScreenState extends State<SplashScreen>
 
   Future<void> _checkFirstLaunch() async {
     final prefs = await SharedPreferences.getInstance();
-    final isFirstLaunch = prefs.getBool("isFirstLaunch") ?? true;
+    final hasSeenOnboarding = prefs.getBool("hasSeenOnboarding") ?? false;
 
     setState(() {
-      _isFirstLaunch = isFirstLaunch;
+      _hasSeenOnboarding = hasSeenOnboarding;
+      print("hasSeenOnboarding: $hasSeenOnboarding");
     });
 
-    if (!isFirstLaunch) {
+    if (hasSeenOnboarding) {
       // Si ce n'est pas le premier lancement, attendre 3 secondes puis naviguer
       Future.delayed(const Duration(seconds: 3), () {
         _navigateToNextScreen();
@@ -64,9 +65,9 @@ class _SplashScreenState extends State<SplashScreen>
     } else {
       final prefs = await SharedPreferences.getInstance();
 
-      if (_isFirstLaunch) {
+      if (!_hasSeenOnboarding) {
         // Si c'est le premier lancement, marquer comme vu
-        await prefs.setBool("isFirstLaunch", false);
+        await prefs.setBool("hasSeenOnboarding", true);
         Navigator.of(context).pushReplacementNamed(AppRoutes.onboarding);
       } else {
         final token = await _storageService.getToken();
@@ -111,7 +112,7 @@ class _SplashScreenState extends State<SplashScreen>
                 ),
               ),
               // Afficher le bouton uniquement si c'est le premier lancement
-              if (_isFirstLaunch)
+              if (!_hasSeenOnboarding)
                 Positioned(
                   bottom: 40,
                   left: 20,

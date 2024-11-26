@@ -46,7 +46,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
 
   void _completeOnboarding() async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool("isFirstLaunch", true);
+    await prefs.setBool("hasSeenOnboarding", true);
 
     if (!mounted) return;
     Navigator.pushReplacementNamed(context, AppRoutes.signin);
