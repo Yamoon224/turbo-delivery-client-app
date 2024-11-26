@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+
 import '../api/ endpoints.dart';
 import '../api/api_client.dart';
 
@@ -41,6 +43,7 @@ class UserRepository {
         'password': password,
         'phoneNumber': phoneNumber,
       },
+
     );
     return response.data;
   }
@@ -87,6 +90,17 @@ class UserRepository {
         data: {'password': password, 'phoneNumber': phoneNumber});
     return response.data;
   }
+
+  ///
+
+  Future<Map<String, dynamic>> getfoodType() async {
+    final response = await _apiClient.get(Endpoints.foodType,
+        options: Options(headers: {"Authorization" : "Bearer  "  }));
+        return response.data;
+  }
+
+
+
 
   // Future<String> createUser(String email) async {
   //   final response =

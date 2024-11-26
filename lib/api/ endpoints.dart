@@ -15,4 +15,6 @@ class Endpoints {
   static const String resetPasswordStepFinal =
       '/user/forget/password/step/final';
   // Ajoutez d'autres endpoints ici
+
+  static const String foodType = '/resto/get/collection';
 }
