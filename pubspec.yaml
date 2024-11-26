@@ -44,7 +44,7 @@ dependencies:
   geolocator: ^13.0.1
   flutter_tabler_icons: ^1.43.0
   provider: ^6.1.2
-  connectivity_plus: ^6.0.5
+  connectivity_plus: ^6.1.0
   flutter_localization: ^0.2.2
   flutter_gen: ^5.8.0
   permission_handler: ^11.3.1
