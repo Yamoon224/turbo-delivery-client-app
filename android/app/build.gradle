@@ -14,7 +14,7 @@ if (localPropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.example.turbodeliveryclient"
+    namespace = "com.turbo.turbodeliveryclient"
     compileSdk = flutter.compileSdkVersion
     ndkVersion = flutter.ndkVersion
 
@@ -28,7 +28,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.example.turbodeliveryclient"
+        applicationId = "com.turbo.turbodeliveryclient"
         manifestPlaceholders = [
             MAPS_API_KEY: localProperties.getProperty('MAPS_API_KEY', ""),
             applicationName: "android.app.Application"
@@ -48,6 +48,7 @@ android {
         }
     }
 }
+
 
 flutter {
     source = "../.."

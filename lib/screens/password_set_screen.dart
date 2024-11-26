@@ -84,10 +84,22 @@ class _PasswordSetScreenState extends State<PasswordSetScreen> {
         });
 
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
+            animation: CurvedAnimation(
+              parent: const AlwaysStoppedAnimation(1),
+              curve: Curves.elasticOut,
+            ),
+            duration: const Duration(seconds: 3),
+            margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+            behavior: SnackBarBehavior.floating,
+            elevation: 2,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(15),
+            ),
             content: Text(
-                "Une erreur s'est produite lors de la création du mot de passe"),
-            backgroundColor: Colors.red,
+              "Une erreur s'est produite lors de la création du mot de passe",
+              style: AppTextStyles.body(color: AppColors.white),
+            ),
           ),
         );
 

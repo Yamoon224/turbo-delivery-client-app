@@ -2,10 +2,11 @@ import '../api/api_client.dart';
 import '../providers/user_provider.dart';
 import '../repositories/user_repository.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'storage_service.dart';
 
 class ApiService {
   final UserRepository _userRepository;
-  final _storage = const FlutterSecureStorage();
+  final _storageService = StorageService();
 
   ApiService(this._userRepository);
 
@@ -34,6 +35,7 @@ class ApiService {
     dynamic response;
 
     response = await _userRepository.createUser(userData);
+    await _storageService.saveToken(response['auhToken']);
     print(response);
     return response;
   }
@@ -43,9 +45,7 @@ class ApiService {
       final response = await _userRepository.setPassword(password, phoneNumber);
 
       // Sauvegarde des tokens
-      await _storage.write(key: 'authToken', value: response['authToken']);
-      await _storage.write(
-          key: 'refreshToken', value: response['refreshToken']);
+      await _storageService.saveToken(response['auhToken']);
 
       return response;
     } catch (e) {
@@ -54,19 +54,10 @@ class ApiService {
     }
   }
 
-  Future<dynamic> loginUser(String password, String phoneNumber) async {
+  Future<dynamic> loginUser(String phoneNumber, String password) async {
     try {
-      final response = await _userRepository.loginUser(password, phoneNumber);
-
-      // Sauvegarde des tokens avec la bonne clé
-      await _storage.write(key: 'authToken', value: response['auhToken']);
-      await _storage.write(
-          key: 'refreshToken', value: response['refreshToken']);
-
-      // Vérification
-      final savedToken = await _storage.read(key: 'authToken');
-      print('Token sauvegardé: $savedToken');
-
+      final response = await _userRepository.loginUser(phoneNumber, password);
+      await _storageService.saveToken(response['auhToken']);
       return response;
     } catch (e) {
       print('Erreur lors de la connexion : $e');

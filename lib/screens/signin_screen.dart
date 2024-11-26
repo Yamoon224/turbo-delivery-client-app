@@ -13,6 +13,8 @@ import '../widgets/gradient_text.dart';
 import '../widgets/primary_button.dart';
 import 'package:intl_phone_number_input/intl_phone_number_input.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'dart:math' show pi, sin;
 
 class SigninScreen extends StatefulWidget {
   const SigninScreen({super.key});
@@ -21,7 +23,8 @@ class SigninScreen extends StatefulWidget {
   State<SigninScreen> createState() => _SigninScreenState();
 }
 
-class _SigninScreenState extends State<SigninScreen> {
+class _SigninScreenState extends State<SigninScreen>
+    with SingleTickerProviderStateMixin {
   final TextEditingController _phoneController = TextEditingController();
   PhoneNumber number = PhoneNumber(isoCode: 'FR');
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
@@ -36,6 +39,26 @@ class _SigninScreenState extends State<SigninScreen> {
   bool _obscureLoginText = true;
   String loginPhoneNumber = '';
   final _loginFormKey = GlobalKey<FormState>();
+  final _storage = const FlutterSecureStorage();
+
+  late AnimationController _bounceController;
+  bool _isAtMinSize = true;
+
+  @override
+  void initState() {
+    super.initState();
+
+    _bounceController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _bounceController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -334,330 +357,355 @@ class _SigninScreenState extends State<SigninScreen> {
             minChildSize: 0.1,
             maxChildSize: 1.0,
             builder: (BuildContext context, ScrollController scrollController) {
-              return Container(
-                padding: const EdgeInsets.only(left: 20, right: 10, top: 20),
-                decoration: BoxDecoration(
-                  color: AppColors.white,
-                  borderRadius: const BorderRadius.only(
-                    topLeft: Radius.circular(50),
-                    topRight: Radius.circular(50),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: AppColors.black.withOpacity(0.1),
-                      offset: const Offset(0, -1),
-                      blurRadius: 10,
+              scrollController.addListener(() {
+                if (scrollController.offset <= 0 && !_isAtMinSize) {
+                  setState(() => _isAtMinSize = true);
+                } else if (scrollController.offset > 0 && _isAtMinSize) {
+                  setState(() => _isAtMinSize = false);
+                }
+              });
+
+              return AnimatedBuilder(
+                animation: _bounceController,
+                builder: (context, child) {
+                  return Transform.translate(
+                    offset: _isAtMinSize
+                        ? Offset(0, sin(_bounceController.value * pi) * 8)
+                        : const Offset(0, 0),
+                    child: child!,
+                  );
+                },
+                child: Container(
+                  padding: const EdgeInsets.only(left: 20, right: 10, top: 20),
+                  decoration: BoxDecoration(
+                    color: AppColors.white,
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(50),
+                      topRight: Radius.circular(50),
                     ),
-                  ],
-                ),
-                child: Form(
-                  key: _loginFormKey,
-                  child: ListView(
-                    controller: scrollController,
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    children: [
-                      Text(
-                        "Si tu as déjà un compte glisse vers le haut",
-                        style: AppTextStyles.body(),
-                        textAlign: TextAlign.center,
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.black.withOpacity(0.1),
+                        offset: const Offset(0, -1),
+                        blurRadius: 10,
                       ),
-                      const SizedBox(height: 40),
-                      Center(
-                        child: GradientText(
-                          "C'est comment ?",
-                          style: AppTextStyles.title(),
-                        ),
-                      ),
-                      Text(
-                        "connecte toi, c'est simple",
-                        style: AppTextStyles.body(),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 120),
-                      InternationalPhoneNumberInput(
-                        textFieldController: _loginPhoneController,
-                        onInputChanged: (PhoneNumber number) {
-                          setState(() {
-                            loginPhoneNumber = number.phoneNumber
-                                    ?.replaceAll(RegExp(r'\D'), '') ??
-                                '';
-                            if (!loginPhoneNumber.startsWith('225')) {
-                              loginPhoneNumber = '225$loginPhoneNumber';
-                            }
-                          });
-                        },
-                        initialValue: PhoneNumber(
-                          isoCode: 'CI',
-                          phoneNumber: '+225',
-                        ),
-                        countries: const ['CI'],
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Veuillez entrer votre numéro de téléphone';
-                          }
-                          String cleanNumber =
-                              value.replaceAll(RegExp(r'\D'), '');
-                          if (cleanNumber.length != 10) {
-                            return 'Le numéro doit contenir 10 chiffres';
-                          }
-                          return null;
-                        },
-                        selectorTextStyle: AppTextStyles.body(),
-                        selectorConfig: const SelectorConfig(
-                          selectorType: PhoneInputSelectorType.DIALOG,
-                          setSelectorButtonAsPrefixIcon: true,
-                          leadingPadding: 12,
-                        ),
-                        textStyle: AppTextStyles.body(),
-                        ignoreBlank: false,
-                        autoValidateMode: AutovalidateMode.onUserInteraction,
-                        formatInput: true,
-                        keyboardType: TextInputType.phone,
-                        inputDecoration: InputDecoration(
-                          hintText: "Ton numéro de téléphone",
-                          filled: true,
-                          fillColor: Colors.grey[200],
-                          border: InputBorder.none,
-                          focusedErrorBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(15),
-                            borderSide: BorderSide.none,
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(15),
-                            borderSide: BorderSide.none,
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(15),
-                            borderSide: BorderSide.none,
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                              vertical: 16, horizontal: 12),
-                          hintStyle:
-                              AppTextStyles.body(color: Colors.grey[500]!),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      TextFormField(
-                        controller: _loginPasswordController,
-                        obscureText: _obscureLoginText,
-                        obscuringCharacter: '*',
-                        style: AppTextStyles.body(),
-                        validator: (value) {
-                          if (value == null || value.isEmpty) {
-                            return 'Veuillez saisir votre mot de passe';
-                          }
-                          if (value.length < 8) {
-                            return 'Le mot de passe doit contenir au moins 8 caractères';
-                          }
-                          if (!RegExp(r'[A-Za-z]').hasMatch(value)) {
-                            return 'Le mot de passe doit contenir au moins une lettre';
-                          }
-                          if (!RegExp(r'\d').hasMatch(value)) {
-                            return 'Le mot de passe doit contenir au moins un chiffre';
-                          }
-                          if (!RegExp(r'[!@#$%^&*(),.?":{}|<>]')
-                              .hasMatch(value)) {
-                            return 'Le mot de passe doit contenir au moins un caractère spécial';
-                          }
-                          return null;
-                        },
-                        decoration: InputDecoration(
-                          hintText: "*********",
-                          hintStyle:
-                              AppTextStyles.body(color: Colors.grey[500]!),
-                          filled: true,
-                          fillColor: Colors.grey[200],
-                          prefixIcon: ShaderMask(
-                            shaderCallback: (bounds) {
-                              return AppColors.linearGradient
-                                  .createShader(bounds);
-                            },
-                            child: const Icon(TablerIcons.lock,
-                                color: AppColors.primaryRed),
-                          ),
-                          suffixIcon: IconButton(
-                            icon: Icon(
-                              _obscureLoginText
-                                  ? TablerIcons.eye_off
-                                  : TablerIcons.eye,
-                              color: AppColors.mediumGrey,
-                            ),
-                            onPressed: () {
-                              setState(() {
-                                _obscureLoginText = !_obscureLoginText;
-                              });
-                            },
-                          ),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(15),
-                            borderSide: BorderSide.none,
-                          ),
-                          enabledBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(15),
-                            borderSide: BorderSide.none,
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(15),
-                            borderSide: BorderSide.none,
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                              vertical: 16, horizontal: 12),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                      PrimaryButton(
-                        width: double.infinity,
-                        text: "Se connecter",
-                        onPressed: () async {
-                          if (_loginFormKey.currentState!.validate()) {
-                            setState(() {
-                              _isLoading = true;
-                            });
-
-                            showDialog(
-                              context: context,
-                              barrierDismissible: false,
-                              builder: (context) => const Dialog(
-                                child: CustomLoadingOverlay(),
-                              ),
-                            );
-
-                            try {
-                              final response = await apiService.loginUser(
-                                  loginPhoneNumber,
-                                  _loginPasswordController.text);
-                              print(response);
-                              Provider.of<UserProvider>(context, listen: false)
-                                  .updateUserFromJson(response['user']);
-
-                              Navigator.of(context)
-                                  .pop(); // Ferme le dialogue de chargement
-
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Row(
-                                    children: [
-                                      const Icon(TablerIcons.circle_check,
-                                          color: AppColors.white),
-                                      const SizedBox(width: 20),
-                                      Text(
-                                        "Connexion réussie",
-                                        style: AppTextStyles.body(
-                                          color: AppColors.white,
-                                          fontWeight: "medium",
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  elevation: 2,
-                                  behavior: SnackBarBehavior.floating,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(15),
-                                  ),
-                                  margin: const EdgeInsets.all(20),
-                                ),
-                              );
-                              setState(() {
-                                _isLoading = false;
-                              });
-
-                              Navigator.pushReplacementNamed(
-                                  context, AppRoutes.homescreen);
-
-                              // ... reste du code de connexion ...
-                            } catch (e) {
-                              Navigator.of(context).pop();
-
-                              setState(() {
-                                _isLoading = false;
-                              });
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Row(
-                                    children: [
-                                      const Icon(TablerIcons.alert_circle,
-                                          color: AppColors.white),
-                                      const SizedBox(width: 20),
-                                      Text(
-                                        (e is ValidationException)
-                                            ? e.message
-                                            : "Identifiants incorrects",
-                                        style: AppTextStyles.body(
-                                          color: AppColors.white,
-                                          fontWeight: "medium",
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                  behavior: SnackBarBehavior.floating,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(15),
-                                  ),
-                                  margin: const EdgeInsets.all(20),
-                                ),
-                              );
-                            }
-                          }
-                        },
-                      ),
-                      const SizedBox(
-                        height: 15,
-                      ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text("Mot de passe oublié ? ",
-                              style: AppTextStyles.body(
-                                  color: AppColors.mediumGrey)),
-                          GestureDetector(
-                            onTap: () {
-                              Navigator.pushNamed(
-                                  context, AppRoutes.firststepresetpassword);
-                            },
-                            child: GradientText(
-                              "Réinitialiser le mot de passe",
-                              style: AppTextStyles.body(
-                                  color: AppColors.primaryOrange),
-                            ),
-                          )
-                        ],
-                      ),
-
-                      // Text(
-                      //   "Ou",
-                      //   style: AppTextStyles.body(),
-                      //   textAlign: TextAlign.center,
-                      // ),
-                      // const SizedBox(height: 20),
-                      // SizedBox(
-                      //   width: double.infinity,
-                      //   height: 50,
-                      //   child: ElevatedButton(
-                      //     onPressed: () {
-                      //       // Logique pour se connecter avec Google
-                      //     },
-                      //     style: ElevatedButton.styleFrom(
-                      //       backgroundColor: Colors.grey[200],
-                      //       shape: RoundedRectangleBorder(
-                      //         borderRadius: BorderRadius.circular(10),
-                      //       ),
-                      //       elevation: 0,
-                      //       side: BorderSide.none,
-                      //     ),
-                      //     child: Row(
-                      //       mainAxisAlignment: MainAxisAlignment.center,
-                      //       children: [
-                      //         Image.asset('assets/images/gicon.png', height: 24),
-                      //         const SizedBox(width: 20),
-                      //         Text(
-                      //           "Connecter avec Google",
-                      //           style: AppTextStyles.body(color: AppColors.black),
-                      //         ),
-                      //       ],
-                      //     ),
-                      //   ),
-                      // ),
                     ],
+                  ),
+                  child: Form(
+                    key: _loginFormKey,
+                    child: ListView(
+                      controller: scrollController,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      children: [
+                        Text(
+                          "Si tu as déjà un compte glisse vers le haut",
+                          style: AppTextStyles.body(),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 40),
+                        Center(
+                          child: GradientText(
+                            "C'est comment ?",
+                            style: AppTextStyles.title(),
+                          ),
+                        ),
+                        Text(
+                          "connecte toi, c'est simple",
+                          style: AppTextStyles.body(),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 120),
+                        InternationalPhoneNumberInput(
+                          textFieldController: _loginPhoneController,
+                          onInputChanged: (PhoneNumber number) {
+                            setState(() {
+                              loginPhoneNumber = number.phoneNumber
+                                      ?.replaceAll(RegExp(r'\D'), '') ??
+                                  '';
+                              if (!loginPhoneNumber.startsWith('225')) {
+                                loginPhoneNumber = '225$loginPhoneNumber';
+                              }
+                            });
+                          },
+                          initialValue: PhoneNumber(
+                            isoCode: 'CI',
+                            phoneNumber: '+225',
+                          ),
+                          countries: const ['CI'],
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Veuillez entrer votre numéro de téléphone';
+                            }
+                            String cleanNumber =
+                                value.replaceAll(RegExp(r'\D'), '');
+                            if (cleanNumber.length != 10) {
+                              return 'Le numéro doit contenir 10 chiffres';
+                            }
+                            return null;
+                          },
+                          selectorTextStyle: AppTextStyles.body(),
+                          selectorConfig: const SelectorConfig(
+                            selectorType: PhoneInputSelectorType.DIALOG,
+                            setSelectorButtonAsPrefixIcon: true,
+                            leadingPadding: 12,
+                          ),
+                          textStyle: AppTextStyles.body(),
+                          ignoreBlank: false,
+                          autoValidateMode: AutovalidateMode.onUserInteraction,
+                          formatInput: true,
+                          keyboardType: TextInputType.phone,
+                          inputDecoration: InputDecoration(
+                            hintText: "Ton numéro de téléphone",
+                            filled: true,
+                            fillColor: Colors.grey[200],
+                            border: InputBorder.none,
+                            focusedErrorBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(15),
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(15),
+                              borderSide: BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(15),
+                              borderSide: BorderSide.none,
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                                vertical: 16, horizontal: 12),
+                            hintStyle:
+                                AppTextStyles.body(color: Colors.grey[500]!),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        TextFormField(
+                          controller: _loginPasswordController,
+                          obscureText: _obscureLoginText,
+                          obscuringCharacter: '*',
+                          style: AppTextStyles.body(),
+                          validator: (value) {
+                            if (value == null || value.isEmpty) {
+                              return 'Veuillez saisir votre mot de passe';
+                            }
+                            if (value.length < 8) {
+                              return 'Le mot de passe doit contenir au moins 8 caractères';
+                            }
+                            if (!RegExp(r'[A-Za-z]').hasMatch(value)) {
+                              return 'Le mot de passe doit contenir au moins une lettre';
+                            }
+                            if (!RegExp(r'\d').hasMatch(value)) {
+                              return 'Le mot de passe doit contenir au moins un chiffre';
+                            }
+                            if (!RegExp(r'[!@#$%^&*(),.?":{}|<>]')
+                                .hasMatch(value)) {
+                              return 'Le mot de passe doit contenir au moins un caractère spécial';
+                            }
+                            return null;
+                          },
+                          decoration: InputDecoration(
+                            hintText: "*********",
+                            hintStyle:
+                                AppTextStyles.body(color: Colors.grey[500]!),
+                            filled: true,
+                            fillColor: Colors.grey[200],
+                            prefixIcon: ShaderMask(
+                              shaderCallback: (bounds) {
+                                return AppColors.linearGradient
+                                    .createShader(bounds);
+                              },
+                              child: const Icon(TablerIcons.lock,
+                                  color: AppColors.primaryRed),
+                            ),
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscureLoginText
+                                    ? TablerIcons.eye_off
+                                    : TablerIcons.eye,
+                                color: AppColors.mediumGrey,
+                              ),
+                              onPressed: () {
+                                setState(() {
+                                  _obscureLoginText = !_obscureLoginText;
+                                });
+                              },
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(15),
+                              borderSide: BorderSide.none,
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(15),
+                              borderSide: BorderSide.none,
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(15),
+                              borderSide: BorderSide.none,
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                                vertical: 16, horizontal: 12),
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        PrimaryButton(
+                          width: double.infinity,
+                          text: "Se connecter",
+                          onPressed: () async {
+                            if (_loginFormKey.currentState!.validate()) {
+                              setState(() {
+                                _isLoading = true;
+                              });
+
+                              showDialog(
+                                context: context,
+                                barrierDismissible: false,
+                                builder: (context) => const Dialog(
+                                  child: CustomLoadingOverlay(),
+                                ),
+                              );
+
+                              try {
+                                final response = await apiService.loginUser(
+                                    loginPhoneNumber,
+                                    _loginPasswordController.text);
+
+                                Provider.of<UserProvider>(context,
+                                        listen: false)
+                                    .updateUserFromJson(response['user']);
+
+                                // Sauvegarder le token
+                                await _storage.write(
+                                    key: 'authToken',
+                                    value: response['authToken']);
+
+                                Navigator.of(context)
+                                    .pop(); // Ferme le dialogue de chargement
+
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Row(
+                                      children: [
+                                        const Icon(TablerIcons.circle_check,
+                                            color: AppColors.white),
+                                        const SizedBox(width: 20),
+                                        Text(
+                                          "Connexion réussie",
+                                          style: AppTextStyles.body(
+                                            color: AppColors.white,
+                                            fontWeight: "medium",
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    elevation: 2,
+                                    behavior: SnackBarBehavior.floating,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(15),
+                                    ),
+                                    margin: const EdgeInsets.all(20),
+                                  ),
+                                );
+                                setState(() {
+                                  _isLoading = false;
+                                });
+
+                                Navigator.pushReplacementNamed(
+                                    context, AppRoutes.homescreen);
+
+                                // ... reste du code de connexion ...
+                              } catch (e) {
+                                Navigator.of(context).pop();
+
+                                setState(() {
+                                  _isLoading = false;
+                                });
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Row(
+                                      children: [
+                                        const Icon(TablerIcons.alert_circle,
+                                            color: AppColors.white),
+                                        const SizedBox(width: 20),
+                                        Text(
+                                          (e is ValidationException)
+                                              ? e.message
+                                              : "Identifiants incorrects",
+                                          style: AppTextStyles.body(
+                                            color: AppColors.white,
+                                            fontWeight: "medium",
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    behavior: SnackBarBehavior.floating,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(15),
+                                    ),
+                                    margin: const EdgeInsets.all(20),
+                                  ),
+                                );
+                              }
+                            }
+                          },
+                        ),
+                        const SizedBox(
+                          height: 15,
+                        ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text("Mot de passe oublié ? ",
+                                style: AppTextStyles.body(
+                                    color: AppColors.mediumGrey)),
+                            GestureDetector(
+                              onTap: () {
+                                Navigator.pushNamed(
+                                    context, AppRoutes.firststepresetpassword);
+                              },
+                              child: GradientText(
+                                "Réinitialiser le mot de passe",
+                                style: AppTextStyles.body(
+                                    color: AppColors.primaryOrange),
+                              ),
+                            )
+                          ],
+                        ),
+
+                        // Text(
+                        //   "Ou",
+                        //   style: AppTextStyles.body(),
+                        //   textAlign: TextAlign.center,
+                        // ),
+                        // const SizedBox(height: 20),
+                        // SizedBox(
+                        //   width: double.infinity,
+                        //   height: 50,
+                        //   child: ElevatedButton(
+                        //     onPressed: () {
+                        //       // Logique pour se connecter avec Google
+                        //     },
+                        //     style: ElevatedButton.styleFrom(
+                        //       backgroundColor: Colors.grey[200],
+                        //       shape: RoundedRectangleBorder(
+                        //         borderRadius: BorderRadius.circular(10),
+                        //       ),
+                        //       elevation: 0,
+                        //       side: BorderSide.none,
+                        //     ),
+                        //     child: Row(
+                        //       mainAxisAlignment: MainAxisAlignment.center,
+                        //       children: [
+                        //         Image.asset('assets/images/gicon.png', height: 24),
+                        //         const SizedBox(width: 20),
+                        //         Text(
+                        //           "Connecter avec Google",
+                        //           style: AppTextStyles.body(color: AppColors.black),
+                        //         ),
+                        //       ],
+                        //     ),
+                        //   ),
+                        // ),
+                      ],
+                    ),
                   ),
                 ),
               );
