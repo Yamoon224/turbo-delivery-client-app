@@ -207,7 +207,8 @@ class _FinalStepResetPasswordState extends State<FinalStepResetPassword> {
                       Navigator.of(context).pop();
                       Provider.of<UserProvider>(context, listen: false)
                           .updateUserFromJson(response);
-                      Navigator.pushNamed(context, AppRoutes.homescreen);
+                      Navigator.pop(context);
+                      Navigator.pop(context);
                     } catch (e) {
                       //Navigator.of(context).pop();
 

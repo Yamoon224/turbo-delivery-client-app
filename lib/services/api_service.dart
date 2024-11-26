@@ -58,6 +58,8 @@ class ApiService {
     try {
       final response = await _userRepository.loginUser(phoneNumber, password);
       await _storageService.saveToken(response['auhToken']);
+      await _storageService.saveRefreshToken(response['refreshToken']);
+
       return response;
     } catch (e) {
       print('Erreur lors de la connexion : $e');

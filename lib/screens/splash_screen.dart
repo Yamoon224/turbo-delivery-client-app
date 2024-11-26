@@ -72,7 +72,6 @@ class _SplashScreenState extends State<SplashScreen>
       } else {
         final token = await _storageService.getToken();
         if (token == null) {
-          await _storageService.deleteToken();
           Navigator.of(context).pushReplacementNamed(AppRoutes.signin);
         } else {
           Navigator.of(context).pushReplacementNamed(AppRoutes.homescreen);

@@ -14,13 +14,19 @@ class StorageService {
       encryptedSharedPreferences: true,
     ),
     iOptions: IOSOptions(
-      accessibility: KeychainAccessibility.first_unlock,
-    ),
+        accessibility: KeychainAccessibility.first_unlock,
+        synchronizable: true,
+        accountName: 'com.turbo.turbodeliveryclient'),
   );
 
   Future<void> saveToken(String token) async {
     await _storage.write(key: 'authToken', value: token);
     print("Token sauvegardé: $token");
+  }
+
+  Future<void> saveRefreshToken(String token) async {
+    await _storage.write(key: 'refreshToken', value: token);
+    print("Refresh token sauvegardé: $token");
   }
 
   Future<String?> getToken() async {
@@ -32,5 +38,10 @@ class StorageService {
   Future<void> deleteToken() async {
     await _storage.delete(key: 'authToken');
     print("Token supprimé");
+  }
+
+  Future<void> deleteRefreshToken() async {
+    await _storage.delete(key: 'refreshToken');
+    print("Refresh token supprimé");
   }
 }
