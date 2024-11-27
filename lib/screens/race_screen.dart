@@ -460,16 +460,20 @@ class _RaceScreenState extends State<RaceScreen>
               zoom: 15.0,
             ),
             onMapCreated: (GoogleMapController controller) {
-              _mapController = controller;
-              if (_currentPosition != null) {
-                controller.animateCamera(
-                  CameraUpdate.newCameraPosition(
-                    CameraPosition(
-                      target: _driverPosition!,
-                      zoom: 15.0,
+              try {
+                _mapController = controller;
+                if (_currentPosition != null) {
+                  controller.animateCamera(
+                    CameraUpdate.newCameraPosition(
+                      CameraPosition(
+                        target: _driverPosition!,
+                        zoom: 15.0,
+                      ),
                     ),
-                  ),
-                );
+                  );
+                }
+              } catch (e) {
+                print("Error animating camera: $e");
               }
             },
             markers: _markers,

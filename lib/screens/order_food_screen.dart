@@ -520,24 +520,30 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                name,
-                style: AppTextStyles.body(size: "text5", fontWeight: "bold"),
-              ),
-              const SizedBox(height: 5),
               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    '$duration | ',
-                    style: AppTextStyles.body(color: Colors.grey),
-                  ),
-                  const Icon(Icons.star, color: Colors.amber, size: 16),
-                  Text(
-                    ' $rating',
-                    style: AppTextStyles.body(color: Colors.grey),
+                    name,
+                    style:
+                        AppTextStyles.body(size: "text5", fontWeight: "bold"),
                   ),
                 ],
               ),
+              //const SizedBox(height: 5),
+              // Row(
+              //   children: [
+              //     Text(
+              //       '$duration | ',
+              //       style: AppTextStyles.body(color: Colors.grey),
+              //     ),
+              //     const Icon(Icons.star, color: Colors.amber, size: 16),
+              //     Text(
+              //       ' $rating',
+              //       style: AppTextStyles.body(color: Colors.grey),
+              //     ),
+              //   ],
+              // ),
             ],
           ),
         ],

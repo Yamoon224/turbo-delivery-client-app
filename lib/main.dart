@@ -18,6 +18,7 @@ import 'config/env_config.dart';
 void main() async {
   await EnvConfig.load();
   WidgetsFlutterBinding.ensureInitialized();
+
   SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
