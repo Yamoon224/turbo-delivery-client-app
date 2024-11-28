@@ -4,7 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:turbodeliveryclient/api/%20endpoints.dart';
+import 'package:turbodeliveryclient/api/api_client.dart';
+import 'package:turbodeliveryclient/repositories/user_repository.dart';
+import 'package:turbodeliveryclient/services/api_service.dart';
 
+import '../repositories/file_repo.dart';
 import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
@@ -27,7 +32,55 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
     'assets/images/festinfamilliale.png',
     'assets/images/festinfamilliale.png',
   ];
-  final List<Map<String, dynamic>> restaurants = [
+
+  late AnimationController _controller;
+  late Animation<double> _sizeAnimation;
+  late Animation<Color?> _colorAnimation;
+  Map<String, bool> favorites = {};
+  Map<String, AnimationController> _controllers = {};
+  Map<String, Animation<double>> _scaleAnimations = {};
+  bool _isLoading = true;
+  final apiService = ApiService(UserRepository(ApiClient()));
+
+  // Ajoutez ces nouvelles variables
+  late List<AnimationController> _foodTypeAnimationControllers;
+  late List<Animation<double>> _foodTypeAnimations;
+  late AnimationController _foodTypeAnimationController;
+  late AnimationController _restaurantAnimationController;
+  late List<Animation<double>> _restaurantScaleAnimations;
+  late List<Animation<double>> _restaurantOpacityAnimations;
+
+//C.RESTAURANTS
+  //LISTES
+
+  //List<dynamic> foodTypes = [];
+  final List<Map<String, String>> foodTypes = [
+    {"name": 'Burger', "image": 'assets/images/burger.png'},
+    {"name": 'Desserts', "image": 'assets/images/dessert.png'},
+    {"name": 'Poulet', "image": 'assets/images/poulet.png'},
+    {"name": 'Boissons', "image": 'assets/images/boisson.png'},
+    {"name": 'Pizza', "image": 'assets/images/pizza.png'},
+    {"name": 'Crêpes', "image": 'assets/images/crepe.png'},
+    {"name": 'Patisserie', "image": 'assets/images/patisserie.png'},
+    {"name": 'Maraiche', "image": 'assets/images/maraiche.png'},
+  ];
+
+  String extractFileName(String? path) {
+    if (path == null || path.isEmpty) return '';
+
+    // Gère les chemins avec \ ou /
+    final normalizedPath = path.replaceAll('\\', '/');
+
+    // Extrait le dernier segment après le dernier /
+    final segments = normalizedPath.split('/');
+    if (segments.isEmpty) return '';
+
+    return segments.last;
+  }
+
+  List<Map<String, dynamic>> restaurants = [];
+
+ /* List<Map<String, dynamic>> restaurants = [
     {
       "name": "Agha",
       "image": "assets/images/res1.png",
@@ -53,36 +106,58 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
       "rating": 4.8,
     },
   ];
-  late AnimationController _controller;
-  late Animation<double> _sizeAnimation;
-  late Animation<Color?> _colorAnimation;
-  Map<String, bool> favorites = {};
-  Map<String, AnimationController> _controllers = {};
-  Map<String, Animation<double>> _scaleAnimations = {};
-  bool _isLoading = true;
+*/
 
-  // Ajoutez ces nouvelles variables
-  late List<AnimationController> _foodTypeAnimationControllers;
-  late List<Animation<double>> _foodTypeAnimations;
-  late AnimationController _foodTypeAnimationController;
-  late AnimationController _restaurantAnimationController;
-  late List<Animation<double>> _restaurantScaleAnimations;
-  late List<Animation<double>> _restaurantOpacityAnimations;
+  List<Map<String, dynamic>> filterResto = [];
 
-  final List<Map<String, String>> foodTypes = [
-    {"name": 'Burger', "image": 'assets/images/burger.png'},
-    {"name": 'Desserts', "image": 'assets/images/dessert.png'},
-    {"name": 'Poulet', "image": 'assets/images/poulet.png'},
-    {"name": 'Boissons', "image": 'assets/images/boisson.png'},
-    {"name": 'Pizza', "image": 'assets/images/pizza.png'},
-    {"name": 'Crêpes', "image": 'assets/images/crepe.png'},
-    {"name": 'Patisserie', "image": 'assets/images/patisserie.png'},
-    {"name": 'Maraiche', "image": 'assets/images/maraiche.png'},
-  ];
+  //FONCTION
+  Future<void> getFoodType()async{
+    print("**********getFoodType**************");
+    final foodTypeApi = await apiService.getFoodType();
+    print(foodTypeApi);
+  }
+
+  Future<void> getListOfRestaurants() async {
+    try {
+      print("**********getListOfRestaurants**************");
+
+      // Appel de l'API pour récupérer la liste des restaurants
+      final getListOfRestaurantsApi = await apiService.getListOfRestaurants();
+
+      setState(() {
+        restaurants = getListOfRestaurantsApi.map((restaurant) {
+          if (restaurant is Map<String, dynamic>) {
+            return {
+              "name": restaurant["nomEtablissement"] ?? "unknowfunc",
+              "logo": restaurant["logo"] ?? "assets/icons/icon768.png",
+
+              "image": restaurant["logo"] ?? "assets/icons/icon768.png",
+              //"duration": restaurant["duration"] ?? "unknowfunnc",
+              //"rating": restaurant["rating"] ?? 0.0,
+            };
+          } else {
+            throw Exception("Invalid format: $restaurant");
+          }
+        }).toList();
+      });
+      print("Restaurants successfully fetched: $restaurants");
+    } catch (error) {
+      //Navigator.pop(context);
+      //Navigator.pushReplacementNamed(context, AppRoutes.signin);
+      print("Error while fetching restaurants: $error");
+      // Gérez les erreurs ici, par exemple en affichant un message utilisateur
+    }
+  }
+
+
 
   @override
   void initState() {
     super.initState();
+
+    getFoodType();
+    getListOfRestaurants();
+
     _controller = AnimationController(
       duration: const Duration(milliseconds: 300),
       vsync: this,
@@ -95,7 +170,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
 
     // Initialiser les favoris
     for (var restaurant in restaurants) {
-      String name = restaurant["name"];
+      String name = restaurant["nomEtablissement"];
       favorites[name] = false;
       _controllers[name] = AnimationController(
         duration: const Duration(milliseconds: 300),
@@ -289,7 +364,13 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: GestureDetector(
             onTap: () {
-              Navigator.pushNamed(context, AppRoutes.itemsearchscreen);
+              Navigator.pushNamed(context,
+                AppRoutes.itemsearchscreen,
+                //arguments: restaurants,);
+              arguments: {
+                //'foodType': foodTypes,
+              'restaurants': restaurants,
+            },);
             },
             child: Row(
               children: [
@@ -399,10 +480,13 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
+
             GradientText(
               'Restaurants',
               style: AppTextStyles.body(size: "text4", fontWeight: "bold"),
             ),
+
+
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
@@ -419,14 +503,32 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
           ],
         ),
         const SizedBox(height: 10),
+        if (restaurants.isEmpty)
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.only(top: 70.0), // Ajustez la valeur selon vos besoins
+                child: Text(
+                    'Aucun restaurant disponible.',
+            style: TextStyle(fontSize: 16,fontWeight: FontWeight.bold,color: Colors.grey,
+            ),
+            ),
+            ),
+            )
+        else
         ListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
           itemCount: restaurants.length,
           itemBuilder: (context, index) {
+
             final restaurant = restaurants[index];
-            return AnimatedBuilder(
-              animation: _restaurantAnimationController,
+            print('Restaurants list: ${restaurants.length} ettt $restaurant'); // Check if list is populated
+            //final logoPath = Endpoints.baseUrlFileServe + extractFileName(restaurant["logo"]);
+            final logoPath = getLogoPath(restaurant);
+
+            return  Center(
+              //AnimatedBuilder(
+              /*animation: _restaurantAnimationController,
               builder: (context, child) {
                 return Transform.scale(
                   scale: _restaurantScaleAnimations[index].value,
@@ -435,16 +537,16 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
                     child: child,
                   ),
                 );
-              },
+              },*/
               child: GestureDetector(
                 onTap: () {
                   Navigator.pushNamed(context, AppRoutes.restaurantsmenuscreen);
                 },
                 child: _buildRestaurantItem(
-                  name: restaurant["name"],
-                  image: restaurant["image"],
-                  duration: restaurant["duration"],
-                  rating: restaurant["rating"],
+                  name: restaurant["name"] ?? "unknowfunc",
+                  image: logoPath ,
+                  //duration: restaurant["duration"] ?? "Durée non définie ofs",
+                  //rating: restaurant["rating"] ?? 0.2,
                 ),
               ),
             );
@@ -457,8 +559,8 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
   Widget _buildRestaurantItem({
     required String name,
     required String image,
-    required String duration,
-    required double rating,
+    //required String duration,
+    //required double rating,
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
@@ -469,7 +571,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(15),
-                child: Image.asset(
+                child: Image.network(
                   image,
                   width: double.infinity,
                   height: 150,
@@ -483,18 +585,24 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
                   onTap: () {
                     setState(() {
                       favorites[name] = !(favorites[name] ?? false);
-                      if (favorites[name]!) {
+                      if (_controllers.containsKey(name)) {
                         _controllers[name]!.forward();
                       } else {
-                        _controllers[name]!.reverse();
+                          // Vérifier si le contrôleur existe avant d'accéder
+                          if (_controllers.containsKey(name)) {
+                          _controllers[name]!.reverse();
+                          _controllers[name]!.reverse();
+                          }
                       }
                     });
                   },
                   child: AnimatedBuilder(
-                    animation: _controllers[name]!,
+                    animation: _controllers[name] ?? AlwaysStoppedAnimation(0),
                     builder: (context, child) {
+                      final scaleValue = _scaleAnimations[name]?.value ?? 1.0; // Valeur par défaut à 1.0
+
                       return Transform.scale(
-                        scale: _scaleAnimations[name]!.value,
+                        scale: scaleValue,
                         child: Container(
                           padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(
@@ -502,10 +610,10 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
                             color: AppColors.black.withOpacity(0.5),
                           ),
                           child: Icon(
-                            favorites[name]!
+                            favorites.containsKey(name) && favorites[name] == true
                                 ? TablerIcons.heart_filled
                                 : TablerIcons.heart,
-                            color: favorites[name]!
+                            color: favorites.containsKey(name) && favorites[name] == true
                                 ? AppColors.primaryRed
                                 : AppColors.white,
                             size: 20,
@@ -529,15 +637,15 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
               const SizedBox(height: 5),
               Row(
                 children: [
-                  Text(
-                    '$duration | ',
+                 /* Text(
+                    duration + ' | ',
                     style: AppTextStyles.body(color: Colors.grey),
-                  ),
-                  const Icon(Icons.star, color: Colors.amber, size: 16),
-                  Text(
+                  ),*/
+                 // const Icon(Icons.star, color: Colors.amber, size: 16),
+                  /*Text(
                     ' $rating',
                     style: AppTextStyles.body(color: Colors.grey),
-                  ),
+                  ),*/
                 ],
               ),
             ],

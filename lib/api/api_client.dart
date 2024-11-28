@@ -103,6 +103,7 @@ class ApiClient {
   }
 
   Exception _handleError(dynamic error) {
+
     if (error is DioException) {
       switch (error.type) {
         case DioExceptionType.connectionTimeout:

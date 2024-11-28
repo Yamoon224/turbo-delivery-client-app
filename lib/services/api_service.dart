@@ -6,9 +6,11 @@ import 'storage_service.dart';
 
 class ApiService {
   final UserRepository _userRepository;
+
   final _storageService = StorageService();
 
-  ApiService(this._userRepository);
+
+  ApiService(this._userRepository,);
 
   Future<Map<String, dynamic>> getUserOtp(String phoneNumber) async {
     try {
@@ -99,8 +101,34 @@ class ApiService {
   Future<List<String>> listGender() async {
     return await _userRepository.listGender();
   }
+//RESTAURANTS
+  Future<List> getFoodType() async {
+    return await _userRepository.getfoodType();
+  }
 
-  // Récupère le profil de l'utilisateur
+  Future<List> filterFood() async {
+    return await _userRepository.filterFood();
+  }
+
+  Future<List> getListOfRestaurants() async {
+    return await _userRepository.getListOfRestaurants();
+  }
+
+  Future<List> searchRestaurant() async {
+    return await _userRepository.getListOfRestaurants();
+  }
+  /*
+  Future<List> getListOfRestaurants() async {
+    return await _userRepository.getListOfRestaurants();
+  }
+
+  Future<List> searchRestaurant() async {
+    return await _userRepository.getListOfRestaurants();
+  }
+*/
+
+
+// Récupère le profil de l'utilisateur
   // Future<User> getUserProfile() async {
   //   try {
   //     return await _userRepository.getUserProfile();

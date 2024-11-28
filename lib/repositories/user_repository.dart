@@ -1,10 +1,12 @@
 import 'package:dio/dio.dart';
+import 'package:turbodeliveryclient/services/storage_service.dart';
 
 import '../api/ endpoints.dart';
 import '../api/api_client.dart';
 
 class UserRepository {
   final ApiClient _apiClient;
+  final storageService = StorageService();
 
   UserRepository(this._apiClient);
 
@@ -50,7 +52,7 @@ class UserRepository {
 
   Future<Map<String, dynamic>> loginUser(
       String phoneNumber, String password) async {
-    final response = await _apiClient.post(
+      final response = await _apiClient.post(
       Endpoints.login,
       data: {"phoneNumber": phoneNumber, "password": password},
     );
@@ -91,15 +93,68 @@ class UserRepository {
     return response.data;
   }
 
-  ///
-
-  Future<Map<String, dynamic>> getfoodType() async {
+  //C.RESTAURANT
+  Future<List> getfoodType() async {
+    final token = await storageService.getToken();
+    print('Token getListOfRestaurants : $token');
     final response = await _apiClient.get(Endpoints.foodType,
-        options: Options(headers: {"Authorization" : "Bearer  "  }));
-        return response.data;
+        options: Options(headers: {"Authorization" : "Bearer $token"  }));
+    List data = response.data as  List;
+        return data;
   }
 
+  Future<List> filterFood() async {
+    try {
+      final token = await storageService.getToken();
+      print('Token getListOfRestaurants : $token');
 
+      final response = await _apiClient.get(
+        Endpoints.filterFood,
+
+        options: Options(
+            headers: {
+              "Authorization": "Bearer $token" }
+        ),
+      );
+      return response.data;
+    } catch (e) {
+      print('Erreur lors de la récupération des restaurants : $e');
+      rethrow;
+    }
+  }
+
+  Future<List> getListOfRestaurants() async {
+    try {
+        final token = await storageService.getToken();
+        print('Token getListOfRestaurants : $token');
+
+      final response = await _apiClient.get(
+        Endpoints.listResto,
+        options: Options(
+            headers: {
+              "Authorization": "Bearer $token" }
+        ),
+      );
+      print(response);
+      final data = response.data["content"];
+       return data;
+    } catch (e) {
+      print('Erreur lors de la récupération des restaurants : $e');
+      rethrow;
+    }
+  }
+
+  Future<List<dynamic>> searchRestaurant(String query) async {
+    try {
+      final response = await _apiClient.post(Endpoints.searchResto, data: {
+        'query': query,
+      });
+      return response.data;
+    } catch (e) {
+      print('Erreur lors de la recherche de restaurants : $e');
+      rethrow;
+    }
+  }
 
 
   // Future<String> createUser(String email) async {

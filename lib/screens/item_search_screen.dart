@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../models/item.dart';
 import '../providers/cart_provider.dart';
+import '../repositories/file_repo.dart';
 import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
@@ -13,7 +14,9 @@ import '../widgets/primary_button.dart';
 
 class ItemSearchScreen extends StatefulWidget {
   final String? foodType;
-  const ItemSearchScreen({super.key, this.foodType});
+  final List<Map<String, dynamic>> restaurants;
+
+  const ItemSearchScreen({super.key, this.foodType, required this.restaurants});
 
   @override
   State<ItemSearchScreen> createState() => _ItemSearchScreenState();
@@ -21,6 +24,17 @@ class ItemSearchScreen extends StatefulWidget {
 
 class _ItemSearchScreenState extends State<ItemSearchScreen>
     with TickerProviderStateMixin {
+
+  // Ajoutez ces nouvelles déclarations
+  Map<String, bool> favorites = {};
+  Map<String, AnimationController> _controllers = {};
+  Map<String, Animation<double>> _scaleAnimations = {};
+
+  late AnimationController _controller;
+  late Animation<double> _sizeAnimation;
+  late Animation<Color?> _colorAnimation;
+
+
   late TabController _searchTabController;
   late TabController _foodTabController;
   Map<String, dynamic> filterData = {};
@@ -138,18 +152,33 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
     'Services',
   ];
 
-  // Ajoutez ces nouvelles déclarations
-  Map<String, bool> favorites = {};
-  Map<String, AnimationController> _controllers = {};
-  Map<String, Animation<double>> _scaleAnimations = {};
+  List<Map<String, dynamic>> filterResto = [];
 
-  late AnimationController _controller;
-  late Animation<double> _sizeAnimation;
-  late Animation<Color?> _colorAnimation;
+  //FUNCs
+  void _filterRestaurants(String query) {
+    print('QUERRRYYY avant---> $query, et tout le $filterResto');
+    if (query.isEmpty) {
+      setState(() {
+        filterResto = widget.restaurants;
+       // filterResto = widget.foodt;
+      });
+    } else {
+      setState(() {
+        filterResto = widget.restaurants.where((restaurant) {
+          final name = restaurant["name"] ?? "";
+          return name.toLowerCase().contains(query.toLowerCase());
+        }).toList();
+      });
+      print('ici cest $filterResto  <--------');
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+
+    filterResto = widget.restaurants;
+
     _searchTabController =
         TabController(length: searchCategories.length, vsync: this);
 
@@ -219,10 +248,12 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                   Expanded(
                     child: selectedRestaurant.isEmpty
                         ? TextFormField(
+
                             controller: searchController,
                             onChanged: (value) {
                               setState(() {
                                 isSearching = value.isNotEmpty;
+                                _filterRestaurants(value);
                               });
                             },
                             style: AppTextStyles.body(),
@@ -240,6 +271,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                                         setState(() {
                                           searchController.clear();
                                           isSearching = false;
+                                          _filterRestaurants('');
                                         });
                                       },
                                       child: Padding(
@@ -416,12 +448,34 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                         ),
                         const SizedBox(height: 10),
                         Expanded(
-                          child: ListView.builder(
+                        child: filterResto.isEmpty
+                            ? Center(child: Text("Aucun resultat trouvé"))
+                            : ListView.builder(
+
                             shrinkWrap: true,
                             physics: const BouncingScrollPhysics(),
-                            itemCount: restaurants.length,
+                            itemCount: filterResto.length,
                             itemBuilder: (context, index) {
-                              final restaurant = restaurants[index];
+                              print("Filter Results: $filterResto");
+                              //final restaurant = restaurants[index];
+                              final restaurant = filterResto[index];
+                              // Vérifiez et gérez les valeurs nulles
+                              final logoPath = getLogoPath(restaurant);
+
+                              final name = restaurant["name"] ?? "Nom non disponible";
+                              final image = logoPath;
+                              final logo = logoPath;
+                              //final duration = restaurant["duration"] ?? "Durée non définie";
+                              //final rating = restaurant["rating"] ?? 0.0;
+
+                              print(
+                                      "Restaurant: $name, "
+                                      "$logoPath, "
+                                      //"$duration, "
+                                      //"$rating"
+                              );
+
+
                               return GestureDetector(
                                 onTap: () {
                                   print(restaurant);
@@ -432,11 +486,12 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                                   );
                                 },
                                 child: _buildRestaurantItem(
-                                  name: restaurant["name"],
-                                  logo: restaurant["logo"],
-                                  image: restaurant["image"],
-                                  duration: restaurant["duration"],
-                                  rating: restaurant["rating"],
+                                  name: name,
+                                  image: image,
+                                  //duration: duration,
+                                  //rating: rating,
+                                  logo: logoPath,
+
                                 ),
                               );
                             },
@@ -736,11 +791,11 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
   }
 
   Widget _buildRestaurantItem({
-    required String name,
-    required String image,
-    required String logo,
-    required String duration,
-    required double rating,
+    required String? name,
+    required String? image,
+    required String? logo,
+    //required String? duration,
+    //required double? rating,
   }) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
@@ -751,8 +806,8 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(15),
-                child: Image.asset(
-                  image,
+                child:  Image.network(
+                  image ?? "assets/icons/icon768.png",
                   width: double.infinity,
                   height: 150,
                   fit: BoxFit.cover,
@@ -768,7 +823,9 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     image: DecorationImage(
-                      image: AssetImage(logo),
+                      image: NetworkImage(
+                        image  ?? "assets/icons/icon768.png",
+                      ),
                       fit: BoxFit.contain,
                     ),
                   ),
@@ -781,34 +838,64 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                   onTap: () {
                     setState(() {
                       HapticFeedback.lightImpact();
-                      favorites[name] = !(favorites[name] ?? false);
-                      if (favorites[name]!) {
-                        _controllers[name]!.forward();
+                      final isFavorite = favorites[name ?? "Nom non disponible"] = !(favorites[name] ?? false);
+
+                      if (_controllers.containsKey(name) && _controllers[name] != null) {
+                        if (isFavorite) {
+                          _controllers[name]!.forward();
+                        } else {
+                          _controllers[name]!.reverse();
+                        }
                       } else {
-                        _controllers[name]!.reverse();
+                        print("Controller manquant pour : $name");
                       }
                     });
                   },
+
                   child: AnimatedBuilder(
-                    animation: _controllers[name]!,
+                    //animation: _controllers[name]!,
+                    /*animation: _controllers[name] ?? AnimationController(
+                    vsync: this,
+                    duration: const Duration(milliseconds: 500),
+                    ),*/
+                    animation: _controllers.containsKey(name) && _controllers[name] != null
+                        ? _controllers[name]!
+                        : AlwaysStoppedAnimation(0.0),
+
                     builder: (context, child) {
                       return Transform.scale(
-                        scale: _scaleAnimations[name]!.value,
+                        //scale: _scaleAnimations[name]!.value,
+                        scale: _scaleAnimations.containsKey(name) && _scaleAnimations[name] != null
+                            ? _scaleAnimations[name]!.value
+                            : 1.0, // Valeur par défaut
+
                         child: Container(
                           padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             color: AppColors.black.withOpacity(0.5),
                           ),
+                          // child: Icon(
+                          //
+                          //   favorites[name]!
+                          //
+                          //       ? TablerIcons.heart_filled
+                          //       : TablerIcons.heart,
+                          //   color: favorites[name]!
+                          //       ? AppColors.primaryRed
+                          //       : AppColors.white,
+                          //   size: 20,
+                          // ),
                           child: Icon(
-                            favorites[name]!
+                            favorites.containsKey(name) && favorites[name] == true
                                 ? TablerIcons.heart_filled
                                 : TablerIcons.heart,
-                            color: favorites[name]!
+                            color: favorites.containsKey(name) && favorites[name] == true
                                 ? AppColors.primaryRed
                                 : AppColors.white,
                             size: 20,
                           ),
+
                         ),
                       );
                     },
@@ -822,14 +909,14 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                name,
+                name ?? "Nom non disponible",
                 style: AppTextStyles.body(size: "text5", fontWeight: "bold"),
               ),
               const SizedBox(height: 5),
               Row(
-                children: [
+                /*children: [
                   Text(
-                    '$duration | ',
+                    '$duration  | ',
                     style: AppTextStyles.body(color: Colors.grey),
                   ),
                   const Icon(Icons.star, color: Colors.amber, size: 16),
@@ -837,7 +924,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                     ' $rating',
                     style: AppTextStyles.body(color: Colors.grey),
                   ),
-                ],
+                ],*/
               ),
             ],
           ),

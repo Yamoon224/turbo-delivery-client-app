@@ -135,10 +135,19 @@ class AppRoutes {
       case orderfoodscreen:
         return _createRoute(const OrderFoodScreen());
       case itemsearchscreen:
-        final args = settings.arguments as String?;
+        //final args = settings.arguments as String?;
+
+        final args = settings.arguments as Map<String, dynamic>;
+        final String? foodType = args['foodType'];
+        final List<Map<String, dynamic>> restaurants = args['restaurants'];
+
+        //return _createRoute(ItemSearchScreen(
+          //foodType: args,
         return _createRoute(ItemSearchScreen(
-          foodType: args,
-        ));
+          foodType: foodType,       // Passez le foodType
+          restaurants: restaurants, // Passez la liste des restaurants
+          ));
+
       case filteritemscreen:
         return _createRoute(const FilterItemScreen());
       case restaurantsmenuscreen:
