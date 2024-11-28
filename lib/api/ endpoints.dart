@@ -1,6 +1,8 @@
 class Endpoints {
   static const String baseUrl =
       'http://147.79.101.226:8001/api/V1/turbo/customer';
+  static const String baseUrlFileServe =
+      'http://147.79.101.226:8080/api/serve/file/logo/';
   static const String stepOne = '/user/register/step/one';
   static const String stepTwo = '/user/register/step/two';
   static const String stepThree = '/user/register/step/three';
@@ -16,5 +18,17 @@ class Endpoints {
       '/user/forget/password/step/final';
   // Ajoutez d'autres endpoints ici
 
+//C.RESTAURANT ENDPOINT
   static const String foodType = '/resto/get/collection';
+
+  static const String listResto = '/resto/get/all/0';
+
+  static const String filterFood = '/resto/plat/filter';
+
+  static const String searchResto = '/resto/search';
+
+  static const String detailsResto = '/resto/detail/dda6099a-4b8b-4617-8f1d-e16827a99523';
+
+  static const String searchFoodInResto = '/resto/plat/search';
+
 }
