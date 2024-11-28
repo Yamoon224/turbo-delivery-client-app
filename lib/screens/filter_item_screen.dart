@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
 import '../widgets/gradient_text.dart';
@@ -158,33 +159,39 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        vertical: 10, horizontal: 15),
-                    decoration: BoxDecoration(
-                      color: AppColors.white,
-                      borderRadius: BorderRadius.circular(15),
-                      border: Border.all(color: AppColors.lightGrey),
-                    ),
-                    child: Row(
-                      children: [
-                        Icon(
-                          TablerIcons.map_pin_filled,
-                          color: Colors.grey[600],
-                          size: 20,
-                        ),
-                        const SizedBox(width: 10),
-                        Text(
-                          'Chercher sur map',
-                          style: AppTextStyles.body(),
-                        ),
-                        const Spacer(),
-                        Icon(
-                          TablerIcons.chevron_down,
-                          color: Colors.grey[600],
-                          size: 20,
-                        ),
-                      ],
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.of(context)
+                          .pushNamed(AppRoutes.addpositionscreen);
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          vertical: 10, horizontal: 15),
+                      decoration: BoxDecoration(
+                        color: AppColors.white,
+                        borderRadius: BorderRadius.circular(15),
+                        border: Border.all(color: AppColors.lightGrey),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            TablerIcons.map_pin_filled,
+                            color: Colors.grey[600],
+                            size: 20,
+                          ),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Chercher sur map',
+                            style: AppTextStyles.body(),
+                          ),
+                          const Spacer(),
+                          Icon(
+                            TablerIcons.chevron_down,
+                            color: Colors.grey[600],
+                            size: 20,
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                   const SizedBox(height: 20),
