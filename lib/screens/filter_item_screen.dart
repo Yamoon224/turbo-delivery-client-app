@@ -25,6 +25,7 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
     {"name": 'Patisserie', "image": 'assets/images/patisserie.png'},
     {"name": 'Maraiche', "image": 'assets/images/maraiche.png'},
   ];
+  int _selectedIndex = 0;
 
   double _currentSliderValue = 10000;
 
@@ -57,23 +58,72 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   SizedBox(
-                    height: 50,
+                    height: 90, // Augmenté pour accommoder le texte
                     child: ListView.builder(
                       shrinkWrap: true,
                       physics: const BouncingScrollPhysics(),
                       scrollDirection: Axis.horizontal,
                       itemCount: foodTypes.length,
                       itemBuilder: (context, index) {
-                        return Container(
-                          height: 50,
-                          width: 50,
-                          margin: const EdgeInsets.symmetric(horizontal: 7),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
-                            image: DecorationImage(
-                              image: AssetImage(foodTypes[index]["image"]!),
-                              fit: BoxFit.contain,
-                            ),
+                        return GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              _selectedIndex = index;
+                            });
+                          },
+                          child: Column(
+                            children: [
+                              Container(
+                                height: _selectedIndex == index ? 60 : 50,
+                                width: _selectedIndex == index ? 60 : 50,
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 5),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(15),
+                                  gradient: _selectedIndex == index
+                                      ? AppColors.linearGradient
+                                      : null,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(
+                                      2), // Épaisseur de la bordure
+                                  child: Container(
+                                    decoration: BoxDecoration(
+                                      color: Colors.white, // Couleur de fond
+                                      borderRadius: BorderRadius.circular(
+                                          13), // Légèrement plus petit
+                                    ),
+                                    child: Padding(
+                                      padding: const EdgeInsets.all(3),
+                                      child: Image.asset(
+                                        foodTypes[index]["image"]!,
+                                        fit: BoxFit.contain,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              _selectedIndex != index
+                                  ? const SizedBox.shrink()
+                                  : Container(
+                                      margin: const EdgeInsets.only(top: 5),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(15),
+                                        gradient: AppColors.linearGradient,
+                                      ),
+                                      child: Center(
+                                        child: Text(
+                                          foodTypes[index]["name"]!,
+                                          style: AppTextStyles.body(
+                                            size: "text7",
+                                            color: AppColors.white,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                            ],
                           ),
                         );
                       },
