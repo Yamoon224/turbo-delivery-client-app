@@ -3,9 +3,11 @@ import 'package:carousel_slider/carousel_slider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
 import 'package:turbodeliveryclient/api/%20endpoints.dart';
 import 'package:turbodeliveryclient/api/api_client.dart';
+import 'package:turbodeliveryclient/providers/user_provider.dart';
 import 'package:turbodeliveryclient/repositories/user_repository.dart';
 import 'package:turbodeliveryclient/services/api_service.dart';
 
@@ -26,13 +28,8 @@ class OrderFoodScreen extends StatefulWidget {
 class _OrderFoodScreenState extends State<OrderFoodScreen>
     with TickerProviderStateMixin {
   int currentIndex = 0;
-  List<String> images = [
-    'assets/images/festinfamilliale.png',
-    'assets/images/festinfamilliale.png',
-    'assets/images/festinfamilliale.png',
-    'assets/images/festinfamilliale.png',
-  ];
 
+  // Ajoutez ces nouvelles variables
   late AnimationController _controller;
   late Animation<double> _sizeAnimation;
   late Animation<Color?> _colorAnimation;
@@ -40,9 +37,12 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
   Map<String, AnimationController> _controllers = {};
   Map<String, Animation<double>> _scaleAnimations = {};
   bool _isLoading = true;
-  final apiService = ApiService(UserRepository(ApiClient()));
 
-  // Ajoutez ces nouvelles variables
+  final apiService = ApiService(UserRepository(ApiClient()));
+  String? userName;
+  String? userCurrentLoctaion;
+
+
   late List<AnimationController> _foodTypeAnimationControllers;
   late List<Animation<double>> _foodTypeAnimations;
   late AnimationController _foodTypeAnimationController;
@@ -50,10 +50,38 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
   late List<Animation<double>> _restaurantScaleAnimations;
   late List<Animation<double>> _restaurantOpacityAnimations;
 
-//C.RESTAURANTS
-  //LISTES
+  //X.PUB
+  List<String> images = [
+    'assets/images/festinfamilliale.png',
+    'assets/images/festinfamilliale.png',
+    'assets/images/festinfamilliale.png',
+    'assets/images/festinfamilliale.png',
+  ];
 
-  //List<dynamic> foodTypes = [];
+                    //C.User
+  // FONCTION
+  Future<void> fetchUserName() async {
+    final name = Provider.of<UserProvider>(context, listen: false)
+        .user!.nom;
+    setState(() {
+      userName = name ?? "Utilisateur inconnu";
+    });
+  }
+
+  Future<void> fetchPosition() async {
+    final po = Provider.of<UserProvider>(context, listen: false)
+        .user!.nom;//currentlocation
+    setState(() {
+      userCurrentLoctaion = "Marcory zone 4"/*po*/ ?? "position desactive";
+    });
+  }
+
+                //C.RESTAURANTS
+
+  // LISTES
+  List<Map<String, dynamic>> filterResto = [];
+
+  //List<Map<String, String>> foodTypes  = [];
   final List<Map<String, String>> foodTypes = [
     {"name": 'Burger', "image": 'assets/images/burger.png'},
     {"name": 'Desserts', "image": 'assets/images/dessert.png'},
@@ -65,22 +93,8 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
     {"name": 'Maraiche', "image": 'assets/images/maraiche.png'},
   ];
 
-  String extractFileName(String? path) {
-    if (path == null || path.isEmpty) return '';
-
-    // Gère les chemins avec \ ou /
-    final normalizedPath = path.replaceAll('\\', '/');
-
-    // Extrait le dernier segment après le dernier /
-    final segments = normalizedPath.split('/');
-    if (segments.isEmpty) return '';
-
-    return segments.last;
-  }
-
   List<Map<String, dynamic>> restaurants = [];
-
- /* List<Map<String, dynamic>> restaurants = [
+  /* List<Map<String, dynamic>> restaurants = [
     {
       "name": "Agha",
       "image": "assets/images/res1.png",
@@ -108,9 +122,8 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
   ];
 */
 
-  List<Map<String, dynamic>> filterResto = [];
 
-  //FONCTION
+  //  FONCTION
   Future<void> getFoodType()async{
     print("**********getFoodType**************");
     final foodTypeApi = await apiService.getFoodType();
@@ -188,7 +201,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
     // Initialiser _foodTypeAnimationControllers
     _foodTypeAnimationControllers = List.generate(
       foodTypes.length,
-      (index) => AnimationController(
+          (index) => AnimationController(
         duration: const Duration(milliseconds: 300),
         vsync: this,
       ),
@@ -201,7 +214,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
 
     _foodTypeAnimations = List.generate(
       foodTypes.length,
-      (index) => Tween<double>(begin: 0.0, end: 1.0).animate(
+          (index) => Tween<double>(begin: 0.0, end: 1.0).animate(
         CurvedAnimation(
           parent: _foodTypeAnimationController,
           curve: Interval(
@@ -221,7 +234,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
 
     _restaurantScaleAnimations = List.generate(
       restaurants.length,
-      (index) => Tween<double>(begin: 0.8, end: 1.0).animate(
+          (index) => Tween<double>(begin: 0.8, end: 1.0).animate(
         CurvedAnimation(
           parent: _restaurantAnimationController,
           curve: Interval(
@@ -235,7 +248,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
 
     _restaurantOpacityAnimations = List.generate(
       restaurants.length,
-      (index) => Tween<double>(begin: 0.0, end: 1.0).animate(
+          (index) => Tween<double>(begin: 0.0, end: 1.0).animate(
         CurvedAnimation(
           parent: _restaurantAnimationController,
           curve: Interval(
@@ -284,7 +297,8 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Bonjour, Hélène', style: AppTextStyles.body(size: "text4")),
+              //"Bonjour, ${userName ?? "Chargement..."}",
+              Text('Bonjour, ${userName ?? 'Chargement...'}', style: AppTextStyles.body(size: "text4")),
               const SizedBox(height: 4),
               Row(
                 children: [
@@ -294,8 +308,8 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
                   Expanded(
                     child: DefaultTextStyle(
                       style: AppTextStyles.body(size: "text5"),
-                      child: const Text(
-                        'Marcory Zone 4',
+                      child:  Text(
+                        '${userCurrentLoctaion ?? 'Localisation...'} ',
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -367,17 +381,17 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
               Navigator.pushNamed(context,
                 AppRoutes.itemsearchscreen,
                 //arguments: restaurants,);
-              arguments: {
-                //'foodType': foodTypes,
-              'restaurants': restaurants,
-            },);
+                arguments: {
+                  //'foodType': foodTypes,
+                  'restaurants': restaurants,
+                },);
             },
             child: Row(
               children: [
                 Expanded(
                   child: AbsorbPointer(
                       child:
-                          buildSearchField(hintText: "Trouver un restaurant")),
+                      buildSearchField(hintText: "Trouver un restaurant")),
                 ),
                 const SizedBox(width: 10),
                 const Icon(TablerIcons.adjustments_horizontal, size: 30),
@@ -507,28 +521,28 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
           const Center(
             child: Padding(
               padding: EdgeInsets.only(top: 70.0), // Ajustez la valeur selon vos besoins
-                child: Text(
-                    'Aucun restaurant disponible.',
-            style: TextStyle(fontSize: 16,fontWeight: FontWeight.bold,color: Colors.grey,
+              child: Text(
+                'Aucun restaurant disponible.',
+                style: TextStyle(fontSize: 16,fontWeight: FontWeight.bold,color: Colors.grey,
+                ),
+              ),
             ),
-            ),
-            ),
-            )
+          )
         else
-        ListView.builder(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          itemCount: restaurants.length,
-          itemBuilder: (context, index) {
+          ListView.builder(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            itemCount: restaurants.length,
+            itemBuilder: (context, index) {
 
-            final restaurant = restaurants[index];
-            print('Restaurants list: ${restaurants.length} ettt $restaurant'); // Check if list is populated
-            //final logoPath = Endpoints.baseUrlFileServe + extractFileName(restaurant["logo"]);
-            final logoPath = getLogoPath(restaurant);
+              final restaurant = restaurants[index];
+              print('Restaurants list: ${restaurants.length} ettt $restaurant'); // Check if list is populated
+              //final logoPath = Endpoints.baseUrlFileServe + extractFileName(restaurant["logo"]);
+              final logoPath = getLogoPath(restaurant);
 
-            return  Center(
-              //AnimatedBuilder(
-              /*animation: _restaurantAnimationController,
+              return  Center(
+                //AnimatedBuilder(
+                /*animation: _restaurantAnimationController,
               builder: (context, child) {
                 return Transform.scale(
                   scale: _restaurantScaleAnimations[index].value,
@@ -538,20 +552,20 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
                   ),
                 );
               },*/
-              child: GestureDetector(
-                onTap: () {
-                  Navigator.pushNamed(context, AppRoutes.restaurantsmenuscreen);
-                },
-                child: _buildRestaurantItem(
-                  name: restaurant["name"] ?? "unknowfunc",
-                  image: logoPath ,
-                  //duration: restaurant["duration"] ?? "Durée non définie ofs",
-                  //rating: restaurant["rating"] ?? 0.2,
+                child: GestureDetector(
+                  onTap: () {
+                    Navigator.pushNamed(context, AppRoutes.restaurantsmenuscreen);
+                  },
+                  child: _buildRestaurantItem(
+                    name: restaurant["name"] ?? "unknowfunc",
+                    image: logoPath ,
+                    //duration: restaurant["duration"] ?? "Durée non définie ofs",
+                    //rating: restaurant["rating"] ?? 0.2,
+                  ),
                 ),
-              ),
-            );
-          },
-        ),
+              );
+            },
+          ),
       ],
     );
   }
@@ -588,11 +602,11 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
                       if (_controllers.containsKey(name)) {
                         _controllers[name]!.forward();
                       } else {
-                          // Vérifier si le contrôleur existe avant d'accéder
-                          if (_controllers.containsKey(name)) {
+                        // Vérifier si le contrôleur existe avant d'accéder
+                        if (_controllers.containsKey(name)) {
                           _controllers[name]!.reverse();
                           _controllers[name]!.reverse();
-                          }
+                        }
                       }
                     });
                   },
@@ -637,11 +651,11 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
               const SizedBox(height: 5),
               Row(
                 children: [
-                 /* Text(
+                  /* Text(
                     duration + ' | ',
                     style: AppTextStyles.body(color: Colors.grey),
                   ),*/
-                 // const Icon(Icons.star, color: Colors.amber, size: 16),
+                  // const Icon(Icons.star, color: Colors.amber, size: 16),
                   /*Text(
                     ' $rating',
                     style: AppTextStyles.body(color: Colors.grey),
