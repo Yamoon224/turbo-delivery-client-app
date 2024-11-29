@@ -60,10 +60,6 @@ class UserRepository {
     return response.data;
   }
 
-  Future<Map<String, dynamic>> getUserProfile() async {
-    final response = await _apiClient.get(Endpoints.authProfile);
-    return response.data;
-  }
 
   Future<Map<String, dynamic>> updateUserProfile(
       Map<String, dynamic> userData) async {
@@ -155,7 +151,6 @@ class UserRepository {
       rethrow;
     }
   }
-
 
   // Future<String> createUser(String email) async {
   //   final response =
