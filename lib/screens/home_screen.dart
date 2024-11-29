@@ -1,15 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:provider/provider.dart';
+import '../models/user_model.dart';
+import '../providers/user_provider.dart';
 import '../routes/app_routes.dart';
 import '../services/storage_service.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
+import '../utils/get_file_path.dart';
 import '../widgets/settings_container.dart';
 import 'favoris_screen.dart';
 import 'home_container.dart';
 import 'messages_container.dart';
 import 'orders_container.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:geocoding/geocoding.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -20,7 +26,9 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
+  UserModel? user;
   final _storageService = StorageService();
+  String _currentAddress = 'Chargement...';
 
   void updateSelectedIndex(int index) {
     setState(() {
@@ -40,6 +48,10 @@ class _HomeScreenState extends State<HomeScreen> {
     // }
   }
 
+  void getUserInfo() async {
+    user = Provider.of<UserProvider>(context, listen: false).user;
+  }
+
   Future<void> _handleLogout() async {
     // Suppression des tokens
     print("loiccccc");
@@ -54,6 +66,40 @@ class _HomeScreenState extends State<HomeScreen> {
       AppRoutes.signin, // Remplacez par votre route de login
       (route) => false,
     );
+  }
+
+  Future<void> _getCurrentLocation() async {
+    try {
+      Position position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      );
+
+      List<Placemark> placemarks = await placemarkFromCoordinates(
+        position.latitude,
+        position.longitude,
+      );
+
+      if (placemarks.isNotEmpty) {
+        Placemark place = placemarks[0];
+        setState(() {
+          _currentAddress =
+              '${place.locality ?? ''}, ${place.subLocality ?? ''}';
+        });
+      }
+    } catch (e) {
+      setState(() {
+        _currentAddress = 'Impossible d\'obtenir la localisation';
+      });
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    getUserInfo();
+    _getCurrentLocation();
   }
 
   @override
@@ -103,7 +149,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Bonjour, Hélène',
+                      Text('Bonjour, ${user?.nom}',
                           style: AppTextStyles.body(size: "text4")),
                       const SizedBox(height: 4), // Ajout d'un espace vertical
                       Row(
@@ -114,7 +160,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           Expanded(
                             child: DefaultTextStyle(
                               style: AppTextStyles.body(size: "text5"),
-                              child: const Text('Marcory Zone 4',
+                              child: Text(_currentAddress,
                                   overflow: TextOverflow.ellipsis),
                             ),
                           ),
@@ -129,6 +175,9 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
       leading: Builder(
         builder: (BuildContext context) {
+          // String? avatarUrl = user?.avatarUrl != null
+          //     ? getFilePath(user?.avatarUrl ?? '')
+          //     : null;
           return GestureDetector(
             onTap: () {
               Scaffold.of(context).openDrawer();
@@ -136,8 +185,12 @@ class _HomeScreenState extends State<HomeScreen> {
             child: const Padding(
               padding: EdgeInsets.only(left: 15),
               child: CircleAvatar(
-                backgroundImage: AssetImage('assets/images/profil.jpeg'),
-              ),
+                  backgroundImage:
+                      //avatarUrl == null
+                      // ?
+                      AssetImage('assets/images/profil.jpeg')
+                  // : NetworkImage(avatarUrl),
+                  ),
             ),
           );
         },

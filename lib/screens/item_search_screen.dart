@@ -5,10 +5,10 @@ import 'package:provider/provider.dart';
 
 import '../models/item.dart';
 import '../providers/cart_provider.dart';
-import '../repositories/file_repo.dart';
 import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
+import '../utils/get_file_path.dart';
 import '../widgets/gradient_text.dart';
 import '../widgets/primary_button.dart';
 
@@ -24,7 +24,6 @@ class ItemSearchScreen extends StatefulWidget {
 
 class _ItemSearchScreenState extends State<ItemSearchScreen>
     with TickerProviderStateMixin {
-
   // Ajoutez ces nouvelles déclarations
   Map<String, bool> favorites = {};
   Map<String, AnimationController> _controllers = {};
@@ -33,7 +32,6 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
   late AnimationController _controller;
   late Animation<double> _sizeAnimation;
   late Animation<Color?> _colorAnimation;
-
 
   late TabController _searchTabController;
   late TabController _foodTabController;
@@ -160,7 +158,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
     if (query.isEmpty) {
       setState(() {
         filterResto = widget.restaurants;
-       // filterResto = widget.foodt;
+        // filterResto = widget.foodt;
       });
     } else {
       setState(() {
@@ -248,7 +246,6 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                   Expanded(
                     child: selectedRestaurant.isEmpty
                         ? TextFormField(
-
                             controller: searchController,
                             onChanged: (value) {
                               setState(() {
@@ -448,54 +445,52 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                         ),
                         const SizedBox(height: 10),
                         Expanded(
-                        child: filterResto.isEmpty
-                            ? Center(child: Text("Aucun resultat trouvé"))
-                            : ListView.builder(
+                          child: filterResto.isEmpty
+                              ? Center(child: Text("Aucun resultat trouvé"))
+                              : ListView.builder(
+                                  shrinkWrap: true,
+                                  physics: const BouncingScrollPhysics(),
+                                  itemCount: filterResto.length,
+                                  itemBuilder: (context, index) {
+                                    print("Filter Results: $filterResto");
+                                    //final restaurant = restaurants[index];
+                                    final restaurant = filterResto[index];
+                                    // Vérifiez et gérez les valeurs nulles
+                                    final logoPath =
+                                        getFilePath(restaurant["logo"]);
 
-                            shrinkWrap: true,
-                            physics: const BouncingScrollPhysics(),
-                            itemCount: filterResto.length,
-                            itemBuilder: (context, index) {
-                              print("Filter Results: $filterResto");
-                              //final restaurant = restaurants[index];
-                              final restaurant = filterResto[index];
-                              // Vérifiez et gérez les valeurs nulles
-                              final logoPath = getLogoPath(restaurant);
+                                    final name = restaurant["name"] ??
+                                        "Nom non disponible";
+                                    final image = logoPath;
+                                    final logo = logoPath;
+                                    //final duration = restaurant["duration"] ?? "Durée non définie";
+                                    //final rating = restaurant["rating"] ?? 0.0;
 
-                              final name = restaurant["name"] ?? "Nom non disponible";
-                              final image = logoPath;
-                              final logo = logoPath;
-                              //final duration = restaurant["duration"] ?? "Durée non définie";
-                              //final rating = restaurant["rating"] ?? 0.0;
+                                    print("Restaurant: $name, "
+                                        "$logoPath, "
+                                        //"$duration, "
+                                        //"$rating"
+                                        );
 
-                              print(
-                                      "Restaurant: $name, "
-                                      "$logoPath, "
-                                      //"$duration, "
-                                      //"$rating"
-                              );
-
-
-                              return GestureDetector(
-                                onTap: () {
-                                  print(restaurant);
-                                  Navigator.pushNamed(
-                                    context,
-                                    AppRoutes.restaurantscreen,
-                                    arguments: restaurant,
-                                  );
-                                },
-                                child: _buildRestaurantItem(
-                                  name: name,
-                                  image: image,
-                                  //duration: duration,
-                                  //rating: rating,
-                                  logo: logoPath,
-
+                                    return GestureDetector(
+                                      onTap: () {
+                                        print(restaurant);
+                                        Navigator.pushNamed(
+                                          context,
+                                          AppRoutes.restaurantscreen,
+                                          arguments: restaurant,
+                                        );
+                                      },
+                                      child: _buildRestaurantItem(
+                                        name: name,
+                                        image: image,
+                                        //duration: duration,
+                                        //rating: rating,
+                                        logo: logoPath,
+                                      ),
+                                    );
+                                  },
                                 ),
-                              );
-                            },
-                          ),
                         ),
                       ],
                     )
@@ -806,7 +801,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(15),
-                child:  Image.network(
+                child: Image.network(
                   image ?? "assets/icons/icon768.png",
                   width: double.infinity,
                   height: 150,
@@ -824,7 +819,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                     shape: BoxShape.circle,
                     image: DecorationImage(
                       image: NetworkImage(
-                        image  ?? "assets/icons/icon768.png",
+                        image ?? "assets/icons/icon768.png",
                       ),
                       fit: BoxFit.contain,
                     ),
@@ -838,9 +833,12 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                   onTap: () {
                     setState(() {
                       HapticFeedback.lightImpact();
-                      final isFavorite = favorites[name ?? "Nom non disponible"] = !(favorites[name] ?? false);
+                      final isFavorite =
+                          favorites[name ?? "Nom non disponible"] =
+                              !(favorites[name] ?? false);
 
-                      if (_controllers.containsKey(name) && _controllers[name] != null) {
+                      if (_controllers.containsKey(name) &&
+                          _controllers[name] != null) {
                         if (isFavorite) {
                           _controllers[name]!.forward();
                         } else {
@@ -851,21 +849,22 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                       }
                     });
                   },
-
                   child: AnimatedBuilder(
                     //animation: _controllers[name]!,
                     /*animation: _controllers[name] ?? AnimationController(
                     vsync: this,
                     duration: const Duration(milliseconds: 500),
                     ),*/
-                    animation: _controllers.containsKey(name) && _controllers[name] != null
+                    animation: _controllers.containsKey(name) &&
+                            _controllers[name] != null
                         ? _controllers[name]!
                         : AlwaysStoppedAnimation(0.0),
 
                     builder: (context, child) {
                       return Transform.scale(
                         //scale: _scaleAnimations[name]!.value,
-                        scale: _scaleAnimations.containsKey(name) && _scaleAnimations[name] != null
+                        scale: _scaleAnimations.containsKey(name) &&
+                                _scaleAnimations[name] != null
                             ? _scaleAnimations[name]!.value
                             : 1.0, // Valeur par défaut
 
@@ -887,15 +886,16 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                           //   size: 20,
                           // ),
                           child: Icon(
-                            favorites.containsKey(name) && favorites[name] == true
+                            favorites.containsKey(name) &&
+                                    favorites[name] == true
                                 ? TablerIcons.heart_filled
                                 : TablerIcons.heart,
-                            color: favorites.containsKey(name) && favorites[name] == true
+                            color: favorites.containsKey(name) &&
+                                    favorites[name] == true
                                 ? AppColors.primaryRed
                                 : AppColors.white,
                             size: 20,
                           ),
-
                         ),
                       );
                     },
@@ -914,7 +914,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
               ),
               const SizedBox(height: 5),
               Row(
-                /*children: [
+                  /*children: [
                   Text(
                     '$duration  | ',
                     style: AppTextStyles.body(color: Colors.grey),
@@ -925,7 +925,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                     style: AppTextStyles.body(color: Colors.grey),
                   ),
                 ],*/
-              ),
+                  ),
             ],
           ),
         ],

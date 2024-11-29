@@ -10,11 +10,13 @@ import 'package:turbodeliveryclient/api/api_client.dart';
 import 'package:turbodeliveryclient/providers/user_provider.dart';
 import 'package:turbodeliveryclient/repositories/user_repository.dart';
 import 'package:turbodeliveryclient/services/api_service.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:geocoding/geocoding.dart';
 
-import '../repositories/file_repo.dart';
 import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
+import '../utils/get_file_path.dart';
 import '../widgets/gradient_text.dart';
 import '../widgets/search_text_field.dart';
 
@@ -40,8 +42,8 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
 
   final apiService = ApiService(UserRepository(ApiClient()));
   String? userName;
+  String? userGender;
   String? userCurrentLoctaion;
-
 
   late List<AnimationController> _foodTypeAnimationControllers;
   late List<Animation<double>> _foodTypeAnimations;
@@ -58,25 +60,66 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
     'assets/images/festinfamilliale.png',
   ];
 
-                    //C.User
+  //C.User
   // FONCTION
   Future<void> fetchUserName() async {
-    final name = Provider.of<UserProvider>(context, listen: false)
-        .user!.nom;
+    print(Provider.of<UserProvider>(context, listen: false).user!.nom);
+    final name = Provider.of<UserProvider>(context, listen: false).user!.nom;
+    final gender =
+        Provider.of<UserProvider>(context, listen: false).user!.gender;
     setState(() {
       userName = name ?? "Utilisateur inconnu";
+      userGender = gender ?? "HOMME";
     });
   }
 
   Future<void> fetchPosition() async {
-    final po = Provider.of<UserProvider>(context, listen: false)
-        .user!.nom;//currentlocation
-    setState(() {
-      userCurrentLoctaion = "Marcory zone 4"/*po*/ ?? "position desactive";
-    });
+    try {
+      // Vérifier les permissions
+      LocationPermission permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+        if (permission == LocationPermission.denied) {
+          setState(() {
+            userCurrentLoctaion = "Accès à la localisation refusé";
+          });
+          return;
+        }
+      }
+
+      // Obtenir la position actuelle
+      Position position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+        ),
+      );
+
+      // Convertir les coordonnées en adresse
+      List<Placemark> placemarks = await placemarkFromCoordinates(
+        position.latitude,
+        position.longitude,
+      );
+
+      if (placemarks.isNotEmpty) {
+        Placemark place = placemarks[0];
+        setState(() {
+          userCurrentLoctaion =
+              "${place.locality ?? ''}, ${place.subLocality ?? ''}".trim();
+        });
+      } else {
+        setState(() {
+          userCurrentLoctaion = "Localisation non trouvée";
+        });
+      }
+    } catch (error) {
+      print("Erreur lors de la récupération de la position: $error");
+      setState(() {
+        userCurrentLoctaion = "Erreur de localisation";
+      });
+    }
   }
 
-                //C.RESTAURANTS
+  //C.RESTAURANTS
 
   // LISTES
   List<Map<String, dynamic>> filterResto = [];
@@ -122,9 +165,8 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
   ];
 */
 
-
   //  FONCTION
-  Future<void> getFoodType()async{
+  Future<void> getFoodType() async {
     print("**********getFoodType**************");
     final foodTypeApi = await apiService.getFoodType();
     print(foodTypeApi);
@@ -162,14 +204,14 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
     }
   }
 
-
-
   @override
   void initState() {
     super.initState();
 
     getFoodType();
     getListOfRestaurants();
+    fetchUserName();
+    fetchPosition();
 
     _controller = AnimationController(
       duration: const Duration(milliseconds: 300),
@@ -201,7 +243,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
     // Initialiser _foodTypeAnimationControllers
     _foodTypeAnimationControllers = List.generate(
       foodTypes.length,
-          (index) => AnimationController(
+      (index) => AnimationController(
         duration: const Duration(milliseconds: 300),
         vsync: this,
       ),
@@ -214,7 +256,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
 
     _foodTypeAnimations = List.generate(
       foodTypes.length,
-          (index) => Tween<double>(begin: 0.0, end: 1.0).animate(
+      (index) => Tween<double>(begin: 0.0, end: 1.0).animate(
         CurvedAnimation(
           parent: _foodTypeAnimationController,
           curve: Interval(
@@ -234,7 +276,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
 
     _restaurantScaleAnimations = List.generate(
       restaurants.length,
-          (index) => Tween<double>(begin: 0.8, end: 1.0).animate(
+      (index) => Tween<double>(begin: 0.8, end: 1.0).animate(
         CurvedAnimation(
           parent: _restaurantAnimationController,
           curve: Interval(
@@ -248,7 +290,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
 
     _restaurantOpacityAnimations = List.generate(
       restaurants.length,
-          (index) => Tween<double>(begin: 0.0, end: 1.0).animate(
+      (index) => Tween<double>(begin: 0.0, end: 1.0).animate(
         CurvedAnimation(
           parent: _restaurantAnimationController,
           curve: Interval(
@@ -298,7 +340,9 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               //"Bonjour, ${userName ?? "Chargement..."}",
-              Text('Bonjour, ${userName ?? 'Chargement...'}', style: AppTextStyles.body(size: "text4")),
+              Text(
+                  'Bonjour, ${userGender == "HOMME" ? 'Mr' : 'Mme'} ${userName ?? 'Chargement...'}',
+                  style: AppTextStyles.body(size: "text4")),
               const SizedBox(height: 4),
               Row(
                 children: [
@@ -308,7 +352,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
                   Expanded(
                     child: DefaultTextStyle(
                       style: AppTextStyles.body(size: "text5"),
-                      child:  Text(
+                      child: Text(
                         '${userCurrentLoctaion ?? 'Localisation...'} ',
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -378,20 +422,22 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
           padding: const EdgeInsets.symmetric(horizontal: 10),
           child: GestureDetector(
             onTap: () {
-              Navigator.pushNamed(context,
+              Navigator.pushNamed(
+                context,
                 AppRoutes.itemsearchscreen,
                 //arguments: restaurants,);
                 arguments: {
                   //'foodType': foodTypes,
                   'restaurants': restaurants,
-                },);
+                },
+              );
             },
             child: Row(
               children: [
                 Expanded(
                   child: AbsorbPointer(
                       child:
-                      buildSearchField(hintText: "Trouver un restaurant")),
+                          buildSearchField(hintText: "Trouver un restaurant")),
                 ),
                 const SizedBox(width: 10),
                 const Icon(TablerIcons.adjustments_horizontal, size: 30),
@@ -411,14 +457,15 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
             mainAxisSpacing: 0,
             crossAxisSpacing: 10,
           ),
-
-
           itemCount: foodTypes.length,
           itemBuilder: (context, index) {
             return GestureDetector(
               onTap: () {
                 Navigator.pushNamed(context, AppRoutes.itemsearchscreen,
-                    arguments: foodTypes[index]["name"]);
+                    arguments: {
+                      'foodType': foodTypes[index]["name"],
+                      'restaurants': restaurants,
+                    });
               },
               child: _buildFoodTypeItem(
                 foodTypes[index]["name"]!,
@@ -494,13 +541,10 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-
             GradientText(
               'Restaurants',
               style: AppTextStyles.body(size: "text4", fontWeight: "bold"),
             ),
-
-
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
               decoration: BoxDecoration(
@@ -518,12 +562,16 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
         ),
         const SizedBox(height: 10),
         if (restaurants.isEmpty)
-          const Center(
+          Center(
             child: Padding(
-              padding: EdgeInsets.only(top: 70.0), // Ajustez la valeur selon vos besoins
+              padding: const EdgeInsets.only(
+                  top: 70.0), // Ajustez la valeur selon vos besoins
               child: Text(
                 'Aucun restaurant disponible.',
-                style: TextStyle(fontSize: 16,fontWeight: FontWeight.bold,color: Colors.grey,
+                style: AppTextStyles.body(
+                  size: "text5",
+                  fontWeight: "bold",
+                  color: Colors.grey,
                 ),
               ),
             ),
@@ -534,13 +582,13 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
             physics: const NeverScrollableScrollPhysics(),
             itemCount: restaurants.length,
             itemBuilder: (context, index) {
-
               final restaurant = restaurants[index];
-              print('Restaurants list: ${restaurants.length} ettt $restaurant'); // Check if list is populated
+              print(
+                  'Restaurants list: ${restaurants.length} ettt $restaurant'); // Check if list is populated
               //final logoPath = Endpoints.baseUrlFileServe + extractFileName(restaurant["logo"]);
-              final logoPath = getLogoPath(restaurant);
+              final logoPath = getFilePath(restaurant["logo"]);
 
-              return  Center(
+              return Center(
                 //AnimatedBuilder(
                 /*animation: _restaurantAnimationController,
               builder: (context, child) {
@@ -554,11 +602,12 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
               },*/
                 child: GestureDetector(
                   onTap: () {
-                    Navigator.pushNamed(context, AppRoutes.restaurantsmenuscreen);
+                    Navigator.pushNamed(
+                        context, AppRoutes.restaurantsmenuscreen);
                   },
                   child: _buildRestaurantItem(
                     name: restaurant["name"] ?? "unknowfunc",
-                    image: logoPath ,
+                    image: logoPath,
                     //duration: restaurant["duration"] ?? "Durée non définie ofs",
                     //rating: restaurant["rating"] ?? 0.2,
                   ),
@@ -590,6 +639,14 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
                   width: double.infinity,
                   height: 150,
                   fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) {
+                    return Container(
+                      width: double.infinity,
+                      height: 150,
+                      color: Colors.grey[300],
+                      child: const Icon(Icons.error),
+                    );
+                  },
                 ),
               ),
               Positioned(
@@ -613,7 +670,8 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
                   child: AnimatedBuilder(
                     animation: _controllers[name] ?? AlwaysStoppedAnimation(0),
                     builder: (context, child) {
-                      final scaleValue = _scaleAnimations[name]?.value ?? 1.0; // Valeur par défaut à 1.0
+                      final scaleValue = _scaleAnimations[name]?.value ??
+                          1.0; // Valeur par défaut à 1.0
 
                       return Transform.scale(
                         scale: scaleValue,
@@ -624,10 +682,12 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
                             color: AppColors.black.withOpacity(0.5),
                           ),
                           child: Icon(
-                            favorites.containsKey(name) && favorites[name] == true
+                            favorites.containsKey(name) &&
+                                    favorites[name] == true
                                 ? TablerIcons.heart_filled
                                 : TablerIcons.heart,
-                            color: favorites.containsKey(name) && favorites[name] == true
+                            color: favorites.containsKey(name) &&
+                                    favorites[name] == true
                                 ? AppColors.primaryRed
                                 : AppColors.white,
                             size: 20,

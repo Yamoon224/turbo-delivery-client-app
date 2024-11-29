@@ -8,7 +8,7 @@
     <application
         android:label="turbodeliveryclient"
         android:name="${applicationName}"
-        android:icon="@mipmap/launcher_icon">
+        android:icon="@mipmap/ic_launcher">
         <activity
             android:name="com.turbo.turbodeliveryclient.MainActivity"
             android:exported="true"

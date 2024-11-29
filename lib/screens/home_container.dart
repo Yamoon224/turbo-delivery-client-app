@@ -149,7 +149,8 @@ class _HomeContainerState extends State<HomeContainer> {
                 children: [
                   GestureDetector(
                     onTap: () {
-                      Navigator.pushNamed(context, AppRoutes.itemsearchscreen);
+                      Navigator.pushNamed(context, AppRoutes.itemsearchscreen,
+                          arguments: {});
                     },
                     child: AbsorbPointer(
                       child: buildSearchField(
@@ -176,27 +177,46 @@ class _HomeContainerState extends State<HomeContainer> {
 
   Widget _buildCategoryItemWithImage(
       String title, String imagePath, Function() onTap) {
+    bool isShoppingCategory = title == "Shopping &\nmagasins";
     return InkWell(
       onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(10),
-        width: MediaQuery.of(context).size.width * 0.27,
-        height: MediaQuery.of(context).size.width * 0.3,
-        decoration: BoxDecoration(
-          color: AppColors.lightGrey.withOpacity(0.3),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Column(
-          children: [
-            Image.asset(imagePath, width: 60, height: 60, fit: BoxFit.cover),
-            const SizedBox(height: 8),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: AppTextStyles.body(size: "text7"),
+      child: Stack(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(10),
+            width: MediaQuery.of(context).size.width * 0.27,
+            height: MediaQuery.of(context).size.width * 0.3,
+            decoration: BoxDecoration(
+              color: AppColors.lightGrey.withOpacity(0.3),
+              borderRadius: BorderRadius.circular(10),
             ),
-          ],
-        ),
+            child: Column(
+              children: [
+                Image.asset(imagePath,
+                    width: 60, height: 60, fit: BoxFit.cover),
+                const SizedBox(height: 8),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.body(size: "text7"),
+                ),
+              ],
+            ),
+          ),
+          isShoppingCategory
+              ? Positioned(
+                  top: 5,
+                  right: 5,
+                  child: ShaderMask(
+                    shaderCallback: (Rect bounds) {
+                      return AppColors.linearGradient.createShader(bounds);
+                    },
+                    child: const Icon(TablerIcons.star_filled,
+                        color: Colors.red, size: 15),
+                  ),
+                )
+              : Container(),
+        ],
       ),
     );
   }
@@ -481,16 +501,39 @@ class _HomeContainerState extends State<HomeContainer> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         _buildCategoryItemWithImage(
-            "Shopping &\nmagasins", "assets/images/robe.png", () {
-          Navigator.pushNamed(context, AppRoutes.shoppingstore);
-        }),
-        _buildCategoryItemWithImage(
             "Commander à\nmanger", "assets/images/burger.png", () {
           Navigator.pushNamed(context, AppRoutes.orderfoodscreen);
         }),
         _buildCategoryItemWithImage(
             "Demander un\ncoursier", "assets/images/box.png", () {
           Navigator.pushNamed(context, AppRoutes.courieraskingscreen);
+        }),
+        //"assets/images/robe.png"
+        _buildCategoryItemWithImage(
+            "Shopping &\nmagasins", "assets/images/dressblur.png", () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Row(
+                children: [
+                  const Icon(TablerIcons.info_circle, color: AppColors.white),
+                  const SizedBox(width: 20),
+                  Text(
+                    "Ce service sera disponible prochainement !",
+                    style: AppTextStyles.body(
+                      color: AppColors.white,
+                      fontWeight: "medium",
+                    ),
+                  ),
+                ],
+              ),
+              elevation: 2,
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(15),
+              ),
+              margin: const EdgeInsets.all(20),
+            ),
+          );
         }),
       ],
     );
