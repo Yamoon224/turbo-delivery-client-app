@@ -1,7 +1,11 @@
-import '../api/api_client.dart';
+import 'package:flutter/foundation.dart';
+import 'package:provider/provider.dart';
+
+import '../models/restaurant_model.dart';
+import '../providers/restaurant_provider.dart';
 import '../providers/user_provider.dart';
 import '../repositories/user_repository.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../utils/constants.dart';
 import 'storage_service.dart';
 
 class ApiService {
@@ -9,8 +13,9 @@ class ApiService {
 
   final _storageService = StorageService();
 
-
-  ApiService(this._userRepository,);
+  ApiService(
+    this._userRepository,
+  );
 
   Future<Map<String, dynamic>> getUserOtp(String phoneNumber) async {
     try {
@@ -19,7 +24,7 @@ class ApiService {
       return response;
     } catch (e) {
       // Gestion des erreurs
-      print('Erreur lors de la récupération du OTP : $e');
+      debugPrint('Erreur lors de la récupération du OTP : $e');
       rethrow;
     }
   }
@@ -29,7 +34,7 @@ class ApiService {
     final UserProvider userProvider = UserProvider();
     response = await _userRepository.verifyOtp(code);
     userProvider.updateUserFromJson(response['user']);
-    print(response);
+    debugPrint(response.toString());
     return response;
   }
 
@@ -38,7 +43,7 @@ class ApiService {
 
     response = await _userRepository.createUser(userData);
     await _storageService.saveToken(response['auhToken']);
-    print(response);
+    debugPrint(response.toString());
     return response;
   }
 
@@ -51,7 +56,7 @@ class ApiService {
 
       return response;
     } catch (e) {
-      print('Erreur lors de la définition du mot de passe : $e');
+      debugPrint('Erreur lors de la définition du mot de passe : $e');
       rethrow;
     }
   }
@@ -64,7 +69,7 @@ class ApiService {
 
       return response;
     } catch (e) {
-      print('Erreur lors de la connexion : $e');
+      debugPrint('Erreur lors de la connexion : $e');
       rethrow;
     }
   }
@@ -73,7 +78,7 @@ class ApiService {
     try {
       return await _userRepository.resetPasswordStepOne(phoneNumber);
     } catch (e) {
-      print('Erreur lors de la réinitialisation du mot de passe : $e');
+      debugPrint('Erreur lors de la réinitialisation du mot de passe : $e');
       rethrow;
     }
   }
@@ -82,7 +87,7 @@ class ApiService {
     try {
       return await _userRepository.resetPasswordStepTwo(code);
     } catch (e) {
-      print('Erreur lors de la réinitialisation du mot de passe : $e');
+      debugPrint('Erreur lors de la réinitialisation du mot de passe : $e');
       rethrow;
     }
   }
@@ -93,7 +98,7 @@ class ApiService {
       return await _userRepository.resetPasswordStepFinal(
           password, phoneNumber);
     } catch (e) {
-      print('Erreur lors de la réinitialisation du mot de passe : $e');
+      debugPrint('Erreur lors de la réinitialisation du mot de passe : $e');
       rethrow;
     }
   }
@@ -101,6 +106,7 @@ class ApiService {
   Future<List<String>> listGender() async {
     return await _userRepository.listGender();
   }
+
 //RESTAURANTS
   Future<List> getFoodType() async {
     return await _userRepository.getfoodType();
@@ -110,8 +116,27 @@ class ApiService {
     return await _userRepository.filterFood();
   }
 
-  Future<List> getListOfRestaurants() async {
-    return await _userRepository.getListOfRestaurants();
+  Future<List<RestaurantModel>> getListOfRestaurants() async {
+    try {
+      final List response = await _userRepository.getListOfRestaurants();
+
+      // Conversion de la réponse en liste de RestaurantModel
+      final restaurants = response
+          .map((restaurantJson) =>
+              RestaurantModel.fromJson(restaurantJson as Map<String, dynamic>))
+          .toList();
+
+      // Mise à jour du provider
+      final restaurantProvider = Provider.of<RestaurantProvider>(
+          navigatorKey.currentContext!,
+          listen: false);
+      restaurantProvider.updateRestaurants(restaurants);
+
+      return restaurants;
+    } catch (e) {
+      debugPrint('Erreur lors de la récupération des restaurants : $e');
+      rethrow;
+    }
   }
 
   Future<List> searchRestaurant() async {
@@ -126,7 +151,6 @@ class ApiService {
     return await _userRepository.getListOfRestaurants();
   }
 */
-
 
 // Récupère le profil de l'utilisateur
   // Future<User> getUserProfile() async {

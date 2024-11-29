@@ -13,6 +13,7 @@ import 'package:turbodeliveryclient/services/api_service.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 
+import '../models/restaurant_model.dart';
 import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
@@ -38,6 +39,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
   Map<String, bool> favorites = {};
   Map<String, AnimationController> _controllers = {};
   Map<String, Animation<double>> _scaleAnimations = {};
+  Map<String, Animation<double>> _rotationAnimations = {};
   bool _isLoading = true;
 
   final apiService = ApiService(UserRepository(ApiClient()));
@@ -63,12 +65,11 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
   //C.User
   // FONCTION
   Future<void> fetchUserName() async {
-    print(Provider.of<UserProvider>(context, listen: false).user!.nom);
     final name = Provider.of<UserProvider>(context, listen: false).user!.nom;
     final gender =
         Provider.of<UserProvider>(context, listen: false).user!.gender;
     setState(() {
-      userName = name ?? "Utilisateur inconnu";
+      userName = name ?? "Utilsateur";
       userGender = gender ?? "HOMME";
     });
   }
@@ -112,7 +113,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
         });
       }
     } catch (error) {
-      print("Erreur lors de la récupération de la position: $error");
+      debugPrint("Erreur lors de la récupération de la position: $error");
       setState(() {
         userCurrentLoctaion = "Erreur de localisation";
       });
@@ -167,39 +168,34 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
 
   //  FONCTION
   Future<void> getFoodType() async {
-    print("**********getFoodType**************");
+    //    print("**********getFoodType**************");
     final foodTypeApi = await apiService.getFoodType();
-    print(foodTypeApi);
+    // print(foodTypeApi);
   }
 
   Future<void> getListOfRestaurants() async {
     try {
-      print("**********getListOfRestaurants**************");
+      // print("**********getListOfRestaurants**************");
 
       // Appel de l'API pour récupérer la liste des restaurants
       final getListOfRestaurantsApi = await apiService.getListOfRestaurants();
 
       setState(() {
         restaurants = getListOfRestaurantsApi.map((restaurant) {
-          if (restaurant is Map<String, dynamic>) {
-            return {
-              "name": restaurant["nomEtablissement"] ?? "unknowfunc",
-              "logo": restaurant["logo"] ?? "assets/icons/icon768.png",
+          return {
+            "name": restaurant.nomEtablissement,
+            "logo": restaurant.logo ?? "assets/icons/icon768.png",
 
-              "image": restaurant["logo"] ?? "assets/icons/icon768.png",
-              //"duration": restaurant["duration"] ?? "unknowfunnc",
-              //"rating": restaurant["rating"] ?? 0.0,
-            };
-          } else {
-            throw Exception("Invalid format: $restaurant");
-          }
+            "image": restaurant.logo ?? "assets/icons/icon768.png",
+            //"duration": restaurant["duration"] ?? "unknowfunnc",
+            //"rating": restaurant["rating"] ?? 0.0,
+          };
         }).toList();
       });
-      print("Restaurants successfully fetched: $restaurants");
     } catch (error) {
-      //Navigator.pop(context);
-      //Navigator.pushReplacementNamed(context, AppRoutes.signin);
-      print("Error while fetching restaurants: $error");
+      Navigator.pop(context);
+      Navigator.pushReplacementNamed(context, AppRoutes.signin);
+      debugPrint("Erreur lors de la récupération des restaurants: $error");
       // Gérez les erreurs ici, par exemple en affichant un message utilisateur
     }
   }
@@ -223,22 +219,41 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
       end: AppColors.primaryRed,
     ).animate(_controller);
 
-    // Initialiser les favoris
-    for (var restaurant in restaurants) {
-      String name = restaurant["nomEtablissement"];
-      favorites[name] = false;
-      _controllers[name] = AnimationController(
-        duration: const Duration(milliseconds: 300),
-        vsync: this,
-      );
-      _scaleAnimations[name] = TweenSequence<double>([
-        TweenSequenceItem(tween: Tween(begin: 1.0, end: 1.5), weight: 1),
-        TweenSequenceItem(tween: Tween(begin: 1.5, end: 1.0), weight: 1),
-      ]).animate(CurvedAnimation(
-        parent: _controllers[name]!,
-        curve: Curves.easeInOut,
-      ));
-    }
+    // Initialiser les favoris et les contrôleurs APRÈS avoir récupéré les restaurants
+    getListOfRestaurants().then((_) {
+      // Maintenant que restaurants est rempli, initialiser les contrôleurs
+      for (var restaurant in restaurants) {
+        String name = restaurant["name"] ?? "unknowfunc";
+        favorites[name] = false;
+
+        _controllers[name] = AnimationController(
+          duration: const Duration(milliseconds: 500),
+          vsync: this,
+        );
+
+        _scaleAnimations[name] = TweenSequence<double>([
+          TweenSequenceItem(
+            tween: Tween(begin: 1.0, end: 1.8),
+            weight: 1.0,
+          ),
+          TweenSequenceItem(
+            tween: Tween(begin: 1.8, end: 1.0),
+            weight: 1.0,
+          ),
+        ]).animate(CurvedAnimation(
+          parent: _controllers[name]!,
+          curve: Curves.easeInOut,
+        ));
+
+        _rotationAnimations[name] = Tween<double>(
+          begin: 0,
+          end: 2,
+        ).animate(CurvedAnimation(
+          parent: _controllers[name]!,
+          curve: Curves.easeInOut,
+        ));
+      }
+    });
 
     // Initialiser _foodTypeAnimationControllers
     _foodTypeAnimationControllers = List.generate(
@@ -583,8 +598,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
             itemCount: restaurants.length,
             itemBuilder: (context, index) {
               final restaurant = restaurants[index];
-              print(
-                  'Restaurants list: ${restaurants.length} ettt $restaurant'); // Check if list is populated
+
               //final logoPath = Endpoints.baseUrlFileServe + extractFileName(restaurant["logo"]);
               final logoPath = getFilePath(restaurant["logo"]);
 
@@ -656,41 +670,35 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
                   onTap: () {
                     setState(() {
                       favorites[name] = !(favorites[name] ?? false);
-                      if (_controllers.containsKey(name)) {
-                        _controllers[name]!.forward();
-                      } else {
-                        // Vérifier si le contrôleur existe avant d'accéder
-                        if (_controllers.containsKey(name)) {
-                          _controllers[name]!.reverse();
-                          _controllers[name]!.reverse();
-                        }
-                      }
                     });
+                    print(_controllers[name]);
+                    // Réinitialiser et démarrer l'animation
+                    _controllers[name]?.reset();
+                    _controllers[name]?.forward();
                   },
                   child: AnimatedBuilder(
                     animation: _controllers[name] ?? AlwaysStoppedAnimation(0),
                     builder: (context, child) {
-                      final scaleValue = _scaleAnimations[name]?.value ??
-                          1.0; // Valeur par défaut à 1.0
-
                       return Transform.scale(
-                        scale: scaleValue,
-                        child: Container(
-                          padding: const EdgeInsets.all(5),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.black.withOpacity(0.5),
-                          ),
-                          child: Icon(
-                            favorites.containsKey(name) &&
-                                    favorites[name] == true
-                                ? TablerIcons.heart_filled
-                                : TablerIcons.heart,
-                            color: favorites.containsKey(name) &&
-                                    favorites[name] == true
-                                ? AppColors.primaryRed
-                                : AppColors.white,
-                            size: 20,
+                        scale: _scaleAnimations[name]?.value ?? 1.0,
+                        child: Transform.rotate(
+                          angle:
+                              (_rotationAnimations[name]?.value ?? 0) * 3.14159,
+                          child: Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: AppColors.black.withOpacity(0.5),
+                            ),
+                            child: Icon(
+                              favorites[name] == true
+                                  ? TablerIcons.heart_filled
+                                  : TablerIcons.heart,
+                              color: favorites[name] == true
+                                  ? AppColors.primaryRed
+                                  : AppColors.white,
+                              size: 20,
+                            ),
                           ),
                         ),
                       );
@@ -746,7 +754,25 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
           SizedBox(
             width: 50,
             height: 50,
-            child: Image.asset(imagePath, fit: BoxFit.contain),
+            child: Stack(
+              children: [
+                // Positioned.fill(
+                //   child: Align(
+                //     alignment: Alignment.bottomCenter,
+                //     child: CustomPaint(
+                //       size: Size(70, 30),
+                //       painter: CloudPainter(),
+                //     ),
+                //   ),
+                // ),
+                Center(
+                  child: Image.asset(
+                    imagePath,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 5),
           Text(title, style: AppTextStyles.body(size: "text7")),
@@ -873,4 +899,46 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
       ),
     );
   }
+}
+
+// Ajoutez cette classe de peintre personnalisé en dehors de votre widget principal
+class CloudPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = AppColors.primaryRed
+      ..style = PaintingStyle.fill;
+
+    final path = Path();
+
+    // Point de départ
+    path.moveTo(size.width * 0.2, size.height * 0.5);
+
+    // Dessiner les cercles qui forment le nuage
+    canvas.drawCircle(
+      Offset(size.width * 0.3, size.height * 0.5),
+      size.height * 0.6,
+      paint,
+    );
+    canvas.drawCircle(
+      Offset(size.width * 0.5, size.height * 0.4),
+      size.height * 0.5,
+      paint,
+    );
+    canvas.drawCircle(
+      Offset(size.width * 0.7, size.height * 0.5),
+      size.height * 0.4,
+      paint,
+    );
+
+    // Ajouter l'ombre
+    final shadowPaint = Paint()
+      ..color = Colors.grey.withOpacity(0.3)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, 3);
+
+    canvas.drawPath(path, shadowPaint);
+  }
+
+  @override
+  bool shouldRepaint(CustomPainter oldDelegate) => false;
 }

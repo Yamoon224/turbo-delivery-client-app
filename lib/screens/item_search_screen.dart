@@ -462,19 +462,11 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                                     final name = restaurant["name"] ??
                                         "Nom non disponible";
                                     final image = logoPath;
-                                    final logo = logoPath;
                                     //final duration = restaurant["duration"] ?? "Durée non définie";
                                     //final rating = restaurant["rating"] ?? 0.0;
 
-                                    print("Restaurant: $name, "
-                                        "$logoPath, "
-                                        //"$duration, "
-                                        //"$rating"
-                                        );
-
                                     return GestureDetector(
                                       onTap: () {
-                                        print(restaurant);
                                         Navigator.pushNamed(
                                           context,
                                           AppRoutes.restaurantscreen,
@@ -834,8 +826,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                     setState(() {
                       HapticFeedback.lightImpact();
                       final isFavorite =
-                          favorites[name ?? "Nom non disponible"] =
-                              !(favorites[name] ?? false);
+                          favorites[name!] = !(favorites[name] ?? false);
 
                       if (_controllers.containsKey(name) &&
                           _controllers[name] != null) {

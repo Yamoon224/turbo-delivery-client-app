@@ -252,7 +252,7 @@ class _RestaurantScreenState extends State<RestaurantScreen>
                                 itemBuilder: (context, index) {
                                   return GestureDetector(
                                     onTap: () {
-                                      print(foodItems[index]);
+                                      debugPrint(foodItems[index].toString());
                                       Navigator.pushNamed(
                                           context, AppRoutes.fooddetailscreen,
                                           arguments: foodItems[index]);

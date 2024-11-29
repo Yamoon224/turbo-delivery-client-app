@@ -1,10 +1,10 @@
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:dio/dio.dart';
+import 'package:turbodeliveryclient/services/storage_service.dart';
 
 import '../ endpoints.dart';
 
 class AuthInterceptor extends Interceptor {
-  final FlutterSecureStorage _storage = const FlutterSecureStorage();
+  final StorageService _storage = StorageService();
   final Dio _dio;
 
   AuthInterceptor(this._dio);
@@ -12,7 +12,7 @@ class AuthInterceptor extends Interceptor {
   @override
   void onRequest(
       RequestOptions options, RequestInterceptorHandler handler) async {
-    final token = await _storage.read(key: 'accessToken');
+    final token = await _storage.getToken();
 
     if (token != null) {
       options.headers['Authorization'] = 'Bearer $token';
@@ -35,22 +35,21 @@ class AuthInterceptor extends Interceptor {
   }
 
   Future<bool> _refreshToken() async {
-    final refreshToken = await _storage.read(key: 'refreshToken');
+    final refreshToken = await _storage.getRefreshToken();
     if (refreshToken == null) return false;
 
     try {
       final response = await _dio
           .post(Endpoints.refreshToken, data: {'refreshToken': refreshToken});
       if (response.statusCode == 200) {
-        await _storage.write(
-            key: 'accessToken', value: response.data['accessToken']);
-        await _storage.write(
-            key: 'refreshToken', value: response.data['refreshToken']);
+        await _storage.saveToken(response.data['accessToken']);
+        await _storage.saveRefreshToken(response.data['refreshToken']);
         return true;
       }
     } catch (e) {
       // Échec du rafraîchissement, l'utilisateur devra se reconnecter
-      await _storage.deleteAll();
+      await _storage.deleteToken();
+      await _storage.deleteRefreshToken();
       return false;
     }
     return false;

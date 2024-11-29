@@ -103,7 +103,6 @@ class ApiClient {
   }
 
   Exception _handleError(dynamic error) {
-
     if (error is DioException) {
       switch (error.type) {
         case DioExceptionType.connectionTimeout:
@@ -112,7 +111,6 @@ class ApiClient {
           return TimeoutException('La connexion a expiré');
         case DioExceptionType.badResponse:
           final response = error.response?.data;
-          print(response);
 
           if (error.response?.statusCode == 400) {
             if (response is Map<String, dynamic>) {

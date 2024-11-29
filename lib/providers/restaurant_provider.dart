@@ -6,7 +6,7 @@ class RestaurantProvider with ChangeNotifier {
 
   List<RestaurantModel> get restaurants => _restaurants;
 
-  void setRestaurants(List<RestaurantModel> restaurants) {
+  void updateRestaurants(List<RestaurantModel> restaurants) {
     _restaurants = restaurants;
     notifyListeners();
   }
@@ -25,7 +25,7 @@ class RestaurantProvider with ChangeNotifier {
   Future<void> fetchRestaurants() async {
     try {
       // Appel API ici
-      await Future.delayed(Duration(seconds: 2)); // Simulé
+      await Future.delayed(const Duration(seconds: 2)); // Simulé
       // final response = await apiService.getRestaurants();
 
       notifyListeners();

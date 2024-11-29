@@ -54,9 +54,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Future<void> _handleLogout() async {
     // Suppression des tokens
-    print("loiccccc");
+
     final token = await _storageService.getToken();
-    print(token);
+
     await _storageService.deleteToken();
     await _storageService.deleteRefreshToken();
 
@@ -98,8 +98,18 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _checkToken();
     getUserInfo();
     _getCurrentLocation();
+  }
+
+  Future<void> _checkToken() async {
+    final token = await _storageService.getToken();
+    if (token == null || token.isEmpty) {
+      if (mounted) {
+        Navigator.of(context).pushReplacementNamed(AppRoutes.signin);
+      }
+    }
   }
 
   @override
