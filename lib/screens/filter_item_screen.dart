@@ -104,7 +104,7 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
         if (selectedCommune == null || selectedCommune!.isEmpty) {
           return true; // Show all if no commune is selected
         }
-        return restaurant.contains(selectedCommune!); // Replace with actual filtering logic
+        return restaurant.contains(selectedCommune!);
       }).toList();
     });
   }
@@ -166,7 +166,7 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                                       2), // Épaisseur de la bordure
                                   child: Container(
                                     decoration: BoxDecoration(
-                                      color: Colors.white, // Couleur de fond
+                                      color: Colors.white,
                                       borderRadius: BorderRadius.circular(
                                           13), // Légèrement plus petit
                                     ),
