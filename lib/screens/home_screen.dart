@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:provider/provider.dart';
+import '../api/api_client.dart';
 import '../models/user_model.dart';
 import '../providers/user_provider.dart';
+import '../repositories/user_repository.dart';
 import '../routes/app_routes.dart';
+import '../services/api_service.dart';
 import '../services/storage_service.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
 import '../utils/get_file_path.dart';
+import '../widgets/custom_loading_overlay.dart';
 import '../widgets/settings_container.dart';
 import 'favoris_screen.dart';
 import 'home_container.dart';
@@ -28,7 +32,9 @@ class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
   UserModel? user;
   final _storageService = StorageService();
+  final apiService = ApiService(UserRepository(ApiClient()));
   String _currentAddress = 'Chargement...';
+  bool _isLoading = true;
 
   void updateSelectedIndex(int index) {
     setState(() {
@@ -46,10 +52,6 @@ class _HomeScreenState extends State<HomeScreen> {
     //     Navigator.pushNamed(context, AppRoutes.profilscreen);
     //     break;
     // }
-  }
-
-  void getUserInfo() async {
-    user = Provider.of<UserProvider>(context, listen: false).user;
   }
 
   Future<void> _handleLogout() async {
@@ -98,9 +100,31 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    _checkToken();
-    getUserInfo();
-    _getCurrentLocation();
+    _initializeData();
+  }
+
+  Future<void> _initializeData() async {
+    setState(() {
+      _isLoading = true;
+    });
+
+    try {
+      await _checkToken();
+      await getUserInfo();
+      setState(() {
+        _isLoading = false;
+      });
+      await _getCurrentLocation();
+    } catch (e) {
+      setState(() {
+        _isLoading = false;
+      });
+      debugPrint('Erreur lors de l\'initialisation: $e');
+    }
+  }
+
+  Future<void> getUserInfo() async {
+    user = await apiService.getUserProfile();
   }
 
   Future<void> _checkToken() async {
@@ -114,6 +138,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_isLoading) {
+      return const Scaffold(
+        body: Center(
+          child: CustomLoadingOverlay(),
+        ),
+      );
+    }
+
     return Scaffold(
       drawer: _buildDrawer(),
       appBar: _buildAppBar(),
@@ -185,22 +217,20 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
       leading: Builder(
         builder: (BuildContext context) {
-          // String? avatarUrl = user?.avatarUrl != null
-          //     ? getFilePath(user?.avatarUrl ?? '')
-          //     : null;
+          String? avatarUrl = user?.avatarUrl != null
+              ? getFilePathCustomer(user?.avatarUrl ?? '')
+              : null;
           return GestureDetector(
             onTap: () {
               Scaffold.of(context).openDrawer();
             },
-            child: const Padding(
-              padding: EdgeInsets.only(left: 15),
+            child: Padding(
+              padding: const EdgeInsets.only(left: 15),
               child: CircleAvatar(
-                  backgroundImage:
-                      //avatarUrl == null
-                      // ?
-                      AssetImage('assets/images/profil.jpeg')
-                  // : NetworkImage(avatarUrl),
-                  ),
+                backgroundImage: avatarUrl == null
+                    ? const AssetImage('assets/images/profil.jpeg')
+                    : NetworkImage(avatarUrl),
+              ),
             ),
           );
         },
@@ -230,6 +260,9 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildDrawerHeader() {
+    String? avatarUrl = user?.avatarUrl != null
+        ? getFilePathCustomer(user?.avatarUrl ?? '')
+        : null;
     return Container(
       height: 45,
       margin: const EdgeInsets.symmetric(horizontal: 20),
@@ -248,17 +281,18 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       child: Row(
         children: [
-          const CircleAvatar(
-            backgroundImage: AssetImage('assets/images/profil.jpeg'),
+          CircleAvatar(
+            backgroundImage: avatarUrl == null
+                ? const AssetImage('assets/images/profil.jpeg')
+                : NetworkImage(avatarUrl),
           ),
           const SizedBox(width: 10),
           Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Sandrine Assi', style: AppTextStyles.body()),
-              Text('sadekbranding@gmail.com',
-                  style: AppTextStyles.body(size: "text7")),
+              Text(user?.nom ?? '', style: AppTextStyles.body()),
+              Text(user?.email ?? '', style: AppTextStyles.body(size: "text7")),
             ],
           ),
         ],

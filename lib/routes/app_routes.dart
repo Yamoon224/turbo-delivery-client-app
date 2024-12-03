@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../models/dish_model.dart';
+import '../models/restaurant_model.dart';
 import '../screens/account_screen.dart';
 import '../screens/add_destination_information_screen.dart';
 import '../screens/add_position_screen.dart';
@@ -139,21 +141,24 @@ class AppRoutes {
 
         final args = settings.arguments as Map<String, dynamic>;
         final String? foodType = args['foodType'];
-        final List<Map<String, dynamic>> restaurants = args['restaurants'];
+        final List<RestaurantModel> restaurants = args['restaurants'];
 
         //return _createRoute(ItemSearchScreen(
-          //foodType: args,
+        //foodType: args,
         return _createRoute(ItemSearchScreen(
-          foodType: foodType,       // Passez le foodType
+          foodType: foodType, // Passez le foodType
           restaurants: restaurants, // Passez la liste des restaurants
-          ));
+        ));
 
       case filteritemscreen:
         return _createRoute(const FilterItemScreen());
       case restaurantsmenuscreen:
-        return _createRoute(const RestaurantsMenuScreen());
-      case restaurantscreen:
         final args = settings.arguments as Map<String, dynamic>;
+        return _createRoute(RestaurantsMenuScreen(
+          restaurant: args['restaurant'] as RestaurantModel,
+        ));
+      case restaurantscreen:
+        final args = settings.arguments as RestaurantModel;
         return _createRoute(RestaurantScreen(
           restaurant: args,
         ));
@@ -166,7 +171,7 @@ class AppRoutes {
           orderItem: args['orderItem'],
         ));
       case fooddetailscreen:
-        final args = settings.arguments as Map<String, dynamic>;
+        final args = settings.arguments as DishModel;
         return _createRoute(FoodDetailScreen(
           food: args,
         ));

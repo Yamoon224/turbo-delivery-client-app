@@ -3,6 +3,7 @@ import 'package:turbodeliveryclient/services/storage_service.dart';
 
 import '../api/ endpoints.dart';
 import '../api/api_client.dart';
+import '../models/cart_item_model.dart';
 
 class UserRepository {
   final ApiClient _apiClient;
@@ -60,7 +61,9 @@ class UserRepository {
   }
 
   Future<Map<String, dynamic>> getUserProfile() async {
-    final response = await _apiClient.get(Endpoints.authProfile);
+    final token = await storageService.getToken();
+    final response = await _apiClient.get(Endpoints.authProfile,
+        options: Options(headers: {"Authorization": "Bearer $token"}));
     return response.data;
   }
 
@@ -101,6 +104,23 @@ class UserRepository {
     return data;
   }
 
+  Future<List> getAllFood() async {
+    final token = await storageService.getToken();
+    final response = await _apiClient.get(Endpoints.getAllFood,
+        options: Options(headers: {"Authorization": "Bearer $token"}));
+    final data = response.data["_embedded"]["platModelList"];
+    return data;
+  }
+
+  Future<List> getFoodByRestaurant(String id) async {
+    final token = await storageService.getToken();
+    final response = await _apiClient.get(
+        "${Endpoints.getFoodByRestaurant}/$id",
+        options: Options(headers: {"Authorization": "Bearer $token"}));
+    final data = response.data["_embedded"]["platModelList"];
+    return data;
+  }
+
   Future<List> filterFood() async {
     try {
       final token = await storageService.getToken();
@@ -124,7 +144,6 @@ class UserRepository {
         Endpoints.listResto,
         options: Options(headers: {"Authorization": "Bearer $token"}),
       );
-      print(response.data.toString());
       final data = response.data["content"];
       return data;
     } catch (e) {
@@ -143,6 +162,37 @@ class UserRepository {
       print('Erreur lors de la recherche de restaurants : $e');
       rethrow;
     }
+  }
+
+  Future<Map<String, dynamic>> addToCart(CartItemModel cartData) async {
+    final data = {
+      "cartItemForms": [
+        {
+          "productId": cartData.productId,
+          "quantity": cartData.quantity,
+          "itemType": cartData.itemType
+        }
+      ]
+    };
+    final token = await storageService.getToken();
+    final response = await _apiClient.post(Endpoints.addToCart,
+        data: data,
+        options: Options(headers: {"Authorization": "Bearer $token"}));
+    return response.data;
+  }
+
+  Future<Map<String, dynamic>> getCart() async {
+    final token = await storageService.getToken();
+    final response = await _apiClient.get(Endpoints.getCart,
+        options: Options(headers: {"Authorization": "Bearer $token"}));
+    return response.data;
+  }
+
+  Future<List> getAddressEnums() async {
+    final token = await storageService.getToken();
+    final response = await _apiClient.get(Endpoints.getAddressEnums,
+        options: Options(headers: {"Authorization": "Bearer $token"}));
+    return response.data;
   }
 
   // Future<String> createUser(String email) async {

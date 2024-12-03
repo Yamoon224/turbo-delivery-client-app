@@ -5,7 +5,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
-import 'package:turbodeliveryclient/api/%20endpoints.dart';
 import 'package:turbodeliveryclient/api/api_client.dart';
 import 'package:turbodeliveryclient/providers/user_provider.dart';
 import 'package:turbodeliveryclient/repositories/user_repository.dart';
@@ -20,6 +19,7 @@ import '../utils/appcolors.dart';
 import '../utils/get_file_path.dart';
 import '../widgets/gradient_text.dart';
 import '../widgets/search_text_field.dart';
+import '../providers/cart_provider.dart';
 
 class OrderFoodScreen extends StatefulWidget {
   const OrderFoodScreen({super.key});
@@ -54,6 +54,8 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
   late List<Animation<double>> _restaurantScaleAnimations;
   late List<Animation<double>> _restaurantOpacityAnimations;
 
+  CartProvider? cartProvider;
+
   //X.PUB
   List<String> images = [
     'assets/images/festinfamilliale.png',
@@ -61,18 +63,6 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
     'assets/images/festinfamilliale.png',
     'assets/images/festinfamilliale.png',
   ];
-
-  //C.User
-  // FONCTION
-  Future<void> fetchUserName() async {
-    final name = Provider.of<UserProvider>(context, listen: false).user!.nom;
-    final gender =
-        Provider.of<UserProvider>(context, listen: false).user!.gender;
-    setState(() {
-      userName = name ?? "Utilsateur";
-      userGender = gender ?? "HOMME";
-    });
-  }
 
   Future<void> fetchPosition() async {
     try {
@@ -137,7 +127,8 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
     {"name": 'Maraiche', "image": 'assets/images/maraiche.png'},
   ];
 
-  List<Map<String, dynamic>> restaurants = [];
+  List<RestaurantModel> restaurants = [];
+  //List<Map<String, dynamic>> restaurants = [];
   /* List<Map<String, dynamic>> restaurants = [
     {
       "name": "Agha",
@@ -168,45 +159,78 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
 
   //  FONCTION
   Future<void> getFoodType() async {
-    //    print("**********getFoodType**************");
     final foodTypeApi = await apiService.getFoodType();
-    // print(foodTypeApi);
   }
 
   Future<void> getListOfRestaurants() async {
     try {
-      // print("**********getListOfRestaurants**************");
-
-      // Appel de l'API pour récupérer la liste des restaurants
-      final getListOfRestaurantsApi = await apiService.getListOfRestaurants();
-
+      final restaurantsData = await apiService.getListOfRestaurants();
       setState(() {
-        restaurants = getListOfRestaurantsApi.map((restaurant) {
-          return {
-            "name": restaurant.nomEtablissement,
-            "logo": restaurant.logo ?? "assets/icons/icon768.png",
-
-            "image": restaurant.logo ?? "assets/icons/icon768.png",
-            //"duration": restaurant["duration"] ?? "unknowfunnc",
-            //"rating": restaurant["rating"] ?? 0.0,
-          };
-        }).toList();
+        restaurants = restaurantsData;
       });
     } catch (error) {
-      Navigator.pop(context);
-      Navigator.pushReplacementNamed(context, AppRoutes.signin);
       debugPrint("Erreur lors de la récupération des restaurants: $error");
-      // Gérez les erreurs ici, par exemple en affichant un message utilisateur
+      if (mounted) {
+        Navigator.pushReplacementNamed(context, AppRoutes.signin);
+      }
+    }
+  }
+
+  Future<void> getCart() async {
+    if (cartProvider == null) return;
+    try {
+      final cartData = await apiService.getCart();
+      cartProvider!.updateCartFromJson(cartData);
+    } catch (e) {
+      debugPrint('Erreur lors du chargement du panier: $e');
     }
   }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      cartProvider = Provider.of<CartProvider>(context, listen: false);
+      getCart();
+    });
+
+    _restaurantScaleAnimations = [];
+    _restaurantOpacityAnimations = [];
+
+    getListOfRestaurants().then((_) {
+      setState(() {
+        _restaurantScaleAnimations = List.generate(
+          restaurants.length,
+          (index) => Tween<double>(begin: 0.8, end: 1.0).animate(
+            CurvedAnimation(
+              parent: _restaurantAnimationController,
+              curve: Interval(
+                (index / restaurants.length) * 0.5,
+                ((index + 1) / restaurants.length) * 0.5,
+                curve: Curves.easeOut,
+              ),
+            ),
+          ),
+        );
+
+        _restaurantOpacityAnimations = List.generate(
+          restaurants.length,
+          (index) => Tween<double>(begin: 0.0, end: 1.0).animate(
+            CurvedAnimation(
+              parent: _restaurantAnimationController,
+              curve: Interval(
+                (index / restaurants.length) * 0.5,
+                ((index + 1) / restaurants.length) * 0.5,
+                curve: Curves.easeOut,
+              ),
+            ),
+          ),
+        );
+      });
+    });
 
     getFoodType();
     getListOfRestaurants();
-    fetchUserName();
     fetchPosition();
 
     _controller = AnimationController(
@@ -223,7 +247,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
     getListOfRestaurants().then((_) {
       // Maintenant que restaurants est rempli, initialiser les contrôleurs
       for (var restaurant in restaurants) {
-        String name = restaurant["name"] ?? "unknowfunc";
+        String name = restaurant.nomEtablissement;
         favorites[name] = false;
 
         _controllers[name] = AnimationController(
@@ -287,34 +311,6 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
     _restaurantAnimationController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1000),
-    );
-
-    _restaurantScaleAnimations = List.generate(
-      restaurants.length,
-      (index) => Tween<double>(begin: 0.8, end: 1.0).animate(
-        CurvedAnimation(
-          parent: _restaurantAnimationController,
-          curve: Interval(
-            (index / restaurants.length) * 0.5,
-            ((index + 1) / restaurants.length) * 0.5,
-            curve: Curves.easeOut,
-          ),
-        ),
-      ),
-    );
-
-    _restaurantOpacityAnimations = List.generate(
-      restaurants.length,
-      (index) => Tween<double>(begin: 0.0, end: 1.0).animate(
-        CurvedAnimation(
-          parent: _restaurantAnimationController,
-          curve: Interval(
-            (index / restaurants.length) * 0.5,
-            ((index + 1) / restaurants.length) * 0.5,
-            curve: Curves.easeOut,
-          ),
-        ),
-      ),
     );
 
     // Démarrer l'animation après un court délai
@@ -381,21 +377,60 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
           ),
         ),
         actions: [
-          Builder(
-            builder: (BuildContext context) {
-              return GestureDetector(
-                onTap: () {
-                  Scaffold.of(context).openDrawer();
-                },
-                child: const Padding(
-                  padding: EdgeInsets.only(right: 15),
-                  child: CircleAvatar(
-                    backgroundImage: AssetImage('assets/images/profil.jpeg'),
+          IconButton(
+              onPressed: () {},
+              icon: Stack(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(5.0),
+                    child: ShaderMask(
+                      shaderCallback: (bounds) =>
+                          AppColors.linearGradient.createShader(bounds),
+                      child: const Icon(TablerIcons.shopping_cart_plus,
+                          color: AppColors.primaryRed),
+                    ),
                   ),
-                ),
-              );
-            },
-          ),
+                  Positioned(
+                    right: -2,
+                    top: -2,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      margin: const EdgeInsets.all(2),
+                      decoration: const BoxDecoration(
+                        gradient: AppColors.linearGradient,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Consumer<CartProvider>(
+                        builder: (context, cart, child) {
+                          return Text(
+                            cart.itemCount.toString(),
+                            style: AppTextStyles.body(
+                              size: 'text8',
+                              color: Colors.white,
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+              )),
+          const SizedBox(width: 10),
+          // Builder(
+          //   builder: (BuildContext context) {
+          //     return GestureDetector(
+          //       onTap: () {
+          //         Scaffold.of(context).openDrawer();
+          //       },
+          //       child: const Padding(
+          //         padding: EdgeInsets.only(right: 15),
+          //         child: CircleAvatar(
+          //           backgroundImage: AssetImage('assets/images/profil.jpeg'),
+          //         ),
+          //       ),
+          //     );
+          //   },
+          // ),
         ],
       ),
       body: SafeArea(
@@ -577,15 +612,14 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
         ),
         const SizedBox(height: 10),
         if (restaurants.isEmpty)
-          Center(
+          const Center(
             child: Padding(
-              padding: const EdgeInsets.only(
-                  top: 70.0), // Ajustez la valeur selon vos besoins
+              padding: EdgeInsets.only(top: 70.0),
               child: Text(
                 'Aucun restaurant disponible.',
-                style: AppTextStyles.body(
-                  size: "text5",
-                  fontWeight: "bold",
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
                   color: Colors.grey,
                 ),
               ),
@@ -598,33 +632,28 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
             itemCount: restaurants.length,
             itemBuilder: (context, index) {
               final restaurant = restaurants[index];
+              final logoPath = getFilePathResto(
+                  restaurant.logo ?? "assets/icons/icon768.png");
 
-              //final logoPath = Endpoints.baseUrlFileServe + extractFileName(restaurant["logo"]);
-              final logoPath = getFilePath(restaurant["logo"]);
-
-              return Center(
-                //AnimatedBuilder(
-                /*animation: _restaurantAnimationController,
-              builder: (context, child) {
-                return Transform.scale(
-                  scale: _restaurantScaleAnimations[index].value,
-                  child: Opacity(
-                    opacity: _restaurantOpacityAnimations[index].value,
-                    child: child,
-                  ),
-                );
-              },*/
-                child: GestureDetector(
-                  onTap: () {
-                    Navigator.pushNamed(
-                        context, AppRoutes.restaurantsmenuscreen);
-                  },
-                  child: _buildRestaurantItem(
-                    name: restaurant["name"] ?? "unknowfunc",
-                    image: logoPath,
-                    //duration: restaurant["duration"] ?? "Durée non définie ofs",
-                    //rating: restaurant["rating"] ?? 0.2,
-                  ),
+              return AnimatedBuilder(
+                animation: _restaurantAnimationController,
+                builder: (context, child) {
+                  return Transform.scale(
+                    scale: _restaurantScaleAnimations.length > index
+                        ? _restaurantScaleAnimations[index].value
+                        : 1.0,
+                    child: Opacity(
+                      opacity: _restaurantOpacityAnimations.length > index
+                          ? _restaurantOpacityAnimations[index].value
+                          : 1.0,
+                      child: child,
+                    ),
+                  );
+                },
+                child: _buildRestaurantItem(
+                  name: restaurant.nomEtablissement,
+                  image: logoPath,
+                  id: restaurant.id,
                 ),
               );
             },
@@ -636,103 +665,117 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
   Widget _buildRestaurantItem({
     required String name,
     required String image,
+    required String id,
     //required String duration,
     //required double rating,
   }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Stack(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(15),
-                child: Image.network(
-                  image,
-                  width: double.infinity,
-                  height: 150,
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      width: double.infinity,
-                      height: 150,
-                      color: Colors.grey[300],
-                      child: const Icon(Icons.error),
-                    );
-                  },
-                ),
-              ),
-              Positioned(
-                top: 10,
-                right: 10,
-                child: GestureDetector(
-                  onTap: () {
-                    setState(() {
-                      favorites[name] = !(favorites[name] ?? false);
-                    });
-                    print(_controllers[name]);
-                    // Réinitialiser et démarrer l'animation
-                    _controllers[name]?.reset();
-                    _controllers[name]?.forward();
-                  },
-                  child: AnimatedBuilder(
-                    animation: _controllers[name] ?? AlwaysStoppedAnimation(0),
-                    builder: (context, child) {
-                      return Transform.scale(
-                        scale: _scaleAnimations[name]?.value ?? 1.0,
-                        child: Transform.rotate(
-                          angle:
-                              (_rotationAnimations[name]?.value ?? 0) * 3.14159,
-                          child: Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: AppColors.black.withOpacity(0.5),
-                            ),
-                            child: Icon(
-                              favorites[name] == true
-                                  ? TablerIcons.heart_filled
-                                  : TablerIcons.heart,
-                              color: favorites[name] == true
-                                  ? AppColors.primaryRed
-                                  : AppColors.white,
-                              size: 20,
-                            ),
-                          ),
-                        ),
+    return GestureDetector(
+      onTap: () {
+        Navigator.pushNamed(
+          context,
+          AppRoutes.restaurantsmenuscreen,
+          arguments: {
+            'restaurant':
+                restaurants.firstWhere((restaurant) => restaurant.id == id),
+          },
+        );
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Stack(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(15),
+                  child: Image.network(
+                    image,
+                    width: double.infinity,
+                    height: 150,
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) {
+                      return Container(
+                        width: double.infinity,
+                        height: 150,
+                        color: Colors.grey[300],
+                        child: const Icon(Icons.error),
                       );
                     },
                   ),
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 5),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                name,
-                style: AppTextStyles.body(size: "text5", fontWeight: "bold"),
-              ),
-              const SizedBox(height: 5),
-              Row(
-                children: [
-                  /* Text(
-                    duration + ' | ',
-                    style: AppTextStyles.body(color: Colors.grey),
-                  ),*/
-                  // const Icon(Icons.star, color: Colors.amber, size: 16),
-                  /*Text(
-                    ' $rating',
-                    style: AppTextStyles.body(color: Colors.grey),
-                  ),*/
-                ],
-              ),
-            ],
-          ),
-        ],
+                Positioned(
+                  top: 10,
+                  right: 10,
+                  child: GestureDetector(
+                    onTap: () {
+                      setState(() {
+                        favorites[name] = !(favorites[name] ?? false);
+                      });
+
+                      // Réinitialiser et démarrer l'animation
+                      _controllers[name]?.reset();
+                      _controllers[name]?.forward();
+                    },
+                    child: AnimatedBuilder(
+                      animation:
+                          _controllers[name] ?? AlwaysStoppedAnimation(0),
+                      builder: (context, child) {
+                        return Transform.scale(
+                          scale: _scaleAnimations[name]?.value ?? 1.0,
+                          child: Transform.rotate(
+                            angle: (_rotationAnimations[name]?.value ?? 0) *
+                                3.14159,
+                            child: Container(
+                              padding: const EdgeInsets.all(8),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                color: AppColors.black.withOpacity(0.5),
+                              ),
+                              child: Icon(
+                                favorites[name] == true
+                                    ? TablerIcons.heart_filled
+                                    : TablerIcons.heart,
+                                color: favorites[name] == true
+                                    ? AppColors.primaryRed
+                                    : AppColors.white,
+                                size: 20,
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 5),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  name,
+                  style: AppTextStyles.body(size: "text5", fontWeight: "bold"),
+                ),
+                const SizedBox(height: 5),
+                Row(
+                  children: [
+                    /* Text(
+                      duration + ' | ',
+                      style: AppTextStyles.body(color: Colors.grey),
+                    ),*/
+                    // const Icon(Icons.star, color: Colors.amber, size: 16),
+                    /*Text(
+                      ' $rating',
+                      style: AppTextStyles.body(color: Colors.grey),
+                    ),*/
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

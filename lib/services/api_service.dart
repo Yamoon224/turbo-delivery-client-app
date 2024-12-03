@@ -1,12 +1,16 @@
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 
+import '../models/cart_item_model.dart';
 import '../models/restaurant_model.dart';
+import '../models/user_model.dart';
+import '../providers/cart_provider.dart';
 import '../providers/restaurant_provider.dart';
 import '../providers/user_provider.dart';
 import '../repositories/user_repository.dart';
 import '../utils/constants.dart';
 import 'storage_service.dart';
+import '../models/dish_model.dart';
 
 class ApiService {
   final UserRepository _userRepository;
@@ -16,6 +20,13 @@ class ApiService {
   ApiService(
     this._userRepository,
   );
+
+  Future<UserModel> getUserProfile() async {
+    final response = await _userRepository.getUserProfile();
+    final userProvider = UserProvider();
+    userProvider.updateUserFromJson(response);
+    return UserModel.fromJson(response);
+  }
 
   Future<Map<String, dynamic>> getUserOtp(String phoneNumber) async {
     try {
@@ -116,6 +127,23 @@ class ApiService {
     return await _userRepository.filterFood();
   }
 
+  Future<List<DishModel>> getAllFood() async {
+    try {
+      final List response = await _userRepository.getAllFood();
+
+      // Conversion de la réponse en liste de DishModel
+      final dishes = response
+          .map((dishJson) =>
+              DishModel.fromJson(dishJson as Map<String, dynamic>))
+          .toList();
+
+      return dishes;
+    } catch (e) {
+      debugPrint('Erreur lors de la récupération des plats : $e');
+      rethrow;
+    }
+  }
+
   Future<List<RestaurantModel>> getListOfRestaurants() async {
     try {
       final List response = await _userRepository.getListOfRestaurants();
@@ -139,9 +167,47 @@ class ApiService {
     }
   }
 
+  Future<List<DishModel>> getFoodByRestaurant(String id) async {
+    try {
+      final List response = await _userRepository.getFoodByRestaurant(id);
+      // Conversion de la réponse en liste de DishModel
+      final dishes = response
+          .map((dishJson) =>
+              DishModel.fromJson(dishJson as Map<String, dynamic>))
+          .toList();
+
+      return dishes;
+    } catch (e) {
+      debugPrint('Erreur lors de la récupération des plats : $e');
+      rethrow;
+    }
+  }
+
   Future<List> searchRestaurant() async {
     return await _userRepository.getListOfRestaurants();
   }
+
+  Future<Map<String, dynamic>> addToCart(CartItemModel cartItem) async {
+    dynamic response;
+    final CartProvider cartProvider = CartProvider();
+    try {
+      response = await _userRepository.addToCart(cartItem);
+      cartProvider.updateCartFromJson(response);
+      return response;
+    } catch (e) {
+      debugPrint('Erreur lors de l\'ajout au panier : $e');
+      rethrow;
+    }
+  }
+
+  Future<Map<String, dynamic>> getCart() async {
+    return await _userRepository.getCart();
+  }
+
+  Future<List> getAddressEnums() async {
+    return await _userRepository.getAddressEnums();
+  }
+
   /*
   Future<List> getListOfRestaurants() async {
     return await _userRepository.getListOfRestaurants();

@@ -39,10 +39,13 @@ class AuthInterceptor extends Interceptor {
     if (refreshToken == null) return false;
 
     try {
+      print("chouuuuuuuuuu");
       final response = await _dio
           .post(Endpoints.refreshToken, data: {'refreshToken': refreshToken});
+      print("chouuuuuuuuuu1");
       if (response.statusCode == 200) {
-        await _storage.saveToken(response.data['accessToken']);
+        print("chouuuuuuuuuu2");
+        await _storage.saveToken(response.data['authToken']);
         await _storage.saveRefreshToken(response.data['refreshToken']);
         return true;
       }

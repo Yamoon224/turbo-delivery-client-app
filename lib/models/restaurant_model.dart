@@ -43,6 +43,9 @@ class RestaurantModel {
 
   final String cni;
 
+  final List<String> pictures;
+  final List<String> openingHours;
+
   RestaurantModel({
     required this.id,
     required this.status,
@@ -62,6 +65,8 @@ class RestaurantModel {
     required this.dateService,
     this.documentUrl,
     required this.cni,
+    required this.pictures,
+    required this.openingHours,
   });
 
   factory RestaurantModel.fromJson(Map<String, dynamic> json) =>
