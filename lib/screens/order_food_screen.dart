@@ -378,7 +378,9 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
         ),
         actions: [
           IconButton(
-              onPressed: () {},
+              onPressed: () {
+                Navigator.pushNamed(context, AppRoutes.cartscreen);
+              },
               icon: Stack(
                 children: [
                   Padding(
