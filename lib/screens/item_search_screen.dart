@@ -381,10 +381,6 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                               fontWeight: 'bold',
                             ),
                           ),
-                          if (isInCart)
-                            _buildCartControls(dish, cartProvider, cartItem!)
-                          else
-                            _buildAddToCartButton(dish, cartProvider),
                         ],
                       ),
                     ],
@@ -395,123 +391,6 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
           ),
         );
       },
-    );
-  }
-
-  // Ajoutez ces méthodes d'aide pour le panier
-  Widget _buildCartControls(
-      DishModel dish, CartProvider cartProvider, CartItemModel cartItem) {
-    return Container(
-      height: 32,
-      width: 100,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      decoration: BoxDecoration(
-        color: AppColors.lightGrey.withOpacity(0.3),
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          _buildCartButton(
-            icon: TablerIcons.minus,
-            onTap: () async {
-              final cartItemUpdate = CartItemModel(
-                id: DateTime.now().toString(),
-                productId: dish.id,
-                quantity: -1,
-                itemType: 'FOOD',
-                status: 1,
-                deleted: false,
-                dateCreation: DateTime.now(),
-                dateEdition: DateTime.now(),
-                productPrice: dish.price,
-                totalAmount: dish.price,
-                dish: dish,
-              );
-
-              try {
-                await _apiService.addToCart(cartItemUpdate);
-                cartProvider.decrementQuantity(cartItem.id!);
-                print('Item ajouté au panier avec succès');
-              } catch (e) {
-                print('Erreur lors de l\'ajout au panier: $e');
-              }
-            },
-            isAdd: false,
-          ),
-          Text('${cartItem.quantity}'),
-          _buildCartButton(
-            icon: TablerIcons.plus,
-            onTap: () async {
-              final cartItemUpdate = CartItemModel(
-                id: DateTime.now().toString(),
-                productId: dish.id,
-                quantity: 1,
-                itemType: 'FOOD',
-                status: 1,
-                deleted: false,
-                dateCreation: DateTime.now(),
-                dateEdition: DateTime.now(),
-                productPrice: dish.price,
-                totalAmount: dish.price,
-                dish: dish,
-              );
-
-              try {
-                await _apiService.addToCart(cartItemUpdate);
-                cartProvider.addItem(cartItem);
-                print('Item ajouté au panier avec succès');
-              } catch (e) {
-                print('Erreur lors de l\'ajout au panier: $e');
-              }
-            },
-            isAdd: true,
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAddToCartButton(DishModel dish, CartProvider cartProvider) {
-    return GestureDetector(
-      onTap: () async {
-        final cartItem = CartItemModel(
-          id: DateTime.now().toString(),
-          productId: dish.id,
-          quantity: 1,
-          itemType: 'FOOD',
-          status: 1,
-          deleted: false,
-          dateCreation: DateTime.now(),
-          dateEdition: DateTime.now(),
-          productPrice: dish.price,
-          totalAmount: dish.price,
-          dish: dish,
-        );
-
-        try {
-          await _apiService.addToCart(cartItem);
-          cartProvider.addItem(cartItem);
-          print('Item ajouté au panier avec succès');
-        } catch (e) {
-          print('Erreur lors de l\'ajout au panier: $e');
-        }
-      },
-      child: Container(
-        height: 24,
-        padding: const EdgeInsets.symmetric(horizontal: 15),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          gradient: AppColors.linearGradient,
-        ),
-        child: const Center(
-          child: Icon(
-            TablerIcons.shopping_cart,
-            color: AppColors.white,
-            size: 15,
-          ),
-        ),
-      ),
     );
   }
 
