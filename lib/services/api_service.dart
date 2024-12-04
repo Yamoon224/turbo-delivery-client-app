@@ -87,8 +87,7 @@ class ApiService {
     }
   }
 
-  Future<dynamic> resetPasswordStepFinal(
-      String password, String phoneNumber) async {
+  Future<dynamic> resetPasswordStepFinal(String password, String phoneNumber) async {
     try {
       return await _userRepository.resetPasswordStepFinal(
           password, phoneNumber);
@@ -101,7 +100,8 @@ class ApiService {
   Future<List<String>> listGender() async {
     return await _userRepository.listGender();
   }
-//RESTAURANTS
+
+//C.FAV RESTAURANTS
   Future<List> getFoodType() async {
     return await _userRepository.getfoodType();
   }
@@ -117,15 +117,45 @@ class ApiService {
   Future<List> searchRestaurant() async {
     return await _userRepository.getListOfRestaurants();
   }
-  /*
-  Future<List> getListOfRestaurants() async {
-    return await _userRepository.getListOfRestaurants();
+
+  //C.FAV SERVICE
+  Future<List<dynamic>> getListUserFavapi() async {
+    try {
+      final response = await _userRepository.getListUserFavrepo();
+      print("ya reponse de api la  : $response");
+
+      return response;
+    } catch (error) {
+      print("Erreur lors du get liste de user fav : $error");
+      return [];
+    }
   }
 
-  Future<List> searchRestaurant() async {
-    return await _userRepository.getListOfRestaurants();
+  Future<List<dynamic>>  updateRestoFav(String myfavrestoId, bool satutAddDel) async {
+     await _userRepository
+        .updateRestoFav(myfavrestoId,satutAddDel);
+     return [];
   }
-*/
+  Future<List<dynamic>>  deleteRestoreUserFav(String myfavrestoId) async {
+    await _userRepository
+        .deleteRestoreUserFav(myfavrestoId);
+    return [];
+  }
+
+
+  Future<List<dynamic>> addFav(String myfavrestoId) async {
+    try {
+      await _userRepository.addFav(myfavrestoId);
+      print("userrepoadding");
+
+      return [myfavrestoId];
+
+    } catch (error) {
+      print("Error adding favorite: $myfavrestoId, ${[myfavrestoId]}  et  $error");
+
+      return [];
+    }
+  }
 
 
 // Récupère le profil de l'utilisateur
