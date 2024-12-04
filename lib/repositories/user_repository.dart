@@ -152,6 +152,95 @@ class UserRepository {
     }
   }
 
+//C.FAV REPO
+
+  Future<void> addFav(String myfavrestoId) async {
+    try {
+      final token = await storageService.getToken();
+      final response = await _apiClient.post(
+        Endpoints.addFav,
+        data: {'restoId': myfavrestoId},
+        options: Options(headers: {'Authorization': 'Bearer $token'},
+            contentType: Headers.jsonContentType),
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        // Favorite added successfully (potentially log or show success message)
+        print('Favorite restaurant with ID: $myfavrestoId added successfully!');
+      } else {
+        // Handle error response (potentially log or show error message)
+        print('Erreur ajout de favori: ${response.statusCode}');
+      }
+    } catch (e) {
+      print('Erreur ajout de $myfavrestoId avec cette erreur : $e');
+      rethrow;
+    }
+  }
+
+  // In user_repository.dart
+  Future<List<dynamic>> getListUserFavrepo() async {
+    try {
+      final token = await storageService.getToken();
+      print(' getListUserFav...');
+
+      final response = await _apiClient.get(
+        Endpoints.userFavList,
+        options: Options(headers: {"Authorization": "Bearer $token"}),
+      );
+      print(response);
+
+      // Check if response.data["content"] is null
+      final data = response.data["favories"] as List<dynamic>?; // Use a nullable type
+
+      // Return an empty list if data is null, otherwise return the data
+      return data ?? [];
+    } catch (e) {
+      print('Erreur lors du get liste de user fav : $e');
+      rethrow;
+    }
+  }
+
+  Future<void> updateRestoFav(String myfavrestoId, bool satutAddDel) async {
+    try {
+      final token = await storageService.getToken();
+      final response = await _apiClient.get(
+        '${Endpoints.deleteRestoreFav}/$myfavrestoId',
+        options: Options(headers: {"Authorization": "Bearer $token"}),
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 204) {
+           print('Favori supprimé avec succès : $myfavrestoId');
+      } else {
+          print('$myfavrestoId Erreur lors de la suppression du favori : ${response.statusCode}');
+      }
+    } catch (e) {
+      print('Erreur lors de la suppression du favori : $e');
+      rethrow;
+    }
+  }
+
+
+  Future<void> deleteRestoreUserFav(String myfavrestoId) async {
+    try {
+      final token = await storageService.getToken();
+      final response = await _apiClient.get(
+        '${Endpoints.deleteRestoreFav}/$myfavrestoId',
+        options: Options(headers: {"Authorization": "Bearer $token"}),
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 204) {
+           print('Favori supprimé avec succès : $myfavrestoId');
+      } else {
+          print('  $myfavrestoId Erreur lors de la suppression du favori : ${response.statusCode}');
+      }
+    } catch (e) {
+      print('Erreur lors de la suppression du favori : $e');
+      rethrow;
+    }
+  }
+
+
+
   // Future<String> createUser(String email) async {
   //   final response =
   //       await _apiClient.post(Endpoints.authUser, data: {'email': email});
