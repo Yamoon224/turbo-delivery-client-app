@@ -19,20 +19,15 @@ class FilterItemScreen extends StatefulWidget {
 
 class _FilterItemScreenState extends State<FilterItemScreen> {
 
+  int _selectedIndex = 0;
   final apiService = ApiService(UserRepository(ApiClient()));
 
   // Variables pour les filtres
+  double priceRange = 50;
   String? startAddress;
   String? endAddress;
   List<String> communes = [];
-  List<String> restaurantsDispo = [
-    /*'Agha',
-    'Amore',*/
-    //'Petit Café',
-    /*'Le CHA',
-    'KFC',
-    'Tsunami',*/
-  ];
+  List<String> restaurantsDispo = []; //On server
 
   @override
   void initState() {
@@ -40,7 +35,6 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
     getListOfRestaurants(); // Call to initialize communes
   }
 
-  double priceRange = 50;
   final List<Map<String, String>> foodTypes = [
     {"name": 'Burger', "image": 'assets/images/burger.png'},
     {"name": 'Desserts', "image": 'assets/images/dessert.png'},
@@ -51,7 +45,7 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
     {"name": 'Patisserie', "image": 'assets/images/patisserie.png'},
     {"name": 'Maraiche', "image": 'assets/images/maraiche.png'},
   ];
-  int _selectedIndex = 0;
+
 
   double _currentSliderValue = 10000;
 
@@ -435,8 +429,8 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                     text: 'Appliquer',
                     onPressed: () {
                       final Map<String, dynamic> filterData = {
-                       /* 'startAddress': startAddress,
-                        'endAddress': endAddress,*/
+                      /*'startAddress': startAddress,
+                      'endAddress': endAddress,*/
                       'commune': selectedCommune,
                       'price': _currentSliderValue.round(),
                       'restaurants': selectedRestaurants,
