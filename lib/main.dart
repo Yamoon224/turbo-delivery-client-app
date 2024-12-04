@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 // import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:provider/provider.dart';
+import 'package:turbodeliveryclient/providers/favorite_provider.dart';
 import 'app.dart';
 import 'providers/cart_provider.dart';
 import 'providers/connectivity_provider.dart';
@@ -25,6 +26,7 @@ void main() async {
     runApp(
       MultiProvider(
         providers: [
+          ChangeNotifierProvider(create: (context) => FavoriteState()),
           ChangeNotifierProvider(create: (_) => UserProvider()),
           ChangeNotifierProvider(create: (_) => ThemeProvider()),
           ChangeNotifierProvider(create: (_) => ConnectivityProvider()),
