@@ -14,6 +14,17 @@ String getFilePath(String apiPath) {
   final String fileName = extractFileName(apiPath);
   return Endpoints.baseUrlFileServe + fileName;
 }
+
+String getFilePathResto(String apiPath) {
+  final String fileName = extractFileName(apiPath);
+  return Endpoints.baseUrlFileServeResto + fileName;
+}
+
+String getFilePathCustomer(String apiPath) {
+  final String fileName = extractFileName(apiPath);
+  return Endpoints.baseUrlFileServeCustomer + fileName;
+}
+
 /*
   String extractFileName(String? path) {
     if (path == null || path.isEmpty) return '';

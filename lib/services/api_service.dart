@@ -1,4 +1,10 @@
+import 'package:flutter/cupertino.dart';
+
 import '../api/api_client.dart';
+import '../models/cart_item_model.dart';
+import '../models/dish_model.dart';
+import '../models/plat.dart';
+import '../providers/cart_provider.dart';
 import '../providers/user_provider.dart';
 import '../repositories/user_repository.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -106,8 +112,31 @@ class ApiService {
     return await _userRepository.getfoodType();
   }
 
-  Future<List> filterFood() async {
+  /*Future<List> filterFood() async {
     return await _userRepository.filterFood();
+  }*/
+  Future<List<Plat>> filterFood(Map<String, dynamic> filterData) async {
+    return await _userRepository.filterFood(filterData);
+  }
+
+  Future<List<DishModel>> getAllFood() async {
+    try {
+      final List response = await _userRepository.getAllFood();
+
+      // Conversion de la réponse en liste de DishModel
+      final dishes = response
+          .map((dishJson) =>
+          DishModel.fromJson(dishJson as Map<String, dynamic>))
+          .toList();
+
+      return dishes;
+    } catch (e) {
+      debugPrint('Erreur lors de la récupération des plats : $e');
+      rethrow;
+    }
+  }
+  Future<List> allPrice() async {
+    return await _userRepository.allPrice();
   }
 
   Future<List> getListOfRestaurants() async {
@@ -117,13 +146,27 @@ class ApiService {
   Future<List> searchRestaurant() async {
     return await _userRepository.getListOfRestaurants();
   }
-
+/*
+  Future<Map<String, dynamic>> addToCart(CartItemModel cartItem) async {
+    dynamic response;
+    final CartProvider cartProvider = CartProvider();
+    try {
+      response = await _userRepository.addToCart(cartItem);
+      cartProvider.updateCartFromJson(response);
+      return response;
+    } catch (e) {
+      debugPrint('Erreur lors de l\'ajout au panier : $e');
+      rethrow;
+    }
+  }
+*/
+  Future<Map<String, dynamic>> getCart() async {
+    return await _userRepository.getCart();
+  }
   //C.FAV SERVICE
   Future<List<dynamic>> getListUserFavapi() async {
     try {
       final response = await _userRepository.getListUserFavrepo();
-      print("ya reponse de api la  : $response");
-
       return response;
     } catch (error) {
       print("Erreur lors du get liste de user fav : $error");

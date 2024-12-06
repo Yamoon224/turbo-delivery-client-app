@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../models/restaurant_model.dart';
 import '../screens/account_screen.dart';
 import '../screens/add_destination_information_screen.dart';
 import '../screens/add_position_screen.dart';
@@ -146,12 +147,15 @@ class AppRoutes {
         return _createRoute(ItemSearchScreen(
           foodType: foodType,       // Passez le foodType
           restaurants: restaurants, // Passez la liste des restaurants
+         // restaurants: restaurants.map((restaurant) => RestaurantModel.fromJson(restaurant)).toList(),
           ));
 
       case filteritemscreen:
         return _createRoute(const FilterItemScreen());
       case restaurantsmenuscreen:
-        return _createRoute(const RestaurantsMenuScreen());
+        return _createRoute(const FilterItemScreen()
+         // _createRoute(const RestaurantsMenuScreen()
+        );
       case restaurantscreen:
         final args = settings.arguments as Map<String, dynamic>;
         return _createRoute(RestaurantScreen(

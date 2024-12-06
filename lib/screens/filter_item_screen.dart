@@ -3,6 +3,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
 import '../api/api_client.dart';
 import '../repositories/user_repository.dart';
+import '../routes/app_routes.dart';
 import '../services/api_service.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
@@ -19,22 +20,30 @@ class FilterItemScreen extends StatefulWidget {
 
 class _FilterItemScreenState extends State<FilterItemScreen> {
 
-  int _selectedIndex = 0;
+
   final apiService = ApiService(UserRepository(ApiClient()));
 
-  // Variables pour les filtres
-  double priceRange = 50;
+  // Variables
+  int _selectedIndex = 0;
+
+  int minPrice = 0;
+  int maxPrice = 10000;
+  double _currentSliderValue = 0;
+  int priceRange = 50;
+
   String? startAddress;
   String? endAddress;
+
   List<String> communes = [];
+  final uniqueCommunes = <String>{};
+  String? selectedCommune;
+
   List<String> restaurantsDispo = []; //On server
+  List<String> originalRestaurants = [];
+  List<String> filteredRestaurants = [];
+  List<String> selectedRestaurants = [];
 
-  @override
-  void initState() {
-    super.initState();
-    getListOfRestaurants(); // Call to initialize communes
-  }
-
+  Map<String, String> restaurantCommunes = {};
   final List<Map<String, String>> foodTypes = [
     {"name": 'Burger', "image": 'assets/images/burger.png'},
     {"name": 'Desserts', "image": 'assets/images/dessert.png'},
@@ -46,27 +55,36 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
     {"name": 'Maraiche', "image": 'assets/images/maraiche.png'},
   ];
 
-
-  double _currentSliderValue = 10000;
-
-  String? selectedCommune;
-
-  List<String> selectedRestaurants = [];
-  final uniqueCommunes = <String>{};
+  List<String> restaurantId = [];
   bool isLoading = false; //remettre true;
 
-  List<String> originalRestaurants = [];
-  List<String> filteredRestaurants = [];
+
+
+  @override
+  void initState() {
+    super.initState();
+    getListOfRestaurants();
+    _fetchAndProcessPrices();
+
+    _currentSliderValue = (minPrice + maxPrice) / 2.0;
+
+  }
+
 
   // Store restaurants with their communes
-  Map<String, String> restaurantCommunes = {};
   Future<void> getListOfRestaurants() async {
     try {
-      print("**********forfilt**************");
+      print("**********getlistofresto  filtre**************");
       final getListOfRestaurantsApi = await apiService.getListOfRestaurants();
-      print(getListOfRestaurantsApi);
+      //print(getListOfRestaurantsApi);
 
       setState(() {
+
+        // Récupérer les id  à partir de l'API
+        restaurantId = getListOfRestaurantsApi.map((restaurant) {
+          return restaurant['id'] as String? ?? 'Unknown id';
+        }).toSet().toList();
+
         // Récupérer les communes uniques à partir de l'API
         communes = getListOfRestaurantsApi.map((restaurant) {
           return restaurant['commune'] as String? ?? 'Unknown Commune';
@@ -74,6 +92,7 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
 
         // Récupérer les restaurants disponibles et leurs communes
         restaurantsDispo = getListOfRestaurantsApi.map((restaurant) {
+          final restaurantId = restaurant['id'] as String? ?? 'Unknown ID';
           final restaurantName = restaurant['nomEtablissement'] as String? ?? 'Unknown Restaurant';
           final restaurantCommune = restaurant['commune'] as String? ?? 'Unknown Commune';
           restaurantCommunes[restaurantName] = restaurantCommune; // Store commune for each restaurant
@@ -84,12 +103,11 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
         filteredRestaurants = List.from(restaurantsDispo);
       });
 
-      print("Restaurants successfully fetched: $restaurantsDispo");
+      //print("Restaurants successfully fetched: $restaurantsDispo");
     } catch (error) {
       print("Error while fetching restaurants: $error");
     }
   }
-
 
   void filterRestaurants() {
     setState(() {
@@ -103,6 +121,17 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
     });
   }
 
+  Future<void> _fetchAndProcessPrices() async {
+    final prices = await apiService.allPrice() as List<int>;
+
+
+    if (prices.isNotEmpty) {
+      minPrice = prices.reduce((min, current) => min < current ? min : current);
+      maxPrice = prices.reduce((max, current) => max > current ? max : current) ;
+      _currentSliderValue = (minPrice + maxPrice) / 2.0;
+      setState(() {});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -305,13 +334,19 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                     ),
                     child: Column(
                       children: [
-                        const Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('2 000 F CFA'),
-                            Text('15 000 F CFA'),
-                          ],
+
+                        Visibility( // Utilisez Visibility pour masquer/afficher les prix
+                          visible: minPrice != null && maxPrice != null,
+                          replacement: const Center(child: CircularProgressIndicator()),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('$minPrice F CFA'),
+                              Text('$maxPrice F CFA'),
+                            ],
+                          ), // Affichez un indicateur de chargement pendant le chargement
                         ),
+
                         SliderTheme(
                           data: SliderTheme.of(context).copyWith(
                             trackShape: const GradientRectSliderTrackShape(),
@@ -320,10 +355,10 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                                 overlayRadius: 24.0),
                             inactiveTrackColor: Colors.white,
                           ),
-                          child: Slider(
+                          child:Slider(
                             value: _currentSliderValue,
-                            min: 2000,
-                            max: 15000,
+                            min: (minPrice ?? 0).toDouble(), // Convertissez minPrice en double
+                            max: (maxPrice ?? 0).toDouble(), // Convertissez maxPrice en double
                             divisions: null,
                             onChanged: (double value) {
                               setState(() {
@@ -416,7 +451,7 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                       setState(() {
                         startAddress = null;
                         endAddress = null;
-                        _currentSliderValue = 10000;
+                        _currentSliderValue = (minPrice + maxPrice) / 2;
                         selectedRestaurants.clear();
                         selectedCommune = null;
                       });
@@ -427,18 +462,25 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                 Expanded(
                   child: PrimaryButton(
                     text: 'Appliquer',
-                    onPressed: () {
+                    onPressed: () async {
                       final Map<String, dynamic> filterData = {
                       /*'startAddress': startAddress,
                       'endAddress': endAddress,*/
-                      'commune': selectedCommune,
-                      'price': _currentSliderValue.round(),
-                      'restaurants': selectedRestaurants,
-                      'foodType': foodTypes[_selectedIndex]['name'],
+                      'restoId' :selectedRestaurants,//'restaurants': selectedRestaurants,
+                      'address': selectedCommune,  //'commune': selectedCommune,
+                      'priceStart': minPrice,
+                      'priceEnd': _currentSliderValue.round(),
+                      'collectionId': foodTypes[_selectedIndex]['name'], // 'foodType'
 
                       };
-                      print(filterData);
-                      Navigator.of(context).pop(filterData);
+                      print("lets go $filterData");
+                      try {
+                        final platsFiltres = await apiService.filterFood(filterData);
+                        Navigator.of(context).pop(platsFiltres); // Renvoyer les plats filtrés
+                      } catch (e) {
+                        print('Erreur lors du filtrage des plats $e');
+                        Navigator.of(context).pop(null); // Renvoyer null en cas d'erreur
+                      }
                     },
                   ),
                 ),

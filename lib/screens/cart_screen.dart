@@ -85,12 +85,12 @@ class _CartScreenState extends State<CartScreen> {
                             children: [
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(15),
-                                child: Image.asset(
+                               /* child: Image.asset(
                                   item.image,
                                   width: 80,
                                   height: 80,
                                   fit: BoxFit.cover,
-                                ),
+                                ),*/
                               ),
                               const SizedBox(width: 16),
                               Expanded(
@@ -98,7 +98,8 @@ class _CartScreenState extends State<CartScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      item.name,
+                                      '',
+                                      //item.name,
                                       style: AppTextStyles.body(
                                           fontWeight: "bold", size: "text4"),
                                     ),
@@ -108,7 +109,8 @@ class _CartScreenState extends State<CartScreen> {
                                           MainAxisAlignment.spaceBetween,
                                       children: [
                                         GradientText(
-                                          '${item.price.toStringAsFixed(0)} F CFA',
+                                          '0',
+                                          //'${item.price.toStringAsFixed(0)} F CFA',
                                           style:
                                               AppTextStyles.body(size: "text4"),
                                         ),
@@ -139,10 +141,10 @@ class _CartScreenState extends State<CartScreen> {
                                                       TablerIcons.minus,
                                                       size: 15,
                                                       color: AppColors.white),
-                                                  onTap: () {
+                                                 /* onTap: () {
                                                     cart.decrementQuantity(
                                                         item.id);
-                                                  },
+                                                  },*/
                                                 ),
                                               ),
                                               Text('${item.quantity}'),

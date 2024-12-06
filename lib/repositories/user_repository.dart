@@ -3,6 +3,8 @@ import 'package:turbodeliveryclient/services/storage_service.dart';
 
 import '../api/ endpoints.dart';
 import '../api/api_client.dart';
+import '../models/cart_item_model.dart';
+import '../models/plat.dart';
 
 class UserRepository {
   final ApiClient _apiClient;
@@ -13,7 +15,6 @@ class UserRepository {
   Future<Map<String, dynamic>> sendOtpToUser(String phoneNumber) async {
     final response = await _apiClient
         .post(Endpoints.stepOne, data: {'phoneNumber': phoneNumber});
-    print(response.data);
 
     return response.data;
   }
@@ -63,9 +64,9 @@ class UserRepository {
 
   Future<Map<String, dynamic>> updateUserProfile(
       Map<String, dynamic> userData) async {
-    final response =
-        await _apiClient.post(Endpoints.updateProfile, data: userData);
-    return response.data;
+      final response =
+          await _apiClient.post(Endpoints.updateProfile, data: userData);
+      return response.data;
   }
 
   Future<Map<String, dynamic>> resetPasswordStepOne(String phoneNumber) async {
@@ -99,12 +100,19 @@ class UserRepository {
         return data;
   }
 
-  Future<List> filterFood() async {
+  Future<List> getAllFood() async {
+    final token = await storageService.getToken();
+    final response = await _apiClient.get(Endpoints.getAllFood,
+        options: Options(headers: {"Authorization": "Bearer $token"}));
+    final data = response.data["_embedded"]["platModelList"];
+    return data;
+  }
+/*  Future<List> filterFood() async {
     try {
       final token = await storageService.getToken();
-      print('Token getListOfRestaurants : $token');
+      print('**********STEP FILTE**************R : $token');
 
-      final response = await _apiClient.get(
+      final response = await _apiClient.post(
         Endpoints.filterFood,
 
         options: Options(
@@ -114,7 +122,43 @@ class UserRepository {
       );
       return response.data;
     } catch (e) {
-      print('Erreur lors de la récupération des restaurants : $e');
+      print('Erreur lors de la récupération des plats : $e');
+      rethrow;
+    }
+  }*/
+
+  Future<List<Plat>> filterFood(Map<String, dynamic> filterData) async {
+    try {
+      final token = await storageService.getToken();
+      print('**********STEP FILTE**************R : $token');
+
+      final response = await _apiClient.post(
+        Endpoints.filterFood,
+        data: filterData,
+        options: Options(headers: {"Authorization": "Bearer $token"}),
+      );
+      return (response.data as List).map((platJson) => Plat.fromJson(platJson)).toList();
+    } catch (e) {
+      print('Erreur lors du filtrage des plats : $e');
+      rethrow;
+    }
+  }
+
+  Future<List<int>> allPrice() async {
+
+    //ApiClient apiClient = ApiClient(baseUrl: "${Endpoints.baseUrlResto}${Endpoints.allPrice}");
+    final apiClient = ApiClient(baseUrl: Endpoints.baseUrlResto);
+    try {
+      print('**********STEP allPrice************** ');
+
+      // final response = await apiClient.get(
+      //   Endpoints.allPrice,
+      // );
+      final response = await apiClient.get(Endpoints.allPrice);
+      //return response.data ;
+      return response.data.cast<int>();
+    } catch (e) {
+      print('Erreur lors de la récupération des prices : $e');
       rethrow;
     }
   }
@@ -122,7 +166,7 @@ class UserRepository {
   Future<List> getListOfRestaurants() async {
     try {
         final token = await storageService.getToken();
-        print('Token getListOfRestaurants : $token');
+        print('Token getListOfRestaurants ');
 
       final response = await _apiClient.get(
         Endpoints.listResto,
@@ -151,7 +195,36 @@ class UserRepository {
       rethrow;
     }
   }
+  Future<Map<String, dynamic>> addToCart(CartItemModel cartData) async {
+    final data = {
+      "cartItemForms": [
+        {
+          "productId": cartData.productId,
+          "quantity": cartData.quantity,
+          "itemType": cartData.itemType
+        }
+      ]
+    };
+    final token = await storageService.getToken();
+    final response = await _apiClient.post(Endpoints.addToCart,
+        data: data,
+        options: Options(headers: {"Authorization": "Bearer $token"}));
+    return response.data;
+  }
 
+  Future<Map<String, dynamic>> getCart() async {
+    final token = await storageService.getToken();
+    final response = await _apiClient.get(Endpoints.getCart,
+        options: Options(headers: {"Authorization": "Bearer $token"}));
+    return response.data;
+  }
+
+  Future<List> getAddressEnums() async {
+    final token = await storageService.getToken();
+    final response = await _apiClient.get(Endpoints.getAddressEnums,
+        options: Options(headers: {"Authorization": "Bearer $token"}));
+    return response.data;
+  }
 //C.FAV REPO
 
   Future<void> addFav(String myfavrestoId) async {
@@ -187,7 +260,6 @@ class UserRepository {
         Endpoints.userFavList,
         options: Options(headers: {"Authorization": "Bearer $token"}),
       );
-      print(response);
 
       // Check if response.data["content"] is null
       final data = response.data["favories"] as List<dynamic>?; // Use a nullable type
@@ -195,7 +267,7 @@ class UserRepository {
       // Return an empty list if data is null, otherwise return the data
       return data ?? [];
     } catch (e) {
-      print('Erreur lors du get liste de user fav : $e');
+      print('Erreur lors du getListUserFavrepo dans userrepo : $e');
       rethrow;
     }
   }
