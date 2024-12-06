@@ -417,22 +417,8 @@ class _RestaurantScreenState extends State<RestaurantScreen>
           _buildCartButton(
             icon: TablerIcons.minus,
             onTap: () async {
-              final cartItemUpdate = CartItemModel(
-                id: DateTime.now().toString(),
-                productId: dish.id,
-                quantity: -1,
-                itemType: 'FOOD',
-                status: 1,
-                deleted: false,
-                dateCreation: DateTime.now(),
-                dateEdition: DateTime.now(),
-                productPrice: dish.price,
-                totalAmount: dish.price,
-                dish: dish,
-              );
-
               try {
-                await _apiService.addToCart(cartItemUpdate);
+                await _apiService.updateCart(cartItem.id!);
                 cartProvider.decrementQuantity(cartItem.id!);
                 print('Item ajouté au panier avec succès');
               } catch (e) {

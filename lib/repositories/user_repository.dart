@@ -3,7 +3,9 @@ import 'package:turbodeliveryclient/services/storage_service.dart';
 
 import '../api/ endpoints.dart';
 import '../api/api_client.dart';
+import '../models/address_model.dart';
 import '../models/cart_item_model.dart';
+import '../models/recipient_model.dart';
 
 class UserRepository {
   final ApiClient _apiClient;
@@ -12,8 +14,9 @@ class UserRepository {
   UserRepository(this._apiClient);
 
   Future<Map<String, dynamic>> sendOtpToUser(String phoneNumber) async {
+    print(phoneNumber);
     final response = await _apiClient
-        .post(Endpoints.stepOne, data: {'phoneNumber': phoneNumber});
+        .post(Endpoints.stepOne, data: {"phoneNumber": phoneNumber});
     print(response.data);
 
     return response.data;
@@ -28,7 +31,6 @@ class UserRepository {
 
   Future<Map<String, dynamic>> createUser(Map<String, dynamic> userData) async {
     final response = await _apiClient.post(Endpoints.stepThree, data: userData);
-    print(response);
     return response.data;
   }
 
@@ -117,7 +119,9 @@ class UserRepository {
     final response = await _apiClient.get(
         "${Endpoints.getFoodByRestaurant}/$id",
         options: Options(headers: {"Authorization": "Bearer $token"}));
-    final data = response.data["_embedded"]["platModelList"];
+    final data = response.data["_embedded"] == null
+        ? []
+        : response.data["_embedded"]["platModelList"];
     return data;
   }
 
@@ -165,6 +169,7 @@ class UserRepository {
   }
 
   Future<Map<String, dynamic>> addToCart(CartItemModel cartData) async {
+    print(cartData.quantity);
     final data = {
       "cartItemForms": [
         {
@@ -181,6 +186,12 @@ class UserRepository {
     return response.data;
   }
 
+  Future<void> updateCart(String cartItemId) async {
+    final token = await storageService.getToken();
+    await _apiClient.get("${Endpoints.updateCart}/$cartItemId/DECR",
+        options: Options(headers: {"Authorization": "Bearer $token"}));
+  }
+
   Future<Map<String, dynamic>> getCart() async {
     final token = await storageService.getToken();
     final response = await _apiClient.get(Endpoints.getCart,
@@ -191,6 +202,66 @@ class UserRepository {
   Future<List> getAddressEnums() async {
     final token = await storageService.getToken();
     final response = await _apiClient.get(Endpoints.getAddressEnums,
+        options: Options(headers: {"Authorization": "Bearer $token"}));
+    return response.data;
+  }
+
+  Future<Map<String, dynamic>> addAddress(AddressModel addressData) async {
+    final data = {
+      "libelle": addressData.libelle,
+      "etage": addressData.etage,
+      "numeroPorte": addressData.numeroPorte,
+      "batName": addressData.batName,
+      "infoSupl": addressData.infoSupl,
+    };
+    final token = await storageService.getToken();
+    final response = await _apiClient.post(Endpoints.addAddress,
+        data: data,
+        options: Options(headers: {"Authorization": "Bearer $token"}));
+    return response.data;
+  }
+
+  Future<Map<String, dynamic>> addRecipient(
+      RecipientModel recipientData) async {
+    final data = {
+      "nom": recipientData.name,
+      "phoneNumber": recipientData.phoneNumber,
+    };
+    final token = await storageService.getToken();
+    final response = await _apiClient.post(Endpoints.addRecipient,
+        data: data,
+        options: Options(headers: {"Authorization": "Bearer $token"}));
+    return response.data;
+  }
+
+  Future<List<dynamic>> getRecipients() async {
+    final token = await storageService.getToken();
+    final response = await _apiClient.get(Endpoints.getRecipients,
+        options: Options(headers: {"Authorization": "Bearer $token"}));
+    return response.data;
+  }
+
+  Future<List<String>> getPayMethodEnums() async {
+    final token = await storageService.getToken();
+    final response = await _apiClient.get(Endpoints.payMethodEnums,
+        options: Options(headers: {"Authorization": "Bearer $token"}));
+    final data = response.data;
+    return data.cast<String>();
+  }
+
+  Future<Map<String, dynamic>> createOrder(
+      Map<String, dynamic> orderData) async {
+    final token = await storageService.getToken();
+    final response = await _apiClient.post(Endpoints.createOrder,
+        data: orderData,
+        options: Options(headers: {"Authorization": "Bearer $token"}));
+    print(response.data);
+    return response.data;
+  }
+
+  Future<List<dynamic>> getAddresses() async {
+    final token = await storageService.getToken();
+    final response = await _apiClient.get(Endpoints.getAddress,
         options: Options(headers: {"Authorization": "Bearer $token"}));
     return response.data;
   }

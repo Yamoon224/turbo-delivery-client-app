@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:provider/provider.dart';
+import 'package:shimmer/shimmer.dart';
 
 import '../models/cart_item_model.dart';
 import '../models/dish_model.dart';
@@ -55,7 +56,7 @@ class _CartScreenState extends State<CartScreen> {
       body: Consumer<CartProvider>(
         builder: (context, cart, child) {
           if (cart.isLoading) {
-            return const Center(child: CircularProgressIndicator());
+            return _buildShimmerLoading();
           }
 
           if (cart.items.isEmpty) {
@@ -189,6 +190,81 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
+  Widget _buildShimmerLoading() {
+    return Padding(
+      padding: const EdgeInsets.all(16.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Shimmer.fromColors(
+            baseColor: Colors.grey[300]!,
+            highlightColor: Colors.grey[100]!,
+            child: Container(
+              width: 120,
+              height: 24,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(4),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Expanded(
+            child: ListView.builder(
+              itemCount: 3, // Nombre d'éléments de placeholder
+              itemBuilder: (context, index) {
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 16),
+                  child: Shimmer.fromColors(
+                    baseColor: Colors.grey[300]!,
+                    highlightColor: Colors.grey[100]!,
+                    child: Row(
+                      children: [
+                        Container(
+                          width: 80,
+                          height: 80,
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                width: double.infinity,
+                                height: 20,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Container(
+                                width: 100,
+                                height: 16,
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(4),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildCartControls(
       DishModel dish, CartProvider cartProvider, CartItemModel cartItem) {
     return Container(
@@ -214,23 +290,10 @@ class _CartScreenState extends State<CartScreen> {
                   size: 15, color: AppColors.white),
               onTap: () async {
                 HapticFeedback.lightImpact();
-                final updatedCartItem = CartItemModel(
-                  id: cartItem.id,
-                  productId: dish.id,
-                  quantity: 1,
-                  itemType: 'FOOD',
-                  status: 1,
-                  deleted: false,
-                  dateCreation: DateTime.now(),
-                  dateEdition: DateTime.now(),
-                  productPrice: dish.price,
-                  totalAmount: dish.price,
-                  dish: dish,
-                );
 
                 try {
-                  await _apiService.addToCart(updatedCartItem);
-                  cartProvider.addItem(cartItem);
+                  await _apiService.updateCart(cartItem.id!);
+                  cartProvider.decrementQuantity(cartItem.id!);
                 } catch (e) {
                   debugPrint('Erreur lors de la mise à jour du panier: $e');
                 }

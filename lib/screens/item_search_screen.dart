@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:provider/provider.dart';
+import 'package:shimmer/shimmer.dart';
 
 import '../api/api_client.dart';
 import '../models/cart_item_model.dart';
@@ -20,9 +21,9 @@ import '../models/dish_model.dart';
 
 class ItemSearchScreen extends StatefulWidget {
   final String? foodType;
-  final List<RestaurantModel> restaurants;
+  final List<RestaurantModel>? restaurants;
 
-  const ItemSearchScreen({super.key, this.foodType, required this.restaurants});
+  const ItemSearchScreen({super.key, this.foodType, this.restaurants});
 
   @override
   State<ItemSearchScreen> createState() => _ItemSearchScreenState();
@@ -166,15 +167,16 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
   void _filterRestaurants(String query) {
     if (query.isEmpty) {
       setState(() {
-        filterResto = widget.restaurants;
+        filterResto = widget.restaurants ?? [];
         // filterResto = widget.foodt;
       });
     } else {
       setState(() {
-        filterResto = widget.restaurants.where((restaurant) {
-          final name = restaurant.nomEtablissement;
-          return name.toLowerCase().contains(query.toLowerCase());
-        }).toList();
+        filterResto = widget.restaurants?.where((restaurant) {
+              final name = restaurant.nomEtablissement;
+              return name.toLowerCase().contains(query.toLowerCase());
+            }).toList() ??
+            [];
       });
     }
   }
@@ -191,7 +193,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
       _loadCart();
     });
     _loadDishes();
-    filterResto = widget.restaurants;
+    filterResto = widget.restaurants ?? [];
 
     _searchTabController =
         TabController(length: searchCategories.length, vsync: this);
@@ -273,7 +275,10 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
 
   Widget _buildFoodList() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator());
+      return ListView.builder(
+        itemCount: 5, // Nombre d'éléments shimmer à afficher
+        itemBuilder: (context, index) => _buildShimmerFoodItem(),
+      );
     }
 
     if (_error != null) {
@@ -315,6 +320,56 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
           child: _buildFoodItem(dish),
         );
       },
+    );
+  }
+
+  Widget _buildShimmerFoodItem() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      child: Shimmer.fromColors(
+        baseColor: Colors.grey[300]!,
+        highlightColor: Colors.grey[100]!,
+        child: SizedBox(
+          height: 75,
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 96,
+                height: 80,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              const SizedBox(width: 15),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      height: 16,
+                      color: Colors.white,
+                    ),
+                    Container(
+                      width: 80,
+                      height: 12,
+                      color: Colors.white,
+                    ),
+                    Container(
+                      width: 100,
+                      height: 14,
+                      color: Colors.white,
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

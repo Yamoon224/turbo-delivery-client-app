@@ -28,21 +28,25 @@ class AddressModel {
   final String batName;
 
   @JsonKey(name: 'userM')
-  final UserModel user;
+  final UserModel? user;
+
+  String? position;
 
   AddressModel({
-    required this.id,
-    required this.status,
-    required this.deleted,
-    required this.dateCreation,
-    required this.dateEdition,
-    required this.libelle,
-    required this.etage,
-    required this.numeroPorte,
-    required this.infoSupl,
-    required this.batName,
-    required this.user,
-  });
+    this.id = '',
+    this.status = 0,
+    this.deleted = false,
+    DateTime? dateCreation,
+    DateTime? dateEdition,
+    this.libelle = '',
+    this.etage = '',
+    this.numeroPorte = '',
+    this.infoSupl = '',
+    this.batName = '',
+    this.user,
+    this.position,
+  })  : dateCreation = dateCreation ?? DateTime.now(),
+        dateEdition = dateEdition ?? DateTime.now();
 
   factory AddressModel.fromJson(Map<String, dynamic> json) =>
       _$AddressModelFromJson(json);

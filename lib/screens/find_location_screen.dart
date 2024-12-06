@@ -20,9 +20,24 @@ class FindLocationScreen extends StatefulWidget {
 
 class _FindLocationScreenState extends State<FindLocationScreen> {
   final TextEditingController searchController = TextEditingController();
+  final FocusNode searchFocusNode = FocusNode();
   bool isSearching = false;
   final String apiKey = EnvConfig.mapsApiKey;
   List<Prediction> predictions = [];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      searchFocusNode.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    searchFocusNode.dispose();
+    super.dispose();
+  }
 
   void searchPlaces(String query) async {
     if (query.isEmpty) {
@@ -61,6 +76,7 @@ class _FindLocationScreenState extends State<FindLocationScreen> {
       appBar: AppBar(
         title: TextFormField(
           controller: searchController,
+          focusNode: searchFocusNode,
           onChanged: (value) {
             setState(() {
               isSearching = value.isNotEmpty;

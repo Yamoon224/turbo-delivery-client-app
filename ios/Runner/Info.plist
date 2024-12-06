@@ -57,5 +57,7 @@
 		</array>
 		<key>NSLocationAlwaysUsageDescription</key>
 		<string>Cette application a besoin d'accéder à la localisation pour obtenir votre adresse actuelle.</string>
+		<key>NSContactsUsageDescription</key>
+		<string>Cette application nécessite l'accès à vos contacts pour sélectionner un numéro de téléphone.</string>
 	</dict>
 </plist>

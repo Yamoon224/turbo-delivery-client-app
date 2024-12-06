@@ -153,6 +153,8 @@ class _ProfilCreationState extends State<ProfilCreation> {
           'birthDay': formattedDate,
           'email': _emailController.text,
         };
+        print("cjouuuuuu");
+        print(userData);
 
         // Vérification que toutes les valeurs sont non nulles et non vides
         if (userData.values
@@ -196,6 +198,7 @@ class _ProfilCreationState extends State<ProfilCreation> {
         // Redirection
         Navigator.pushNamed(context, AppRoutes.passwordsetscreen);
       } catch (e) {
+        print(e);
         Navigator.of(context).pop(); // Fermer le loading
 
         ScaffoldMessenger.of(context).showSnackBar(
@@ -223,9 +226,10 @@ class _ProfilCreationState extends State<ProfilCreation> {
 
   @override
   Widget build(BuildContext context) {
+    final userProvider = Provider.of<UserProvider>(context, listen: false);
     return Scaffold(
       appBar: AppBar(
-        title: Text('Profil ${_userProvider.user?.phoneNumber}'),
+        title: Text('Profil ${userProvider.user?.phoneNumber}'),
       ),
       body: Form(
         key: _formKey,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:provider/provider.dart';
+import '../api/ endpoints.dart';
 import '../api/api_client.dart';
 import '../models/user_model.dart';
 import '../providers/user_provider.dart';
@@ -20,6 +21,7 @@ import 'orders_container.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
+import 'package:shimmer/shimmer.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -31,6 +33,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
   UserModel? user;
+  UserProvider userProvider = UserProvider();
   final _storageService = StorageService();
   final apiService = ApiService(UserRepository(ApiClient()));
   String _currentAddress = 'Chargement...';
@@ -111,6 +114,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       await _checkToken();
       await getUserInfo();
+
       setState(() {
         _isLoading = false;
       });
@@ -138,14 +142,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Scaffold(
-        body: Center(
-          child: CustomLoadingOverlay(),
-        ),
-      );
-    }
-
     return Scaffold(
       drawer: _buildDrawer(),
       appBar: _buildAppBar(),
@@ -155,7 +151,7 @@ class _HomeScreenState extends State<HomeScreen> {
           builder: (context) {
             switch (_selectedIndex) {
               case 0:
-                return const HomeContainer();
+                return HomeContainer(isLoading: _isLoading);
               case 1:
                 return const FavorisScreen();
               case 2:
@@ -168,7 +164,7 @@ class _HomeScreenState extends State<HomeScreen> {
               case 4:
                 return const SettingsContainer();
               default:
-                return const HomeContainer();
+                return HomeContainer(isLoading: _isLoading);
             }
           },
         ),
@@ -177,6 +173,50 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   AppBar _buildAppBar() {
+    if (_isLoading) {
+      return AppBar(
+        title: Shimmer.fromColors(
+          baseColor: Colors.grey[300]!,
+          highlightColor: Colors.grey[100]!,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 120,
+                height: 15,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(5),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                width: 180,
+                height: 15,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(5),
+                ),
+              ),
+            ],
+          ),
+        ),
+        leading: Shimmer.fromColors(
+          baseColor: Colors.grey[300]!,
+          highlightColor: Colors.grey[100]!,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 15),
+            child: Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return AppBar(
       title: _selectedIndex != 0
           ? const SizedBox.shrink()
@@ -191,7 +231,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Bonjour, ${user?.nom}',
+                      Text('Bonjour, ${user?.prenoms}',
                           style: AppTextStyles.body(size: "text4")),
                       const SizedBox(height: 4), // Ajout d'un espace vertical
                       Row(

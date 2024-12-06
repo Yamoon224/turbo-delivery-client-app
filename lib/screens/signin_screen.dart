@@ -200,7 +200,10 @@ class _SigninScreenState extends State<SigninScreen>
                                 Provider.of<UserProvider>(context,
                                         listen: false)
                                     .updateUserFromJson(response['user']);
-
+                                print(Provider.of<UserProvider>(context,
+                                        listen: false)
+                                    .user
+                                    ?.phoneNumber);
                                 print(response);
                                 Navigator.of(context).pop();
 

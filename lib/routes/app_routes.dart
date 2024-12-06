@@ -139,9 +139,9 @@ class AppRoutes {
       case itemsearchscreen:
         //final args = settings.arguments as String?;
 
-        final args = settings.arguments as Map<String, dynamic>;
-        final String? foodType = args['foodType'];
-        final List<RestaurantModel> restaurants = args['restaurants'];
+        final args = settings.arguments as Map<String, dynamic>?;
+        final String? foodType = args?['foodType'] ?? "";
+        final List<RestaurantModel> restaurants = args?['restaurants'] ?? [];
 
         //return _createRoute(ItemSearchScreen(
         //foodType: args,

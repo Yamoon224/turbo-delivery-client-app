@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 
+import '../models/address_model.dart';
 import '../models/cart_item_model.dart';
+import '../models/recipient_model.dart';
 import '../models/restaurant_model.dart';
 import '../models/user_model.dart';
 import '../providers/cart_provider.dart';
@@ -23,7 +25,9 @@ class ApiService {
 
   Future<UserModel> getUserProfile() async {
     final response = await _userRepository.getUserProfile();
-    final userProvider = UserProvider();
+    final userProvider =
+        Provider.of<UserProvider>(navigatorKey.currentContext!, listen: false);
+
     userProvider.updateUserFromJson(response);
     return UserModel.fromJson(response);
   }
@@ -42,7 +46,9 @@ class ApiService {
 
   Future<dynamic> verifyOtp(String code) async {
     dynamic response;
-    final UserProvider userProvider = UserProvider();
+    final userProvider =
+        Provider.of<UserProvider>(navigatorKey.currentContext!, listen: false);
+
     response = await _userRepository.verifyOtp(code);
     userProvider.updateUserFromJson(response['user']);
     debugPrint(response.toString());
@@ -51,10 +57,11 @@ class ApiService {
 
   Future<dynamic> createUser(Map<String, dynamic> userData) async {
     dynamic response;
+    final userProvider =
+        Provider.of<UserProvider>(navigatorKey.currentContext!, listen: false);
 
     response = await _userRepository.createUser(userData);
-    await _storageService.saveToken(response['auhToken']);
-    debugPrint(response.toString());
+    userProvider.updateUserFromJson(response);
     return response;
   }
 
@@ -64,6 +71,7 @@ class ApiService {
 
       // Sauvegarde des tokens
       await _storageService.saveToken(response['auhToken']);
+      await _storageService.saveRefreshToken(response['refreshToken']);
 
       return response;
     } catch (e) {
@@ -200,12 +208,54 @@ class ApiService {
     }
   }
 
+  Future<void> updateCart(String cartItemId) async {
+    try {
+      _userRepository.updateCart(cartItemId);
+    } catch (e) {
+      debugPrint('Erreur lors de la mise à jour du panier : $e');
+      rethrow;
+    }
+  }
+
   Future<Map<String, dynamic>> getCart() async {
     return await _userRepository.getCart();
   }
 
   Future<List> getAddressEnums() async {
     return await _userRepository.getAddressEnums();
+  }
+
+  Future<AddressModel> addAddress(AddressModel addressData) async {
+    final response = await _userRepository.addAddress(addressData);
+    return AddressModel.fromJson(response);
+  }
+
+  Future<List<AddressModel>> getAddresses() async {
+    final response = await _userRepository.getAddresses();
+    return response
+        .map((addressJson) => AddressModel.fromJson(addressJson))
+        .toList();
+  }
+
+  Future<RecipientModel> addRecipient(RecipientModel recipientData) async {
+    final response = await _userRepository.addRecipient(recipientData);
+    return RecipientModel.fromJson(response);
+  }
+
+  Future<List<RecipientModel>> getRecipients() async {
+    final response = await _userRepository.getRecipients();
+    return response
+        .map((recipientJson) => RecipientModel.fromJson(recipientJson))
+        .toList();
+  }
+
+  Future<List<String>> getPayMethodEnums() async {
+    return await _userRepository.getPayMethodEnums();
+  }
+
+  Future<Map<String, dynamic>> createOrder(
+      Map<String, dynamic> orderData) async {
+    return await _userRepository.createOrder(orderData);
   }
 
   /*

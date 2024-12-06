@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
+import '../models/address_model.dart';
 import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
@@ -79,11 +80,12 @@ class _CourierAskingScreenState extends State<CourierAskingScreen> {
                                 context, AppRoutes.addpositionscreen,
                                 arguments: {'typePosition': 'pickup'});
                             if (result != null) {
-                              (result as Map)['type'] == 'pickup'
-                                  ? setState(() {
-                                      pickupPosition = result;
-                                    })
-                                  : null;
+                              setState(() {
+                                pickupPosition = {
+                                  'type': 'pickup',
+                                  'position': (result as AddressModel).position,
+                                };
+                              });
                             }
                           },
                           icon: TablerIcons.circle_filled,
@@ -99,11 +101,12 @@ class _CourierAskingScreenState extends State<CourierAskingScreen> {
                                 context, AppRoutes.addpositionscreen,
                                 arguments: {'typePosition': 'destination'});
                             if (result != null) {
-                              (result as Map)['type'] == 'destination'
-                                  ? setState(() {
-                                      destinationPosition = result;
-                                    })
-                                  : null;
+                              setState(() {
+                                destinationPosition = {
+                                  'type': 'destination',
+                                  'position': (result as AddressModel).position,
+                                };
+                              });
                             }
                           },
                           icon: TablerIcons.map_pin_filled,

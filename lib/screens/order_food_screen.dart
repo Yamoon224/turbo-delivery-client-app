@@ -43,7 +43,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
   bool _isLoading = true;
 
   final apiService = ApiService(UserRepository(ApiClient()));
-  String? userName;
+  UserProvider? userProvider;
   String? userGender;
   String? userCurrentLoctaion;
 
@@ -191,6 +191,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       cartProvider = Provider.of<CartProvider>(context, listen: false);
+      userProvider = Provider.of<UserProvider>(context, listen: false);
       getCart();
     });
 
@@ -343,6 +344,12 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
 
   @override
   Widget build(BuildContext context) {
+    userProvider = Provider.of<UserProvider>(context, listen: true);
+    print('UserProvider: $userProvider');
+    print('User: ${userProvider?.user}');
+    print(
+        'User data: ${userProvider?.user?.toJson()}'); // Si vous avez une méthode toJson
+
     return Scaffold(
       appBar: AppBar(
         title: SizedBox(
@@ -352,7 +359,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
             children: [
               //"Bonjour, ${userName ?? "Chargement..."}",
               Text(
-                  'Bonjour, ${userGender == "HOMME" ? 'Mr' : 'Mme'} ${userName ?? 'Chargement...'}',
+                  'Bonjour, ${userProvider?.user?.gender == "HOMME" ? 'Mr' : 'Mme'} ${userProvider?.user?.prenoms ?? 'Chargement...'}',
                   style: AppTextStyles.body(size: "text4")),
               const SizedBox(height: 4),
               Row(

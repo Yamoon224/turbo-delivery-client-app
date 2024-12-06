@@ -52,8 +52,9 @@ class CartProvider with ChangeNotifier {
 
   void updateCartFromJson(Map<String, dynamic> json) {
     try {
-      final platsList = json['Plats'] as List?;
+      List<dynamic>? platsList = json['Plats'] as List?;
       if (platsList == null) {
+        platsList = [];
         print('Erreur: Plats est null dans le JSON');
         return;
       }
@@ -167,6 +168,7 @@ class CartProvider with ChangeNotifier {
           productPrice: existingItem.productPrice,
           totalAmount: existingItem.totalAmount! - existingItem.productPrice!,
           itemType: existingItem.itemType,
+          dish: existingItem.dish,
         ),
       );
     } else {
@@ -246,5 +248,30 @@ class CartProvider with ChangeNotifier {
   RestaurantModel? get currentRestaurant {
     if (_items.isEmpty) return null;
     return _items.values.first.dish?.restaurant;
+  }
+
+  int getQuantityForProduct(String productId) {
+    return items.values
+        .firstWhere(
+          (item) => item.productId == productId,
+          orElse: () => CartItemModel(
+            id: '',
+            productId: productId,
+            quantity: 0,
+            itemType: 'FOOD',
+            status: 1,
+            deleted: false,
+            dateCreation: DateTime.now(),
+            dateEdition: DateTime.now(),
+            productPrice: 0,
+            totalAmount: 0,
+          ),
+        )
+        .quantity!;
+  }
+
+  void clearCart() {
+    _items.clear();
+    notifyListeners();
   }
 }

@@ -27,6 +27,12 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
   late CartProvider cartProvider;
   final ApiService _apiService = ApiService(UserRepository(ApiClient()));
 
+  // Ajout d'une variable pour stocker l'item du panier actuel
+  CartItemModel? currentCartItem;
+
+  // Ajouter cette variable pour stocker la quantité initiale
+  int initialQuantity = 0;
+
   final List<Map<String, String>> drinks = [
     {
       'name': 'Coca-Cola',
@@ -41,7 +47,30 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       cartProvider = Provider.of<CartProvider>(context, listen: false);
+      // Sauvegarder la quantité initiale
+      initialQuantity = cartProvider.getQuantityForProduct(widget.food.id);
     });
+  }
+
+  // Méthode modifiée pour gérer la différence de quantité
+  CartItemModel createCartItem({String? id}) {
+    // Calculer la différence entre la quantité actuelle et initiale
+    int currentQuantity = cartProvider.getQuantityForProduct(widget.food.id);
+    int quantityDifference = currentQuantity - initialQuantity;
+
+    return CartItemModel(
+      id: id ?? DateTime.now().toString(),
+      productId: widget.food.id,
+      quantity: quantityDifference,
+      itemType: 'FOOD',
+      status: 1,
+      deleted: false,
+      dateCreation: DateTime.now(),
+      dateEdition: DateTime.now(),
+      productPrice: widget.food.price,
+      totalAmount: widget.food.price * quantityDifference,
+      dish: widget.food,
+    );
   }
 
   @override
@@ -76,6 +105,9 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                         fit: BoxFit.cover,
                       ),
                     ),
+                  ),
+                  const SizedBox(
+                    height: 10,
                   ),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,12 +158,12 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                             ],
                           ),
                           Container(
-                            height: 32,
-                            width: 100,
+                            height: 42,
+                            width: 120,
                             padding: const EdgeInsets.symmetric(horizontal: 10),
                             decoration: BoxDecoration(
                               color: AppColors.lightGrey.withOpacity(0.3),
-                              borderRadius: BorderRadius.circular(15),
+                              borderRadius: BorderRadius.circular(20),
                             ),
                             child: Consumer<CartProvider>(
                               builder: (context, cart, child) {
@@ -156,85 +188,46 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                                   mainAxisAlignment:
                                       MainAxisAlignment.spaceBetween,
                                   children: [
-                                    Container(
-                                      height: 20,
-                                      width: 20,
-                                      decoration: const BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: AppColors.lightGrey,
-                                      ),
-                                      child: GestureDetector(
+                                    GestureDetector(
+                                      onTap: () async {
+                                        // HapticFeedback.lightImpact();
+                                        if (cartItem.quantity! > 0) {
+                                          await _apiService
+                                              .updateCart(cartItem.id!);
+                                          cartProvider
+                                              .decrementQuantity(cartItem.id!);
+                                        }
+                                      },
+                                      child: Container(
+                                        height: 30,
+                                        width: 30,
+                                        decoration: const BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: AppColors.lightGrey,
+                                        ),
                                         child: const Icon(TablerIcons.minus,
                                             size: 15, color: AppColors.white),
-                                        onTap: () async {
-                                          HapticFeedback.lightImpact();
-                                          if (cartItem.quantity! > 0) {
-                                            final updatedCartItem =
-                                                CartItemModel(
-                                              id: cartItem.id,
-                                              productId: widget.food.id,
-                                              quantity: 1,
-                                              itemType: 'FOOD',
-                                              status: 1,
-                                              deleted: false,
-                                              dateCreation: DateTime.now(),
-                                              dateEdition: DateTime.now(),
-                                              productPrice: widget.food.price,
-                                              totalAmount: widget.food.price,
-                                              dish: widget.food,
-                                            );
-
-                                            try {
-                                              await _apiService
-                                                  .addToCart(updatedCartItem);
-                                              cartProvider.decrementQuantity(
-                                                  cartItem.id!);
-                                            } catch (e) {
-                                              debugPrint(
-                                                  'Erreur lors de la mise à jour du panier: $e');
-                                            }
-                                          }
-                                        },
                                       ),
                                     ),
+                                    const SizedBox(width: 5),
                                     Text('${cartItem.quantity}',
                                         style:
                                             AppTextStyles.body(size: "text7")),
-                                    Container(
-                                      height: 20,
-                                      width: 20,
-                                      decoration: const BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        gradient: AppColors.linearGradient,
-                                      ),
-                                      child: GestureDetector(
+                                    const SizedBox(width: 5),
+                                    GestureDetector(
+                                      onTap: () async {
+                                        // HapticFeedback.lightImpact();
+                                        cartProvider.addItem(cartItem);
+                                      },
+                                      child: Container(
+                                        height: 30,
+                                        width: 30,
+                                        decoration: const BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          gradient: AppColors.linearGradient,
+                                        ),
                                         child: const Icon(TablerIcons.plus,
                                             size: 15, color: AppColors.white),
-                                        onTap: () async {
-                                          HapticFeedback.lightImpact();
-                                          final updatedCartItem = CartItemModel(
-                                            id: cartItem.id,
-                                            productId: widget.food.id,
-                                            quantity: 1,
-                                            itemType: 'FOOD',
-                                            status: 1,
-                                            deleted: false,
-                                            dateCreation: DateTime.now(),
-                                            dateEdition: DateTime.now(),
-                                            productPrice: widget.food.price,
-                                            totalAmount: widget.food.price,
-                                            dish: widget.food,
-                                          );
-
-                                          try {
-                                            await _apiService
-                                                .addToCart(updatedCartItem);
-                                            cartProvider.addItem(cartItem);
-                                          } catch (e) {
-                                            debugPrint(
-                                                'Erreur lors de la mise à jour du panier: $e');
-                                          }
-                                        },
                                       ),
                                     ),
                                   ],
@@ -278,7 +271,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                                     size: 15, color: AppColors.white),
                               ),
                               onPressed: () {
-                                HapticFeedback.lightImpact();
+                                // HapticFeedback.lightImpact();
                               },
                             ),
                           );
@@ -308,8 +301,17 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
             ),
             child: PrimaryButton(
               icon: TablerIcons.shopping_cart_plus,
-              onPressed: () {
-                HapticFeedback.lightImpact();
+              onPressed: () async {
+                // HapticFeedback.lightImpact();
+                final updatedCartItem = createCartItem(id: currentCartItem?.id);
+
+                try {
+                  await _apiService.addToCart(updatedCartItem);
+                  //initialQuantity = 0;
+                  Navigator.pop(context);
+                } catch (e) {
+                  debugPrint('Erreur lors de la mise à jour du panier: $e');
+                }
               },
               text: 'Ajouter au panier',
             ),

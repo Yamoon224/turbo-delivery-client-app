@@ -5,6 +5,8 @@ class Endpoints {
       'http://147.79.101.226:8080/api/serve/file/';
   static const String baseUrlFileServeCustomer =
       'http://147.79.101.226:8001/api/serve/file/';
+  static const String baseUrlResto =
+      'http://147.79.101.226:8080/api/V1/turbo/resto';
   static const String stepOne = '/user/register/step/one';
   static const String stepTwo = '/user/register/step/two';
   static const String stepThree = '/user/register/step/three';
@@ -21,8 +23,16 @@ class Endpoints {
   static const String getAllFood = '/resto/get/all/food';
   static const String getFoodByRestaurant = '/resto/get/plat/by';
   static const String addToCart = '/commande/add/cart';
+  static const String updateCart = '/commande/user/update/cart';
   static const String getCart = '/commande/cart';
   static const String getAddressEnums = '/commande/address/enums';
+  static const String addAddress = '/commande/address/add';
+  static const String addRecipient = '/commande/recipient/add';
+  static const String payMethodEnums = '/commande/paymethod/enums';
+  static const String createOrder = '/commande/create/order';
+  static const String getAllPrice = '/plat/all/price';
+  static const String getAddress = '/commande/get/address';
+  static const String getRecipients = '/commande/get/recipients';
   // Ajoutez d'autres endpoints ici
 
 //C.RESTAURANT ENDPOINT

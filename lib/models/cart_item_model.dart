@@ -54,4 +54,32 @@ class CartItemModel {
   void attachDish(DishModel dish) {
     this.dish = dish;
   }
+
+  CartItemModel copyWith({
+    String? id,
+    int? status,
+    bool? deleted,
+    DateTime? dateCreation,
+    DateTime? dateEdition,
+    String? productId,
+    int? quantity,
+    int? productPrice,
+    int? totalAmount,
+    String? itemType,
+    DishModel? dish,
+  }) {
+    return CartItemModel(
+      id: id ?? this.id,
+      status: status ?? this.status,
+      deleted: deleted ?? this.deleted,
+      dateCreation: dateCreation ?? this.dateCreation,
+      dateEdition: dateEdition ?? this.dateEdition,
+      productId: productId ?? this.productId,
+      quantity: quantity ?? this.quantity,
+      productPrice: productPrice ?? this.productPrice,
+      totalAmount: totalAmount ?? this.totalAmount,
+      itemType: itemType ?? this.itemType,
+      dish: dish ?? this.dish,
+    );
+  }
 }
