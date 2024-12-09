@@ -145,6 +145,24 @@ class _HomeContainerState extends State<HomeContainer> {
     super.initState();
     Provider.of<RestaurantProvider>(context, listen: false).getListOfRestaurants();
     //
+    /*
+ final dishProvider = Provider.of<DishProvider>(context, listen: false);
+  dishProvider.fetchDishes().then((dishes) {
+    setState(() {
+      _allItems.addAll(dishes.map((dish) {
+        return {
+          "title": dish.libelle,
+          "vendor": dish.restaurant.nomEtablissement,
+          "duration": dish.cookTime,
+          "imagePath": dish.imageUrl,
+          "type": "food",
+        };
+      }).toList());
+    });
+  });
+}
+
+     */
   }
 
   @override
@@ -326,7 +344,7 @@ class _HomeContainerState extends State<HomeContainer> {
         children: [
           ClipRRect(
             borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
-            child: Image.asset(
+            child: Image.asset( //network
               item["imagePath"],
               width: double.infinity,
               height: 120,
