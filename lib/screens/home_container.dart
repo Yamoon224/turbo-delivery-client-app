@@ -1,9 +1,14 @@
 // lib/screens/home_screen.dart
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:provider/provider.dart';
+import '../providers/restaurant_provider.dart';
 import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
+import '../utils/get_file_path.dart';
 import '../widgets/search_text_field.dart';
 
 class HomeContainer extends StatefulWidget {
@@ -17,18 +22,20 @@ class _HomeContainerState extends State<HomeContainer> {
   int _selectedIndex = 0;
   bool _showPromotionBanner = true;
 
-  // Ajoutez cette liste au début de la classe _HomeContainerState
-  final List<Map<String, String>> _partners = [
-    {"name": "Agha", "logo": "assets/images/agha.png"},
+  //waiting
+ final List<Map<String, String>> _partners = [
+    /*{"name": "Agha", "logo": "assets/images/agha.png"},
     {"name": "DIA Fashion", "logo": "assets/images/diapic.png"},
     // {"name": "Carrefour", "logo": "assets/images/carrefour.png"},
-    // {"name": "Burger King", "logo": "assets/images/burgerking.png"},
+    // {"name": "Burger King", "logo": "assets/images/burgerking.png"},*/
   ];
+
+ //besoin de la liste des plats
 
   // Combinez les listes d'articles alimentaires et non alimentaires
   final List<Map<String, dynamic>> _allItems = [
     // Articles alimentaires
-    {
+    /*{
       "title": "Espeto de frango avec bacon",
       "vendor": "Agha",
       "duration": "45 min",
@@ -69,9 +76,9 @@ class _HomeContainerState extends State<HomeContainer> {
       "duration": "25 min",
       "imagePath": "assets/images/food1.png",
       "type": "food"
-    },
+    },*/
     // Articles non alimentaires
-    {
+    /*{
       "title": "Sandales en cuir couleur jaune",
       "vendor": "Agha",
       "price": "10000 FCFA",
@@ -119,7 +126,7 @@ class _HomeContainerState extends State<HomeContainer> {
       "duration": "Limitée",
       "imagePath": "assets/images/shoes.jpg",
       "type": "pub"
-    },
+    },*/
   ];
 
   void _onItemTapped(int index) {
@@ -133,10 +140,16 @@ class _HomeContainerState extends State<HomeContainer> {
     //     break;
     // }
   }
+  @override
+  void initState() {
+    super.initState();
+    Provider.of<RestaurantProvider>(context, listen: false).getListOfRestaurants();
+    //
+  }
 
   @override
   Widget build(BuildContext context) {
-    _allItems.shuffle();
+    _allItems.shuffle(); // Mélanger les éléments de _allItems
 
     return Column(
       children: [
@@ -239,7 +252,7 @@ class _HomeContainerState extends State<HomeContainer> {
             ),
             child: Row(
               children: [
-                Image.asset(
+                Image.network(
                   logoPath,
                   width: 21,
                   height: 21,
@@ -270,6 +283,11 @@ class _HomeContainerState extends State<HomeContainer> {
   }
 
   Widget _buildProductGrid() {
+    if (_allItems.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.only(top: 100.0, bottom: 0.0), // Add top and bottom padding
+        child:Center(child: Text('Aucune offre disponible.')));
+    }
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
@@ -416,8 +434,28 @@ class _HomeContainerState extends State<HomeContainer> {
           child: TextButton(
             onPressed: () {
               // Ajouter la logique pour ouvrir la section shopping
+
+              ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                  content: Row(
+                  children: [
+                  const Icon(TablerIcons.info_circle, color: AppColors.white),
+              const SizedBox(width: 20),
+              Text(
+              "Ce service sera disponible prochainement !",
+              style: AppTextStyles.body(
+              color:AppColors.white,
+    fontWeight: "medium",
+    ),
+    ),
+    ],
+    ),
+    ),
+    );
             },
-            child: Text('Ouvrir',
+            child: Text(
+                'Bientôt',
+                //'Ouvrir',
                 style: AppTextStyles.body(
                     size: "text4", fontWeight: "bold", color: AppColors.white)),
           ),
@@ -540,19 +578,38 @@ class _HomeContainerState extends State<HomeContainer> {
   }
 
   Widget _buildVendorList() {
+    final restaurantProvider = Provider.of<RestaurantProvider>(context);
+    final restaurants = restaurantProvider.restaurants;
+    // Waiting
+    final lastTwoRestaurants = restaurants.sublist(
+      max(0, restaurants.length - 2),
+      restaurants.length,
+    );
+
+// Créer une liste de partenaires à partir des restaurants
+    final List<Map<String, String>> _partners = lastTwoRestaurants.map((restaurant) {
+      return {
+        "name": restaurant.nomEtablissement,
+        "logo": restaurant.logo,
+      };
+    }).toList();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
           height: 40,
           child: ListView.builder(
+
             scrollDirection: Axis.horizontal,
             itemCount: _partners.length,
             itemBuilder: (context, index) {
               return Padding(
                 padding: const EdgeInsets.only(right: 10),
                 child: _buildVendorItem(
-                    _partners[index]["name"]!, _partners[index]["logo"]!),
+                    _partners[index]["name"]!,
+              getFilePath(
+                  _partners[index]["logo"]!)
+                ),
               );
             },
           ),
