@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:turbodeliveryclient/utils/constants.dart';
 
 import '../models/cart_item_model.dart';
 import '../models/dish_model.dart';
@@ -37,7 +38,7 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   Future<void> _loadCart() async {
-    await Provider.of<CartProvider>(context, listen: false)
+    await Provider.of<CartProvider>(navigatorKey.currentContext!, listen: false)
         .loadCartFromServer();
   }
 
@@ -47,9 +48,14 @@ class _CartScreenState extends State<CartScreen> {
       appBar: AppBar(
         title: const Text('Mon panier'),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh),
-            onPressed: _loadCart,
+          Consumer<CartProvider>(
+            builder: (context, cart, child) => Visibility(
+              visible: cart.items.isNotEmpty,
+              child: IconButton(
+                icon: const Icon(TablerIcons.trash),
+                onPressed: () => _showClearCartDialog(context),
+              ),
+            ),
           ),
         ],
       ),
@@ -176,6 +182,7 @@ class _CartScreenState extends State<CartScreen> {
                 ),
                 const SizedBox(height: 16),
                 PrimaryButton(
+                  animate: true,
                   onPressed: () async {
                     if (!mounted) return;
                     Navigator.pushNamed(context, AppRoutes.caissescreen);
@@ -337,6 +344,82 @@ class _CartScreenState extends State<CartScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Future<void> _showClearCartDialog(BuildContext context) async {
+    return showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return Dialog(
+          insetPadding: const EdgeInsets.symmetric(horizontal: 16),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                GradientText(
+                  "Vider le panier",
+                  style: AppTextStyles.body(fontWeight: "bold", size: "text4"),
+                ),
+                const SizedBox(height: 20),
+                Container(
+                  height: 32,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: AppColors.lightGreen.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: Center(
+                    child: Text(
+                      "Voulez-vous vraiment vider votre panier ?",
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.body(size: "text7"),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: PrimaryButton(
+                        text: "Annuler",
+                        gradient: const LinearGradient(
+                          colors: [Colors.grey, Colors.grey],
+                        ),
+                        onPressed: () => Navigator.of(context).pop(),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: PrimaryButton(
+                        text: "Confirmer",
+                        onPressed: () async {
+                          try {
+                            await _apiService.clearCart();
+                            Provider.of<CartProvider>(
+                              navigatorKey.currentContext!,
+                              listen: false,
+                            ).clearCart();
+                            if (!mounted) return;
+                            Navigator.of(context).pop();
+                          } catch (e) {
+                            debugPrint(
+                                'Erreur lors de la suppression du panier: $e');
+                          }
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

@@ -11,6 +11,7 @@ import '../services/api_service.dart';
 import '../services/storage_service.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
+import '../utils/constants.dart';
 import '../utils/get_file_path.dart';
 import '../widgets/custom_loading_overlay.dart';
 import '../widgets/settings_container.dart';
@@ -33,7 +34,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
   UserModel? user;
-  UserProvider userProvider = UserProvider();
+
   final _storageService = StorageService();
   final apiService = ApiService(UserRepository(ApiClient()));
   String _currentAddress = 'Chargement...';
@@ -115,11 +116,21 @@ class _HomeScreenState extends State<HomeScreen> {
       await _checkToken();
       await getUserInfo();
 
+      // Vérifier si l'utilisateur est nul après getUserInfo
+      final userProvider = Provider.of<UserProvider>(context, listen: false);
+      if (userProvider.user == null && mounted) {
+        Navigator.of(context).pushReplacementNamed(AppRoutes.signin);
+        return;
+      }
+
       setState(() {
         _isLoading = false;
       });
       await _getCurrentLocation();
     } catch (e) {
+      if (mounted) {
+        Navigator.of(context).pushReplacementNamed(AppRoutes.signin);
+      }
       setState(() {
         _isLoading = false;
       });
@@ -128,7 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> getUserInfo() async {
-    user = await apiService.getUserProfile();
+    await apiService.getUserProfile();
   }
 
   Future<void> _checkToken() async {
@@ -142,6 +153,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    UserProvider userProvider =
+        Provider.of<UserProvider>(context, listen: true);
+
     return Scaffold(
       drawer: _buildDrawer(),
       appBar: _buildAppBar(),
@@ -173,6 +187,8 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   AppBar _buildAppBar() {
+    UserProvider userProvider =
+        Provider.of<UserProvider>(context, listen: true);
     if (_isLoading) {
       return AppBar(
         title: Shimmer.fromColors(
@@ -231,7 +247,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Bonjour, ${user?.prenoms}',
+                      Text('Bonjour, ${userProvider.user?.prenoms}',
                           style: AppTextStyles.body(size: "text4")),
                       const SizedBox(height: 4), // Ajout d'un espace vertical
                       Row(
@@ -257,8 +273,8 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
       leading: Builder(
         builder: (BuildContext context) {
-          String? avatarUrl = user?.avatarUrl != null
-              ? getFilePathCustomer(user?.avatarUrl ?? '')
+          String? avatarUrl = userProvider.user?.avatarUrl != null
+              ? getFilePathCustomer(userProvider.user?.avatarUrl ?? '')
               : null;
           return GestureDetector(
             onTap: () {
@@ -267,9 +283,11 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Padding(
               padding: const EdgeInsets.only(left: 15),
               child: CircleAvatar(
-                backgroundImage: avatarUrl == null
-                    ? const AssetImage('assets/images/profil.jpeg')
-                    : NetworkImage(avatarUrl),
+                backgroundImage:
+                    avatarUrl == null ? null : NetworkImage(avatarUrl),
+                child: avatarUrl == null
+                    ? const Icon(TablerIcons.user, size: 30)
+                    : null,
               ),
             ),
           );
@@ -300,8 +318,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildDrawerHeader() {
-    String? avatarUrl = user?.avatarUrl != null
-        ? getFilePathCustomer(user?.avatarUrl ?? '')
+    UserProvider userProvider =
+        Provider.of<UserProvider>(context, listen: true);
+    String? avatarUrl = userProvider.user?.avatarUrl != null
+        ? getFilePathCustomer(userProvider.user?.avatarUrl ?? '')
         : null;
     return Container(
       height: 45,
@@ -322,17 +342,19 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Row(
         children: [
           CircleAvatar(
-            backgroundImage: avatarUrl == null
-                ? const AssetImage('assets/images/profil.jpeg')
-                : NetworkImage(avatarUrl),
+            backgroundImage: avatarUrl == null ? null : NetworkImage(avatarUrl),
+            child: avatarUrl == null
+                ? const Icon(TablerIcons.user, size: 30)
+                : null,
           ),
           const SizedBox(width: 10),
           Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(user?.nom ?? '', style: AppTextStyles.body()),
-              Text(user?.email ?? '', style: AppTextStyles.body(size: "text7")),
+              Text(userProvider.user?.nom ?? '', style: AppTextStyles.body()),
+              Text(userProvider.user?.email ?? '',
+                  style: AppTextStyles.body(size: "text7")),
             ],
           ),
         ],

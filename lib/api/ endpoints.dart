@@ -1,12 +1,17 @@
 class Endpoints {
   static const String baseUrl =
       'http://147.79.101.226:8001/api/V1/turbo/customer';
+  static const String baseUrlResto =
+      'http://147.79.101.226:8080/api/V1/turbo/resto';
+  static const String baseUrlFileServe =
+      'http://147.79.101.226:8080/api/serve/file/logo/';
   static const String baseUrlFileServeResto =
       'http://147.79.101.226:8080/api/serve/file/';
   static const String baseUrlFileServeCustomer =
       'http://147.79.101.226:8001/api/serve/file/';
-  static const String baseUrlResto =
-      'http://147.79.101.226:8080/api/V1/turbo/resto';
+  static const String baseUrlFileServeErp =
+      'http://147.79.101.226:8000/api/serve/file/';
+
   static const String stepOne = '/user/register/step/one';
   static const String stepTwo = '/user/register/step/two';
   static const String stepThree = '/user/register/step/three';
@@ -30,10 +35,12 @@ class Endpoints {
   static const String addRecipient = '/commande/recipient/add';
   static const String payMethodEnums = '/commande/paymethod/enums';
   static const String createOrder = '/commande/create/order';
+  static const String getOrder = '/commande/user/orders';
+  static const String getOrderDetails = '/commande/user/order';
   static const String getAllPrice = '/plat/all/price';
   static const String getAddress = '/commande/get/address';
   static const String getRecipients = '/commande/get/recipients';
-  // Ajoutez d'autres endpoints ici
+  static const String clearCart = '/commande/user/clean/cart/item';
 
 //C.RESTAURANT ENDPOINT
   static const String foodType = '/resto/get/collection';
@@ -43,9 +50,15 @@ class Endpoints {
   static const String filterFood = '/resto/plat/filter';
 
   static const String searchResto = '/resto/search';
-
-  static const String detailsResto =
-      '/resto/detail/dda6099a-4b8b-4617-8f1d-e16827a99523';
-
   static const String searchFoodInResto = '/resto/plat/search';
+  static const String detailsResto = '/resto/detail/';
+
+  static const String allPrice = '/plat/all/price';
+
+//C.FAVORY ENDPOINT
+  static const String addFav = '/favory/add';
+
+  static const String userFavList = '/favory/list';
+
+  static const String deleteRestoreFav = '/favory/delete/restore/';
 }

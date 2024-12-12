@@ -12,6 +12,7 @@ import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
 import '../utils/get_file_path.dart';
+import '../utils/snackbar_utils.dart';
 import '../widgets/custom_loading_overlay.dart';
 import '../widgets/gradient_text.dart';
 import '../widgets/primary_button.dart';
@@ -49,6 +50,17 @@ class _CaisseScreenState extends State<CaisseScreen>
   void _onSuivantPressed() async {
     if (_isLoading) return;
 
+    if (_thirdPartyInfo['addressId'] == null &&
+        _thirdPartyInfo['recipientId'] == null) {
+      SnackBarUtils.showCustomSnackBar(
+        context: context,
+        message:
+            'Veuillez renseigner une adresse de livraison ou un destinataire',
+        duration: const Duration(seconds: 3),
+      );
+      return;
+    }
+
     setState(() => _isLoading = true);
 
     try {
@@ -84,19 +96,26 @@ class _CaisseScreenState extends State<CaisseScreen>
 
       if (response != null) {
         Provider.of<CartProvider>(context, listen: false).clearCart();
-        Navigator.of(context).popUntil((route) => route.isFirst);
+
+        Navigator.of(context).pop();
+
+        SnackBarUtils.showSuccess(
+          context: context,
+          message: 'Votre commande a été créée avec succès !',
+        );
+
+        await Future.delayed(const Duration(milliseconds: 500));
+        Navigator.of(context).pushNamedAndRemoveUntil(
+            AppRoutes.homescreen, (route) => route.isFirst);
       } else {
         throw Exception('Erreur lors de la création de la commande');
       }
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Erreur: ${e.toString()}'),
-          backgroundColor: Colors.red,
-        ),
-      );
-    } finally {
+      print(e);
+      SnackBarUtils.showError(
+          context: context, message: (e as ValidationException).message);
       setState(() => _isLoading = false);
+      Navigator.of(context).pop();
     }
   }
 

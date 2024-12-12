@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:provider/provider.dart';
+import '../providers/user_provider.dart';
 import '../routes/app_routes.dart';
+import '../services/storage_service.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
+import '../utils/constants.dart';
+import '../utils/get_file_path.dart';
 import 'gradient_text.dart';
 import 'primary_button.dart';
 import 'secondary_button.dart';
@@ -16,12 +21,15 @@ class SettingsContainer extends StatefulWidget {
 
 class _SettingsContainerState extends State<SettingsContainer>
     with SingleTickerProviderStateMixin {
+  late final StorageService _storageService;
   late AnimationController _controller;
   late Animation<double> _animation;
 
   @override
   void initState() {
     super.initState();
+
+    _storageService = StorageService();
     _controller = AnimationController(
       duration: const Duration(milliseconds: 500),
       vsync: this,
@@ -31,6 +39,17 @@ class _SettingsContainerState extends State<SettingsContainer>
       curve: Curves.easeIn,
     );
     _controller.forward();
+  }
+
+  Future<void> _handleLogout() async {
+    await _storageService.deleteToken();
+    await _storageService.deleteRefreshToken();
+
+    Navigator.of(context).pop();
+    Navigator.of(context).pushNamedAndRemoveUntil(
+      AppRoutes.signin,
+      (route) => false,
+    );
   }
 
   @override
@@ -63,6 +82,9 @@ class _SettingsContainerState extends State<SettingsContainer>
   }
 
   Widget _buildUserInfo() {
+    UserProvider userProvider =
+        Provider.of<UserProvider>(context, listen: true);
+
     return Container(
       padding: const EdgeInsets.all(16),
       width: double.infinity,
@@ -81,22 +103,29 @@ class _SettingsContainerState extends State<SettingsContainer>
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const SizedBox(
-            height: 56,
-            width: 56,
+          SizedBox(
+            height: 80,
+            width: 80,
             child: CircleAvatar(
-              radius: 50,
-              backgroundImage: AssetImage('assets/images/profil.jpeg'),
+              backgroundColor: AppColors.lightGrey,
+              backgroundImage: userProvider.user?.avatarUrl != null
+                  ? NetworkImage(
+                      getFilePathCustomer(userProvider.user?.avatarUrl ?? ''),
+                    )
+                  : null,
+              child: userProvider.user?.avatarUrl == null
+                  ? const Icon(TablerIcons.user, size: 30)
+                  : null,
             ),
           ),
           const SizedBox(height: 5),
           Text(
-            "Sandrine Assi",
+            "${userProvider.user?.nom} ${userProvider.user?.prenoms}" ?? '',
             style: AppTextStyles.body(fontWeight: "bold", size: "text4"),
           ),
           const SizedBox(height: 10),
           Text(
-            "sadekbranding@gmail.com",
+            userProvider.user?.email ?? '',
             style: AppTextStyles.body(),
           ),
         ],
@@ -210,7 +239,7 @@ class _SettingsContainerState extends State<SettingsContainer>
                       child: PrimaryButton(
                         text: 'Continuer ',
                         onPressed: () {
-                          Navigator.of(context).pop();
+                          _handleLogout();
                         },
                       ),
                     ),

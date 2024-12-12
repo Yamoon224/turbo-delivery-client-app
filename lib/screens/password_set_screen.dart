@@ -24,22 +24,17 @@ class _PasswordSetScreenState extends State<PasswordSetScreen> {
   final ApiService _apiService = ApiService(UserRepository(ApiClient()));
   bool _obscureText = true;
   bool _isPasswordValid = true;
-  bool _hasMinLength = false;
-  bool _hasLetter = false;
-  bool _hasDigit = false;
-  bool _hasSpecialChar = false;
+  bool _hasLength = false;
+  bool _isNumeric = false;
   bool _showErrorMessage = false;
   bool _isLoading = false;
   bool _showSuccessMessage = false;
 
   void _validatePassword(String value) {
     setState(() {
-      _hasMinLength = value.length >= 8;
-      _hasLetter = RegExp(r'[A-Za-z]').hasMatch(value);
-      _hasDigit = RegExp(r'\d').hasMatch(value);
-      _hasSpecialChar = RegExp(r'[!@#$%^&*(),.?":{}|<>]').hasMatch(value);
-      _isPasswordValid =
-          _hasMinLength && _hasLetter && _hasDigit && _hasSpecialChar;
+      _hasLength = value.length == 4;
+      _isNumeric = RegExp(r'^[0-9]+$').hasMatch(value);
+      _isPasswordValid = _hasLength && _isNumeric;
     });
   }
 
@@ -61,6 +56,9 @@ class _PasswordSetScreenState extends State<PasswordSetScreen> {
       );
 
       try {
+        print("password : ${_passwordController.text}");
+        print(
+            "phoneNumber : ${Provider.of<UserProvider>(context, listen: false).user?.phoneNumber}");
         final response = await _apiService.setPassword(
             _passwordController.text,
             Provider.of<UserProvider>(context, listen: false)
@@ -179,7 +177,7 @@ class _PasswordSetScreenState extends State<PasswordSetScreen> {
                 children: [
                   const SizedBox(height: 200),
                   Text(
-                    "Au moins 8 caractères de chiffres et de lettres",
+                    "Entrez un code PIN à 4 chiffres",
                     style: AppTextStyles.body(color: AppColors.mediumGrey),
                     textAlign: TextAlign.center,
                   ),
@@ -189,8 +187,10 @@ class _PasswordSetScreenState extends State<PasswordSetScreen> {
                     obscureText: _obscureText,
                     style: AppTextStyles.body(),
                     onChanged: _validatePassword,
+                    keyboardType: TextInputType.number,
+                    maxLength: 4,
                     decoration: InputDecoration(
-                      hintText: "*********",
+                      hintText: "****",
                       hintStyle:
                           AppTextStyles.body(color: AppColors.mediumGrey),
                       filled: true,
@@ -239,12 +239,6 @@ class _PasswordSetScreenState extends State<PasswordSetScreen> {
                       ),
                     ),
                   ),
-                  // _buildCriteriaRow("Au moins 8 caractères", _hasMinLength),
-                  // _buildCriteriaRow("Au moins une lettre", _hasLetter),
-                  // _buildCriteriaRow("Au moins un chiffre", _hasDigit),
-                  // _buildCriteriaRow(
-                  //     "Au moins un caractère spécial", _hasSpecialChar),
-                  // const SizedBox(height: 20),
                   if (_showErrorMessage && !_isPasswordValid)
                     Container(
                       margin: const EdgeInsets.only(top: 20),

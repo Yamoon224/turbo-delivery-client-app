@@ -19,8 +19,7 @@ class CartProvider with ChangeNotifier {
       _isLoading = true;
       notifyListeners();
 
-      final cartData = await _apiService.getCart();
-      updateCartFromJson(cartData);
+      await _apiService.getCart();
     } catch (e) {
       print('Erreur lors du chargement du panier: $e');
     } finally {
@@ -272,6 +271,7 @@ class CartProvider with ChangeNotifier {
 
   void clearCart() {
     _items.clear();
+    _currentRestaurantId = null;
     notifyListeners();
   }
 }

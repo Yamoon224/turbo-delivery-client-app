@@ -5,6 +5,7 @@ import '../models/restaurant_model.dart';
 import '../screens/account_screen.dart';
 import '../screens/add_destination_information_screen.dart';
 import '../screens/add_position_screen.dart';
+import '../screens/all_restaurants_screen.dart';
 import '../screens/caisse_screen.dart';
 import '../screens/cancel_order_screen.dart';
 import '../screens/cart_screen.dart';
@@ -91,6 +92,7 @@ class AppRoutes {
   static const String firststepresetpassword = '/firststepresetpassword';
   static const String secondstepresetpassword = '/secondstepresetpassword';
   static const String finalstepresetpassword = '/finalstepresetpassword';
+  static const String allrestaurantsscreen = '/allrestaurantsscreen';
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
       case splash:
@@ -207,7 +209,10 @@ class AppRoutes {
       case ratescreen:
         return _createRoute(const RateScreen());
       case orderdonescreen:
-        return _createRoute(const OrderDoneScreen());
+        final args = settings.arguments as Map<String, dynamic>;
+        return _createRoute(OrderDoneScreen(
+          orderId: args['orderId'],
+        ));
       case createshopscreen:
         return _createRoute(const CreateShopScreen());
       case firststepresetpassword:
@@ -216,6 +221,8 @@ class AppRoutes {
         return _createRoute(const SecondStepResetPassword());
       case finalstepresetpassword:
         return _createRoute(const FinalStepResetPassword());
+      case allrestaurantsscreen:
+        return _createRoute(const AllRestaurantsScreen());
       default:
         return MaterialPageRoute(
           builder: (_) => Scaffold(

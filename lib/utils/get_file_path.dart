@@ -35,6 +35,11 @@ String getFilePathCustomer(String apiPath) {
   return Endpoints.baseUrlFileServeCustomer + fileName;
 }
 
+String getFilePathErp(String apiPath) {
+  final String fileName = extractFileName(apiPath);
+  return Endpoints.baseUrlFileServeErp + fileName;
+}
+
 /*
   String extractFileName(String? path) {
     if (path == null || path.isEmpty) return '';

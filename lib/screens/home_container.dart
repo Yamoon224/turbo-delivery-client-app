@@ -1,16 +1,28 @@
 // lib/screens/home_screen.dart
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:provider/provider.dart';
 import 'package:turbodeliveryclient/providers/user_provider.dart';
+import 'package:turbodeliveryclient/widgets/primary_button.dart';
+import '../api/api_client.dart';
+import '../models/dish_model.dart';
+import '../models/order_model.dart';
 import '../providers/cart_provider.dart';
+import '../repositories/user_repository.dart';
 import '../routes/app_routes.dart';
+import '../services/api_service.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
+import '../utils/get_file_path.dart';
+import '../widgets/gradient_text.dart';
 import '../widgets/search_text_field.dart';
 import 'package:shimmer/shimmer.dart';
 
 class HomeContainer extends StatefulWidget {
+  static final GlobalKey<_HomeContainerState> globalKey = GlobalKey();
+
   final bool isLoading;
   const HomeContainer({super.key, required this.isLoading});
 
@@ -18,9 +30,16 @@ class HomeContainer extends StatefulWidget {
   State<HomeContainer> createState() => _HomeContainerState();
 }
 
-class _HomeContainerState extends State<HomeContainer> {
+class _HomeContainerState extends State<HomeContainer>
+    with SingleTickerProviderStateMixin {
   int _selectedIndex = 0;
   bool _showPromotionBanner = true;
+  final ApiService _apiService = ApiService(UserRepository(ApiClient()));
+  bool _isLoading = false;
+
+  // Ajoutez ces variables
+  List<OrderModel> _currentOrders = [];
+  bool _isLoadingOrders = true;
 
   // Ajoutez cette liste au début de la classe _HomeContainerState
   final List<Map<String, String>> _partners = [
@@ -127,6 +146,26 @@ class _HomeContainerState extends State<HomeContainer> {
     },
   ];
 
+  late AnimationController _controller;
+  late Animation<double> _animation;
+
+  @override
+  void initState() {
+    super.initState();
+    loadCurrentOrders();
+    _controller = AnimationController(
+      duration: const Duration(seconds: 3),
+      vsync: this,
+    )..repeat();
+    _animation = Tween<double>(begin: -1.0, end: 2.0).animate(_controller);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   void _onItemTapped(int index) {
     setState(() {
       _selectedIndex = index;
@@ -141,12 +180,6 @@ class _HomeContainerState extends State<HomeContainer> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.isLoading) {
-      return _buildShimmerEffect();
-    }
-
-    _allItems.shuffle();
-
     return Column(
       children: [
         Expanded(
@@ -170,6 +203,10 @@ class _HomeContainerState extends State<HomeContainer> {
                     ),
                   ),
                   const SizedBox(height: 10),
+                  widget.isLoading
+                      ? _buildCommandeEnCoursAvecShimmer()
+                      : _buildCommandeAvecEffetMiroir(),
+                  const SizedBox(height: 5),
                   _buildCategoryList(),
                   const SizedBox(height: 10),
                   _buildVendorList(),
@@ -281,79 +318,131 @@ class _HomeContainerState extends State<HomeContainer> {
   }
 
   Widget _buildProductGrid() {
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio:
-            0.85, // Ajuster le ratio pour s'adapter à la nouvelle hauteur
-        crossAxisSpacing: 10,
-        mainAxisSpacing: 10,
-      ),
-      itemCount: _allItems.length,
-      itemBuilder: (context, index) => _buildProductGridItem(_allItems[index]),
+    if (_isLoading) {
+      return GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          childAspectRatio: 0.85,
+          crossAxisSpacing: 10,
+          mainAxisSpacing: 10,
+        ),
+        itemCount: 6, // Nombre d'éléments shimmer
+        itemBuilder: (context, index) => _buildShimmerGridItem(),
+      );
+    }
+
+    return FutureBuilder<List<DishModel>>(
+      future: _apiService.getAllFood(),
+      builder: (context, snapshot) {
+        if (snapshot.connectionState == ConnectionState.waiting) {
+          return _buildShimmerGrid();
+        }
+
+        if (snapshot.hasError) {
+          return Center(
+            child: Text(
+              "Une erreur s'est produite lors du chargement des plats",
+              style: AppTextStyles.body(color: AppColors.lightRed),
+            ),
+          );
+        }
+
+        if (!snapshot.hasData || snapshot.data!.isEmpty) {
+          return Center(
+            child: Text(
+              "Aucun plat disponible",
+              style: AppTextStyles.body(color: AppColors.mediumGrey),
+            ),
+          );
+        }
+
+        final dishes = snapshot.data!;
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            childAspectRatio: 0.85,
+            crossAxisSpacing: 10,
+            mainAxisSpacing: 10,
+          ),
+          itemCount: dishes.length,
+          itemBuilder: (context, index) => _buildProductGridItem(dishes[index]),
+        );
+      },
     );
   }
 
-  Widget _buildProductGridItem(Map<String, dynamic> item) {
-    if (item["type"] == "pub") {
-      return _buildPubItem(item);
-    }
-    return Container(
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.4),
-            spreadRadius: 2,
-            blurRadius: 5,
-            offset: const Offset(0, 0),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          ClipRRect(
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
-            child: Image.asset(
-              item["imagePath"],
-              width: double.infinity,
-              height: 120,
-              fit: BoxFit.cover,
+  Widget _buildProductGridItem(DishModel dish) {
+    return GestureDetector(
+      onTap: () {
+        Navigator.pushNamed(
+          context,
+          AppRoutes.fooddetailscreen,
+          arguments: dish,
+        );
+      },
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.grey.withOpacity(0.4),
+              spreadRadius: 2,
+              blurRadius: 5,
+              offset: const Offset(0, 0),
             ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.all(8.0), // Réduire le padding
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  Text(
-                    item["title"],
-                    style: AppTextStyles.body(size: "text7"),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  const SizedBox(height: 4), // Réduire l'espace vertical
-                  _buildItemInfo(TablerIcons.building_store, item["vendor"]),
-                  const SizedBox(height: 2), // Réduire l'espace vertical
-                  _buildItemInfo(
-                      item["type"] == "food"
-                          ? TablerIcons.clock
-                          : TablerIcons.coins,
-                      item["type"] == "food"
-                          ? item["duration"]
-                          : item["price"]),
-                ],
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            ClipRRect(
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(10)),
+              child: Image.network(
+                getFilePathResto(dish.imageUrl),
+                width: double.infinity,
+                height: 120,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    width: double.infinity,
+                    height: 120,
+                    color: Colors.grey[300],
+                    child: const Icon(Icons.error),
+                  );
+                },
               ),
             ),
-          ),
-        ],
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.all(8.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    Text(
+                      dish.libelle,
+                      style: AppTextStyles.body(size: "text7"),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    const SizedBox(height: 4),
+                    _buildItemInfo(TablerIcons.building_store,
+                        dish.restaurant.nomEtablissement),
+                    const SizedBox(height: 2),
+                    _buildItemInfo(TablerIcons.clock, "${dish.cookTime} min"),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -755,6 +844,278 @@ class _HomeContainerState extends State<HomeContainer> {
           ),
         ),
       ],
+    );
+  }
+
+  Widget _buildShimmerGridItem() {
+    return Shimmer.fromColors(
+      baseColor: Colors.grey[300]!,
+      highlightColor: Colors.grey[100]!,
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.grey.withOpacity(0.2),
+              spreadRadius: 1,
+              blurRadius: 2,
+            ),
+          ],
+        ),
+        child: Column(
+          children: [
+            Container(
+              height: 120,
+              color: Colors.white,
+            ),
+            Padding(
+              padding: const EdgeInsets.all(8.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    height: 12,
+                    width: double.infinity,
+                    color: Colors.white,
+                  ),
+                  const SizedBox(height: 8),
+                  Container(
+                    height: 10,
+                    width: 100,
+                    color: Colors.white,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildShimmerGrid() {
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 2,
+        childAspectRatio: 0.85,
+        crossAxisSpacing: 10,
+        mainAxisSpacing: 10,
+      ),
+      itemCount: 6,
+      itemBuilder: (context, index) => _buildShimmerGridItem(),
+    );
+  }
+
+  Widget _buildCommandeEnCoursAvecShimmer() {
+    return Shimmer.fromColors(
+      baseColor: Colors.grey[300]!,
+      highlightColor: Colors.grey[100]!,
+      child: Container(
+        // height: 63,
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        margin: const EdgeInsets.symmetric(vertical: 5),
+        decoration: BoxDecoration(
+          color: Colors.grey.withOpacity(0.2),
+          borderRadius: BorderRadius.circular(15),
+        ),
+        child: Row(
+          children: [
+            Container(
+              height: 48,
+              width: 48,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(15),
+                color: Colors.white, // Placeholder couleur
+              ),
+            ),
+            const SizedBox(width: 15),
+            Expanded(
+              child: Container(
+                height: 16,
+                color: Colors.white, // Placeholder pour le texte
+              ),
+            ),
+            const SizedBox(width: 10),
+            Container(
+              height: 35,
+              width: 80,
+              color: Colors.white, // Placeholder pour le bouton
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCommandeAvecEffetMiroir() {
+    if (_currentOrders.isEmpty) {
+      return const SizedBox.shrink();
+    }
+
+    return GestureDetector(
+      onTap: () {
+        if (_currentOrders.length == 1) {
+          Navigator.pushNamed(context, AppRoutes.orderdonescreen, arguments: {
+            'orderId': _currentOrders.first.id,
+          });
+        } else {
+          _showOrdersBottomSheet();
+        }
+      },
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: Shimmer.fromColors(
+              baseColor: Colors.grey[300]!.withOpacity(0.5),
+              highlightColor: Colors.grey[100]!.withOpacity(0.5),
+              child: Container(
+                width: 120,
+                height: 24,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(15),
+                ),
+              ),
+            ),
+          ),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(15),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  height: 48,
+                  width: 48,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(15),
+                    image: const DecorationImage(
+                      image: AssetImage('assets/images/burger.png'),
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 15),
+                Expanded(
+                  child: Text(
+                    _currentOrders.length == 1
+                        ? "Commande #${_currentOrders.first.id}"
+                        : "Vous avez ${_currentOrders.length} commandes",
+                    style: AppTextStyles.body(),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: PrimaryButton(
+                    height: 35,
+                    onPressed: () {
+                      if (_currentOrders.length == 1) {
+                        Navigator.pushNamed(context, AppRoutes.orderdonescreen,
+                            arguments: {
+                              'orderId': _currentOrders.first.id,
+                            });
+                      } else {
+                        _showOrdersBottomSheet();
+                      }
+                    },
+                    text: _currentOrders.length == 1 ? "Détails" : "Afficher",
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> loadCurrentOrders() async {
+    if (!mounted) return;
+
+    setState(() => _isLoadingOrders = true);
+    try {
+      final orders = await _apiService.getOrder();
+      if (!mounted) return;
+
+      setState(() {
+        _currentOrders = orders;
+        _isLoadingOrders = false;
+      });
+    } catch (e) {
+      debugPrint('Erreur lors du chargement des commandes: $e');
+      if (!mounted) return;
+
+      setState(() {
+        _isLoadingOrders = false;
+      });
+    }
+  }
+
+  void _showOrdersBottomSheet() {
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (context) => Container(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              "Vos commandes en cours",
+              style: AppTextStyles.body(size: "text5", fontWeight: "bold"),
+            ),
+            const SizedBox(height: 16),
+            Expanded(
+              child: ListView.builder(
+                itemCount: _currentOrders.length,
+                itemBuilder: (context, index) {
+                  final order = _currentOrders[index];
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Container(
+                      height: 40,
+                      width: 40,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(8),
+                        image: const DecorationImage(
+                          image: AssetImage('assets/images/burger.png'),
+                          fit: BoxFit.cover,
+                        ),
+                      ),
+                    ),
+                    title: Text("Commande #${order.id}",
+                        style: AppTextStyles.body(fontWeight: "bold")),
+                    subtitle: Text(order.orderState.toString(),
+                        style: AppTextStyles.body()),
+                    trailing: GradientText(
+                        "${order.totalAmount.toString()} F CFA",
+                        style: AppTextStyles.body(
+                            fontWeight: "bold", size: "text5")),
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.pushNamed(
+                        context,
+                        AppRoutes.orderdonescreen,
+                        arguments: {
+                          'orderId': order.id,
+                        },
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

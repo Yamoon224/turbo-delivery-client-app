@@ -3,11 +3,19 @@ import 'package:provider/provider.dart';
 
 import '../models/address_model.dart';
 import '../models/cart_item_model.dart';
+import '../models/dish_type_model.dart';
+import '../models/order_model.dart';
 import '../models/recipient_model.dart';
 import '../models/restaurant_model.dart';
 import '../models/user_model.dart';
 import '../providers/cart_provider.dart';
 import '../providers/restaurant_provider.dart';
+import 'package:flutter/cupertino.dart';
+
+import '../api/api_client.dart';
+import '../models/cart_item_model.dart';
+import '../models/dish_model.dart';
+import '../providers/cart_provider.dart';
 import '../providers/user_provider.dart';
 import '../repositories/user_repository.dart';
 import '../utils/constants.dart';
@@ -61,6 +69,14 @@ class ApiService {
         Provider.of<UserProvider>(navigatorKey.currentContext!, listen: false);
 
     response = await _userRepository.createUser(userData);
+    userProvider.updateUserFromJson(response);
+    return response;
+  }
+
+  Future<Map<String, dynamic>> updateProfile(Map<String, dynamic> data) async {
+    final userProvider =
+        Provider.of<UserProvider>(navigatorKey.currentContext!, listen: false);
+    final response = await _userRepository.updateProfile(data);
     userProvider.updateUserFromJson(response);
     return response;
   }
@@ -127,12 +143,19 @@ class ApiService {
   }
 
 //RESTAURANTS
-  Future<List> getFoodType() async {
-    return await _userRepository.getfoodType();
+  Future<List<DishTypeModel>> getFoodType() async {
+    final response = await _userRepository.getfoodType();
+    return response
+        .map((dishTypeJson) =>
+            DishTypeModel.fromJson(dishTypeJson as Map<String, dynamic>))
+        .toList();
   }
 
-  Future<List> filterFood() async {
+  /*Future<List> filterFood() async {
     return await _userRepository.filterFood();
+  }*/
+  Future<List<DishModel>> filterFood(Map<String, dynamic> filterData) async {
+    return await _userRepository.filterFood(filterData);
   }
 
   Future<List<DishModel>> getAllFood() async {
@@ -150,6 +173,10 @@ class ApiService {
       debugPrint('Erreur lors de la récupération des plats : $e');
       rethrow;
     }
+  }
+
+  Future<List> allPrice() async {
+    return await _userRepository.allPrice();
   }
 
   Future<List<RestaurantModel>> getListOfRestaurants() async {
@@ -217,8 +244,20 @@ class ApiService {
     }
   }
 
-  Future<Map<String, dynamic>> getCart() async {
-    return await _userRepository.getCart();
+  Future<CartItemModel> getCart() async {
+    final response = await _userRepository.getCart();
+    final cartProvider =
+        Provider.of<CartProvider>(navigatorKey.currentContext!, listen: false);
+    cartProvider.updateCartFromJson(response);
+    return CartItemModel.fromJson(response);
+  }
+
+  Future<void> clearCart() async {
+    final response = await _userRepository.clearCart();
+
+    final cartProvider =
+        Provider.of<CartProvider>(navigatorKey.currentContext!, listen: false);
+    cartProvider.clearCart();
   }
 
   Future<List> getAddressEnums() async {
@@ -258,6 +297,17 @@ class ApiService {
     return await _userRepository.createOrder(orderData);
   }
 
+  Future<List<OrderModel>> getOrder() async {
+    print("getOrder");
+    final response = await _userRepository.getOrder();
+    print("response: $response");
+    return response;
+  }
+
+  Future<Map<String, dynamic>> getOrderDetails(String orderId) async {
+    return await _userRepository.getOrderDetails(orderId);
+  }
+
   /*
   Future<List> getListOfRestaurants() async {
     return await _userRepository.getListOfRestaurants();
@@ -267,6 +317,43 @@ class ApiService {
     return await _userRepository.getListOfRestaurants();
   }
 */
+
+  //C.FAV SERVICE
+  Future<List<RestaurantModel>> getListUserFavapi() async {
+    try {
+      final response = await _userRepository.getListUserFavrepo();
+      return response;
+    } catch (error) {
+      print("Erreur lors du get liste de user fav : $error");
+      return [];
+    }
+  }
+
+  Future<List<dynamic>> updateRestoFav(
+      String myfavrestoId, bool satutAddDel) async {
+    await _userRepository.updateRestoFav(myfavrestoId, satutAddDel);
+    return [];
+  }
+
+  Future<List<dynamic>> deleteRestoreUserFav(String myfavrestoId) async {
+    await _userRepository.deleteRestoreUserFav(myfavrestoId);
+    return [];
+  }
+
+  Future<List<dynamic>> addFav(String myfavrestoId) async {
+    try {
+      await _userRepository.addFav(myfavrestoId);
+      print("userrepoadding");
+
+      return [myfavrestoId];
+    } catch (error) {
+      print("Error adding favorite: $myfavrestoId, ${[
+        myfavrestoId
+      ]}  et  $error");
+
+      return [];
+    }
+  }
 
 // Récupère le profil de l'utilisateur
   // Future<User> getUserProfile() async {

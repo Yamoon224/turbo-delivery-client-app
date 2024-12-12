@@ -53,22 +53,36 @@ class _AddPositionScreenState extends State<AddPositionScreen> {
   // Ajout d'une variable pour suivre si une adresse a été enregistrée
   bool isAddressRegistered = false;
   bool _isLoading = false;
+  bool _isInitializing = true; // Nouvelle variable pour suivre l'initialisation
 
   @override
   void initState() {
     super.initState();
-    getAddressEnums();
-    getAddresses().then((_) {
-      if (addresses.isNotEmpty) {
-        // Afficher le bottomSheet après un court délai pour permettre l'initialisation
+    _initializeData();
+  }
+
+  Future<void> _initializeData() async {
+    try {
+      await Future.wait([
+        getAddressEnums(),
+        getAddresses(),
+        _getCurrentLocation(),
+      ]);
+
+      if (addresses.isNotEmpty && mounted) {
         Future.delayed(const Duration(milliseconds: 100), () {
           if (mounted) {
             _showBottomSheet();
           }
         });
       }
-    });
-    _getCurrentLocation();
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isInitializing = false;
+        });
+      }
+    }
   }
 
   Future<void> getAddressEnums() async {
@@ -93,24 +107,29 @@ class _AddPositionScreenState extends State<AddPositionScreen> {
         ),
       );
 
-      setState(() {
-        currentPosition = position;
-        // Mettre à jour la caméra immédiatement après avoir obtenu la position
-        if (mapController != null) {
-          mapController!.animateCamera(
-            CameraUpdate.newLatLngZoom(
-              LatLng(position.latitude, position.longitude),
-              15.0,
-            ),
-          );
-        }
-      });
+      if (mounted) {
+        setState(() {
+          currentPosition = position;
+          // Mettre à jour la caméra avec un zoom plus approprié
+          if (mapController != null) {
+            mapController!.animateCamera(
+              CameraUpdate.newLatLngZoom(
+                LatLng(position.latitude, position.longitude),
+                15.0, // Réduire le zoom pour une meilleure vue d'ensemble
+              ),
+            );
+          }
+        });
+      }
 
+      // Mettre à jour l'adresse avec la position actuelle
       await _updateAddress(LatLng(position.latitude, position.longitude));
     } catch (e) {
-      setState(() {
-        addressText = "Impossible d'obtenir la position";
-      });
+      if (mounted) {
+        setState(() {
+          addressText = "Impossible d'obtenir la position";
+        });
+      }
     }
   }
 
@@ -148,6 +167,15 @@ class _AddPositionScreenState extends State<AddPositionScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // Si currentPosition est null, on considère que c'est toujours en cours d'initialisation
+    // if (currentPosition == null) {
+    //   return const Scaffold(
+    //     body: Center(
+    //       child: CustomLoadingOverlay(),
+    //     ),
+    //   );
+    // }
+
     return Stack(
       children: [
         Scaffold(
@@ -157,9 +185,14 @@ class _AddPositionScreenState extends State<AddPositionScreen> {
           body: Stack(
             children: [
               GoogleMap(
-                initialCameraPosition: const CameraPosition(
-                  target: _center,
-                  zoom: 15.0,
+                myLocationEnabled: true,
+                mapToolbarEnabled: false,
+                initialCameraPosition: CameraPosition(
+                  target: currentPosition == null
+                      ? _center
+                      : LatLng(currentPosition!.latitude,
+                          currentPosition!.longitude),
+                  zoom: 18.0,
                 ),
                 onMapCreated: (GoogleMapController controller) {
                   mapController = controller;
@@ -257,22 +290,10 @@ class _AddPositionScreenState extends State<AddPositionScreen> {
               ),
 
               Positioned(
-                left: 213,
-                top: 128,
-                child: GestureDetector(
-                  onTap: () {
-                    showModalBottomSheet(
-                      context: context,
-                      isScrollControlled: true,
-                      backgroundColor: Colors.transparent,
-                      builder: (context) => StatefulBuilder(
-                        builder:
-                            (BuildContext context, StateSetter setModalState) {
-                          return _buildBottomSheetContent(setModalState);
-                        },
-                      ),
-                    );
-                  },
+                left: 0,
+                right: 0,
+                top: MediaQuery.of(context).size.height / 2 - 76,
+                child: Center(
                   child: Column(
                     children: [
                       AnimatedContainer(
@@ -304,43 +325,50 @@ class _AddPositionScreenState extends State<AddPositionScreen> {
                         ),
                       ),
                       const SizedBox(height: 10),
-                      Container(
-                        height: 66,
-                        width: 144,
-                        padding: const EdgeInsets.all(10),
-                        decoration: BoxDecoration(
-                          color: AppColors.white,
-                          borderRadius: BorderRadius.circular(15),
-                          boxShadow: [
-                            BoxShadow(
-                              color: AppColors.mediumGrey.withOpacity(0.2),
-                              offset: const Offset(0, 2),
-                              blurRadius: 2,
-                              spreadRadius: 1,
-                            ),
-                          ],
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Column(
-                              children: [
-                                Text(
-                                  addressText,
-                                  style: AppTextStyles.body(fontWeight: 'bold'),
-                                  textAlign: TextAlign.center,
-                                  maxLines: 2,
-                                  overflow: TextOverflow.ellipsis,
+                      if (!isDragging)
+                        GestureDetector(
+                          onTap: () {
+                            _showBottomSheet();
+                          },
+                          child: Container(
+                            height: 66,
+                            width: 144,
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: AppColors.white,
+                              borderRadius: BorderRadius.circular(15),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: AppColors.mediumGrey.withOpacity(0.2),
+                                  offset: const Offset(0, 2),
+                                  blurRadius: 2,
+                                  spreadRadius: 1,
                                 ),
                               ],
                             ),
-                            GradientText(
-                              'Utiliser ce point',
-                              style: AppTextStyles.body(size: 'text7'),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Column(
+                                  children: [
+                                    Text(
+                                      addressText,
+                                      style: AppTextStyles.body(
+                                          fontWeight: 'bold'),
+                                      textAlign: TextAlign.center,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ],
+                                ),
+                                GradientText(
+                                  'Utiliser ce point',
+                                  style: AppTextStyles.body(size: 'text7'),
+                                ),
+                              ],
                             ),
-                          ],
+                          ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -372,7 +400,17 @@ class _AddPositionScreenState extends State<AddPositionScreen> {
             ],
           ),
         ),
-        if (_isLoading) const CustomLoadingOverlay(),
+        if (_isInitializing || _isLoading)
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.black.withOpacity(0.5),
+              ),
+              child: const Center(
+                child: CustomLoadingOverlay(),
+              ),
+            ),
+          ),
       ],
     );
   }

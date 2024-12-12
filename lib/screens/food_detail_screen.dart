@@ -9,6 +9,7 @@ import '../repositories/user_repository.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
 import '../utils/get_file_path.dart';
+import '../utils/snackbar_utils.dart';
 import '../widgets/gradient_text.dart';
 import '../widgets/primary_button.dart';
 import '../providers/cart_provider.dart';
@@ -52,23 +53,24 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
     });
   }
 
-  // Méthode modifiée pour gérer la différence de quantité
+  // Méthode modifiée pour gérer correctement la quantité
   CartItemModel createCartItem({String? id}) {
-    // Calculer la différence entre la quantité actuelle et initiale
     int currentQuantity = cartProvider.getQuantityForProduct(widget.food.id);
-    int quantityDifference = currentQuantity - initialQuantity;
 
     return CartItemModel(
       id: id ?? DateTime.now().toString(),
       productId: widget.food.id,
-      quantity: quantityDifference,
+      quantity: currentQuantity > 0
+          ? currentQuantity
+          : 1, // Assurer une quantité minimale de 1
       itemType: 'FOOD',
       status: 1,
       deleted: false,
       dateCreation: DateTime.now(),
       dateEdition: DateTime.now(),
       productPrice: widget.food.price,
-      totalAmount: widget.food.price * quantityDifference,
+      totalAmount:
+          widget.food.price * (currentQuantity > 0 ? currentQuantity : 1),
       dish: widget.food,
     );
   }
@@ -172,7 +174,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                                   orElse: () => CartItemModel(
                                     id: DateTime.now().toString(),
                                     productId: widget.food.id,
-                                    quantity: 0,
+                                    quantity: 1,
                                     itemType: 'FOOD',
                                     status: 1,
                                     deleted: false,
@@ -302,15 +304,67 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
             child: PrimaryButton(
               icon: TablerIcons.shopping_cart_plus,
               onPressed: () async {
-                // HapticFeedback.lightImpact();
-                final updatedCartItem = createCartItem(id: currentCartItem?.id);
-
                 try {
-                  await _apiService.addToCart(updatedCartItem);
-                  //initialQuantity = 0;
+                  final cartItem = createCartItem();
+
+                  // Vérifier si le panier contient des plats d'un autre restaurant
+                  final existingItems = cartProvider.items.values;
+                  if (existingItems.isNotEmpty) {
+                    final existingRestaurantId =
+                        existingItems.first.dish?.restaurant.id;
+                    final newRestaurantId = widget.food.restaurant.id;
+
+                    if (existingRestaurantId != newRestaurantId) {
+                      // Afficher une boîte de dialogue de confirmation
+                      final shouldClear = await showDialog<bool>(
+                        context: context,
+                        builder: (context) => AlertDialog(
+                          title: Text(
+                            'Nouveau restaurant',
+                            style: AppTextStyles.body(fontWeight: 'bold'),
+                          ),
+                          content: Text(
+                            'Votre panier contient des plats d\'un autre restaurant. Voulez-vous vider votre panier et ajouter ce nouveau plat ?',
+                            style: AppTextStyles.body(),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, false),
+                              child: Text(
+                                'Annuler',
+                                style: AppTextStyles.body(
+                                    color: AppColors.mediumGrey),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.pop(context, true),
+                              child: Text(
+                                'Confirmer',
+                                style: AppTextStyles.body(
+                                    color: AppColors.primaryRed),
+                              ),
+                            ),
+                          ],
+                        ),
+                      );
+
+                      if (shouldClear != true) return;
+
+                      // Vider le panier existant
+                      cartProvider.clearCart();
+                    }
+                  }
+
+                  // Ajouter le nouveau plat
+                  cartProvider.addItem(cartItem);
+                  await _apiService.addToCart(cartItem);
                   Navigator.pop(context);
                 } catch (e) {
-                  debugPrint('Erreur lors de la mise à jour du panier: $e');
+                  debugPrint('Erreur détaillée: $e');
+                  SnackBarUtils.showError(
+                    context: context,
+                    message: "Erreur lors de l'ajout au panier",
+                  );
                 }
               },
               text: 'Ajouter au panier',

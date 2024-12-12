@@ -10,6 +10,7 @@ import '../models/item.dart';
 import '../models/restaurant_model.dart';
 import '../providers/cart_provider.dart';
 import '../repositories/user_repository.dart';
+import '../providers/favorite_provider.dart';
 import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
@@ -18,6 +19,15 @@ import '../widgets/gradient_text.dart';
 import '../widgets/primary_button.dart';
 import '../services/api_service.dart';
 import '../models/dish_model.dart';
+
+class ItemSearchData {
+  final String? foodType;
+  final List<String>? restaurants;
+  final String? commune;
+  final int? price;
+
+  ItemSearchData({this.foodType, this.restaurants, this.commune, this.price});
+}
 
 class ItemSearchScreen extends StatefulWidget {
   final String? foodType;
@@ -133,17 +143,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
   //   },
   // ];
 
-  final List<String> foodCategories = [
-    'Tous',
-    'Burger',
-    'Desserts',
-    'Poulet',
-    'Boissons',
-    'Pizza',
-    'Crêpes',
-    'Patisserie',
-    'Maraiche',
-  ];
+  List<String> foodCategories = [];
 
   final List<String> recentItems = [
     'Burger',
@@ -189,8 +189,23 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
   @override
   void initState() {
     super.initState();
+    Provider.of<FavoriteProvider>(context, listen: false)
+        .loadFavorites(context);
+    _foodTabController = TabController(
+      length: foodCategories.length,
+      vsync: this,
+    );
+
+    // Ajouter un listener pour gérer les changements d'onglets
+    _foodTabController.addListener(() {
+      if (_foodTabController.indexIsChanging) {
+        setState(() {});
+      }
+    });
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _loadCart();
+      _loadDishTypes();
     });
     _loadDishes();
     filterResto = widget.restaurants ?? [];
@@ -260,15 +275,61 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
     }
   }
 
-  List<DishModel> getFilteredDishes() {
-    final currentTab = foodCategories[_foodTabController.index];
+  Future<void> _loadDishTypes() async {
+    try {
+      final dishes = await _apiService.getAllFood();
+      final Set<String> uniqueTypes = {'TOUS'};
 
-    if (currentTab == 'Tous') {
+      for (var dish in dishes) {
+        if (dish.dishType.libelle.isNotEmpty) {
+          uniqueTypes.add(dish.dishType.libelle.toUpperCase());
+        }
+      }
+
+      if (!mounted) return;
+
+      int initialIndex = 0;
+      if (widget.foodType != null) {
+        final index =
+            uniqueTypes.toList().indexOf(widget.foodType!.toUpperCase());
+        initialIndex = index >= 0 ? index : 0;
+      }
+
+      final newController = TabController(
+        length: uniqueTypes.length,
+        vsync: this,
+        initialIndex: initialIndex,
+      );
+
+      setState(() {
+        foodCategories = uniqueTypes.toList();
+        _foodTabController.dispose();
+        _foodTabController = newController;
+      });
+
+      _foodTabController.addListener(() {
+        if (_foodTabController.indexIsChanging) {
+          setState(() {});
+        }
+      });
+
+      debugPrint('Types de plats chargés: ${foodCategories.join(", ")}');
+    } catch (e) {
+      debugPrint('Erreur lors du chargement des types de plats: $e');
+    }
+  }
+
+  List<DishModel> getFilteredDishes() {
+    if (_foodTabController.index >= foodCategories.length) return _dishes;
+
+    final currentTab = foodCategories[_foodTabController.index];
+    debugPrint('Filtre actuel: $currentTab');
+
+    if (currentTab == 'TOUS') {
       return _dishes;
     } else {
       return _dishes
-          .where((dish) =>
-              dish.dishType.libelle.toLowerCase() == currentTab.toLowerCase())
+          .where((dish) => dish.dishType.libelle == currentTab)
           .toList();
     }
   }
@@ -276,7 +337,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
   Widget _buildFoodList() {
     if (_isLoading) {
       return ListView.builder(
-        itemCount: 5, // Nombre d'éléments shimmer à afficher
+        itemCount: 5,
         itemBuilder: (context, index) => _buildShimmerFoodItem(),
       );
     }
@@ -286,11 +347,9 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text(_error!,
-                style: AppTextStyles.body(color: AppColors.primaryRed)),
-            ElevatedButton(
+            PrimaryButton(
               onPressed: _loadDishes,
-              child: const Text('Réessayer'),
+              text: 'Réessayer',
             ),
           ],
         ),
@@ -298,17 +357,12 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
     }
 
     final filteredDishes = getFilteredDishes();
-
-    if (filteredDishes.isEmpty) {
-      return const Center(
-        child: Text('Aucun plat disponible dans cette catégorie'),
-      );
-    }
+    final dishesToDisplay = filteredDishes.isEmpty ? _dishes : filteredDishes;
 
     return ListView.builder(
-      itemCount: filteredDishes.length,
+      itemCount: dishesToDisplay.length,
       itemBuilder: (context, index) {
-        final dish = filteredDishes[index];
+        final dish = dishesToDisplay[index];
         return GestureDetector(
           onTap: () {
             Navigator.pushNamed(
@@ -451,8 +505,9 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
 
   @override
   void dispose() {
-    _searchTabController.dispose();
+    _foodTabController.removeListener(() {});
     _foodTabController.dispose();
+    _searchTabController.dispose();
     _controller.dispose();
     // Disposez les contrôleurs d'animation
     _controllers.values.forEach((controller) => controller.dispose());
@@ -461,6 +516,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
 
   @override
   Widget build(BuildContext context) {
+    //final itemSearchData = ModalRoute.of(context)!.settings.arguments as itemSearchData;
     return Stack(
       children: [
         Scaffold(
@@ -494,7 +550,6 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                                         setState(() {
                                           searchController.clear();
                                           isSearching = false;
-                                          _filterRestaurants('');
                                         });
                                       },
                                       child: Padding(
@@ -614,10 +669,12 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                     onTap: () async {
                       final result = await Navigator.pushNamed(
                           context, AppRoutes.filteritemscreen);
+                      print("chiennnnnnnnn");
+                      print(result);
                       if (result != null && result is Map<String, dynamic>) {
                         setState(() {
                           filterData = result;
-                          selectedRestaurant = filterData['restaurants'] ?? '';
+                          selectedRestaurant = [filterData['restaurants']];
                         });
                         // Utilisez filterData pour mettre à jour votre recherche ou votre affichage
                         print('Données du filtre : $filterData');
@@ -647,6 +704,9 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                             ),
                             child: TabBar(
                               controller: _searchTabController,
+                              tabs: searchCategories
+                                  .map((label) => Tab(child: Text(label)))
+                                  .toList(),
                               tabAlignment: TabAlignment.center,
                               isScrollable: true,
                               dividerHeight: 0,
@@ -659,20 +719,14 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                                 gradient: AppColors.linearGradient,
                                 borderRadius: BorderRadius.circular(5),
                               ),
-                              tabs: searchCategories
-                                  .map((itemCategorie) => Tab(
-                                        child:
-                                            Center(child: Text(itemCategorie)),
-                                      ))
-                                  .toList(),
-                              padding: EdgeInsets.zero,
                             ),
                           ),
                         ),
                         const SizedBox(height: 10),
                         Expanded(
                           child: filterResto.isEmpty
-                              ? Center(child: Text("Aucun resultat trouvé"))
+                              ? const Center(
+                                  child: Text("Aucun resultat trouvé"))
                               : ListView.builder(
                                   shrinkWrap: true,
                                   physics: const BouncingScrollPhysics(),
@@ -700,6 +754,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                                       child: _buildRestaurantItem(
                                         name: name,
                                         image: image,
+                                        restoId: restaurant.id,
                                         //duration: duration,
                                         //rating: rating,
                                         logo: logoPath,
@@ -738,38 +793,42 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                           ],
                         ),
                         const SizedBox(height: 20),
-                        Container(
-                          height: 30,
-                          decoration: BoxDecoration(
-                            border: Border.all(color: Colors.grey.shade300),
-                            borderRadius: BorderRadius.circular(5),
-                          ),
-                          child: TabBar(
-                            controller: _foodTabController,
-                            tabAlignment: TabAlignment.center,
-                            isScrollable: true,
-                            dividerHeight: 0,
-                            indicatorSize: TabBarIndicatorSize.tab,
-                            labelStyle:
-                                AppTextStyles.body(color: AppColors.white),
-                            unselectedLabelStyle:
-                                AppTextStyles.body(color: AppColors.black),
-                            indicator: BoxDecoration(
-                              gradient: AppColors.linearGradient,
-                              borderRadius: BorderRadius.circular(5),
-                            ),
-                            tabs: foodCategories
-                                .map((label) => Tab(
-                                      child: Center(child: Text(label)),
-                                    ))
-                                .toList(),
-                            padding: EdgeInsets.zero,
-                          ),
-                        ),
+                        _isLoading
+                            ? _buildShimmerTabs()
+                            : Container(
+                                height: 30,
+                                decoration: BoxDecoration(
+                                  border:
+                                      Border.all(color: Colors.grey.shade300),
+                                  borderRadius: BorderRadius.circular(5),
+                                ),
+                                child: TabBar(
+                                  controller: _foodTabController,
+                                  tabAlignment: TabAlignment.center,
+                                  isScrollable: true,
+                                  dividerHeight: 0,
+                                  indicatorSize: TabBarIndicatorSize.tab,
+                                  labelStyle: AppTextStyles.body(
+                                      color: AppColors.white),
+                                  unselectedLabelStyle: AppTextStyles.body(
+                                      color: AppColors.black),
+                                  indicator: BoxDecoration(
+                                    gradient: AppColors.linearGradient,
+                                    borderRadius: BorderRadius.circular(5),
+                                  ),
+                                  tabs: foodCategories
+                                      .map((label) => Tab(
+                                            child: Center(child: Text(label)),
+                                          ))
+                                      .toList(),
+                                  padding: EdgeInsets.zero,
+                                ),
+                              ),
                         const SizedBox(height: 10),
                         Expanded(
                           child: _buildFoodList(),
                         ),
+                        const SizedBox(height: 10),
                       ],
                     ),
             ),
@@ -796,6 +855,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                 ),
                 child: PrimaryButton(
                   icon: TablerIcons.shopping_cart_plus,
+                  animate: true,
                   onPressed: () {
                     Navigator.pushNamed(context, AppRoutes.cartscreen);
                   },
@@ -841,7 +901,11 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
     required String? name,
     required String? image,
     required String? logo,
+    required String restoId,
+    //required String? duration,
+    //required double? rating,
   }) {
+    final favoriteState = Provider.of<FavoriteProvider>(context);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 5),
       child: Column(
@@ -881,26 +945,40 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                 right: 10,
                 child: GestureDetector(
                   onTap: () {
-                    if (name != null) {
-                      setState(() {
-                        HapticFeedback.lightImpact();
-                        favorites[name] = !(favorites[name] ?? false);
+                    setState(() {
+                      HapticFeedback.lightImpact();
+                      favoriteState.toggleFavorite(restoId);
+                      final isFavorite =
+                          favorites[name ?? "Nom non disponible"] =
+                              !(favorites[name] ?? false);
 
-                        if (favorites[name] == true) {
-                          _controllers[name]?.forward();
-                        } else {
-                          _controllers[name]?.reverse();
-                        }
-                      });
-                    }
+                      if (favorites[name] == true) {
+                        _controllers[name]?.forward();
+                      } else {
+                        _controllers[name]?.reverse();
+                      }
+                    });
                   },
                   child: AnimatedBuilder(
-                    animation:
-                        _controllers[name] ?? AlwaysStoppedAnimation(0.0),
+                    //animation: _controllers[name]!,
+                    /*animation: _controllers[name] ?? AnimationController(
+                    vsync: this,
+                    duration: const Duration(milliseconds: 500),
+                    ),*/
+                    animation: _controllers.containsKey(name) &&
+                            _controllers[name] != null
+                        ? _controllers[name]!
+                        : AlwaysStoppedAnimation(0.0),
+
                     builder: (context, child) {
                       final scale = _scaleAnimations[name]?.value ?? 1.0;
                       return Transform.scale(
-                        scale: scale,
+                        //scale: _scaleAnimations[name]!.value,
+                        scale: _scaleAnimations.containsKey(name) &&
+                                _scaleAnimations[name] != null
+                            ? _scaleAnimations[name]!.value
+                            : 1.0, // Valeur par défaut
+
                         child: Container(
                           padding: const EdgeInsets.all(5),
                           decoration: BoxDecoration(
@@ -908,10 +986,10 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                             color: AppColors.black.withOpacity(0.5),
                           ),
                           child: Icon(
-                            favorites[name] == true
+                            favoriteState.isFavorite(restoId)
                                 ? TablerIcons.heart_filled
                                 : TablerIcons.heart,
-                            color: favorites[name] == true
+                            color: favoriteState.isFavorite(restoId)
                                 ? AppColors.primaryRed
                                 : AppColors.white,
                             size: 20,
@@ -953,23 +1031,35 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
     );
   }
 
-  Widget _buildCartButton({
-    required IconData icon,
-    required VoidCallback onTap,
-    required bool isAdd,
-  }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(5),
-        decoration: BoxDecoration(
-          shape: BoxShape.circle,
-          color: isAdd ? AppColors.primaryRed : AppColors.lightGrey,
-        ),
-        child: Icon(
-          icon,
-          color: AppColors.white,
-          size: 16,
+  Widget _buildShimmerTabs() {
+    return Container(
+      height: 30,
+      decoration: BoxDecoration(
+        border: Border.all(color: Colors.grey.shade300),
+        borderRadius: BorderRadius.circular(5),
+      ),
+      child: Shimmer.fromColors(
+        baseColor: Colors.grey[300]!,
+        highlightColor: Colors.grey[100]!,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: List.generate(
+              5,
+              (index) => Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Container(
+                  width: 60,
+                  margin:
+                      const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
