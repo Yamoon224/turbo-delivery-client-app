@@ -1,14 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 
+import '../api/api_client.dart';
+import '../models/dish_model.dart';
+import '../repositories/user_repository.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
+import '../utils/get_file_path.dart';
 import '../widgets/gradient_text.dart';
 import '../widgets/primary_button.dart';
+import '../providers/cart_provider.dart';
+import '../models/cart_item_model.dart';
+import '../services/api_service.dart';
 
 class FoodDetailScreen extends StatefulWidget {
-  final Map<String, dynamic> food;
+  final DishModel food;
   const FoodDetailScreen({super.key, required this.food});
 
   @override
@@ -16,8 +24,10 @@ class FoodDetailScreen extends StatefulWidget {
 }
 
 class _FoodDetailScreenState extends State<FoodDetailScreen> {
-  int quantity = 1;
-  List<Map<String, String>> drinks = [
+  late CartProvider cartProvider;
+  final ApiService _apiService = ApiService(UserRepository(ApiClient()));
+
+  final List<Map<String, String>> drinks = [
     {
       'name': 'Coca-Cola',
       'price': '700 F CFA',
@@ -27,7 +37,16 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      cartProvider = Provider.of<CartProvider>(context, listen: false);
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final imagePath = getFilePathResto(widget.food.imageUrl);
     return Stack(
       children: [
         Scaffold(
@@ -53,7 +72,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(20),
                       image: DecorationImage(
-                        image: AssetImage(widget.food['image']),
+                        image: NetworkImage(imagePath),
                         fit: BoxFit.cover,
                       ),
                     ),
@@ -62,7 +81,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        widget.food['name'],
+                        widget.food.libelle,
                         style: AppTextStyles.body(
                             size: "text2", fontWeight: "bold"),
                       ),
@@ -72,7 +91,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                           Row(
                             children: [
                               GradientText(
-                                widget.food['price'],
+                                '${widget.food.price} F CFA',
                                 style: AppTextStyles.body(
                                     size: "text4", fontWeight: "bold"),
                               ),
@@ -95,8 +114,8 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                                     ),
                                     const SizedBox(width: 4),
                                     Text(
-                                      widget.food['rating']?.toString() ??
-                                          '4.8',
+                                      //  widget.food.rating?.toString() ??
+                                      '4.8',
                                       style: AppTextStyles.body(
                                           color: AppColors.white,
                                           size: "text7"),
@@ -114,48 +133,113 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                               color: AppColors.lightGrey.withOpacity(0.3),
                               borderRadius: BorderRadius.circular(15),
                             ),
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                Container(
-                                  height: 20,
-                                  width: 20,
-                                  decoration: const BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: AppColors.lightGrey,
+                            child: Consumer<CartProvider>(
+                              builder: (context, cart, child) {
+                                final cartItem = cart.items.values.firstWhere(
+                                  (item) => item.productId == widget.food.id,
+                                  orElse: () => CartItemModel(
+                                    id: DateTime.now().toString(),
+                                    productId: widget.food.id,
+                                    quantity: 0,
+                                    itemType: 'FOOD',
+                                    status: 1,
+                                    deleted: false,
+                                    dateCreation: DateTime.now(),
+                                    dateEdition: DateTime.now(),
+                                    productPrice: widget.food.price,
+                                    totalAmount: widget.food.price,
+                                    dish: widget.food,
                                   ),
-                                  child: GestureDetector(
-                                    child: const Icon(TablerIcons.minus,
-                                        size: 15, color: AppColors.white),
-                                    onTap: () {
-                                      HapticFeedback.lightImpact();
-                                      setState(() {
-                                        if (quantity > 1) quantity--;
-                                      });
-                                    },
-                                  ),
-                                ),
-                                Text('$quantity',
-                                    style: AppTextStyles.body(size: "text7")),
-                                Container(
-                                  height: 20,
-                                  width: 20,
-                                  decoration: const BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    gradient: AppColors.linearGradient,
-                                  ),
-                                  child: GestureDetector(
-                                    child: const Icon(TablerIcons.plus,
-                                        size: 15, color: AppColors.white),
-                                    onTap: () {
-                                      HapticFeedback.lightImpact();
-                                      setState(() {
-                                        quantity++;
-                                      });
-                                    },
-                                  ),
-                                ),
-                              ],
+                                );
+
+                                return Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Container(
+                                      height: 20,
+                                      width: 20,
+                                      decoration: const BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        color: AppColors.lightGrey,
+                                      ),
+                                      child: GestureDetector(
+                                        child: const Icon(TablerIcons.minus,
+                                            size: 15, color: AppColors.white),
+                                        onTap: () async {
+                                          HapticFeedback.lightImpact();
+                                          if (cartItem.quantity! > 0) {
+                                            final updatedCartItem =
+                                                CartItemModel(
+                                              id: cartItem.id,
+                                              productId: widget.food.id,
+                                              quantity: 1,
+                                              itemType: 'FOOD',
+                                              status: 1,
+                                              deleted: false,
+                                              dateCreation: DateTime.now(),
+                                              dateEdition: DateTime.now(),
+                                              productPrice: widget.food.price,
+                                              totalAmount: widget.food.price,
+                                              dish: widget.food,
+                                            );
+
+                                            try {
+                                              await _apiService
+                                                  .addToCart(updatedCartItem);
+                                              cartProvider.decrementQuantity(
+                                                  cartItem.id!);
+                                            } catch (e) {
+                                              debugPrint(
+                                                  'Erreur lors de la mise à jour du panier: $e');
+                                            }
+                                          }
+                                        },
+                                      ),
+                                    ),
+                                    Text('${cartItem.quantity}',
+                                        style:
+                                            AppTextStyles.body(size: "text7")),
+                                    Container(
+                                      height: 20,
+                                      width: 20,
+                                      decoration: const BoxDecoration(
+                                        shape: BoxShape.circle,
+                                        gradient: AppColors.linearGradient,
+                                      ),
+                                      child: GestureDetector(
+                                        child: const Icon(TablerIcons.plus,
+                                            size: 15, color: AppColors.white),
+                                        onTap: () async {
+                                          HapticFeedback.lightImpact();
+                                          final updatedCartItem = CartItemModel(
+                                            id: cartItem.id,
+                                            productId: widget.food.id,
+                                            quantity: 1,
+                                            itemType: 'FOOD',
+                                            status: 1,
+                                            deleted: false,
+                                            dateCreation: DateTime.now(),
+                                            dateEdition: DateTime.now(),
+                                            productPrice: widget.food.price,
+                                            totalAmount: widget.food.price,
+                                            dish: widget.food,
+                                          );
+
+                                          try {
+                                            await _apiService
+                                                .addToCart(updatedCartItem);
+                                            cartProvider.addItem(cartItem);
+                                          } catch (e) {
+                                            debugPrint(
+                                                'Erreur lors de la mise à jour du panier: $e');
+                                          }
+                                        },
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
                             ),
                           )
                         ],

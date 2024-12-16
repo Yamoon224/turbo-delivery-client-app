@@ -8,7 +8,6 @@ import '../services/api_service.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
 import '../widgets/custom_loading_overlay.dart';
-import '../widgets/custom_text_field.dart';
 import '../widgets/gradient_text.dart';
 import '../widgets/primary_button.dart';
 import 'package:intl_phone_number_input/intl_phone_number_input.dart';
@@ -32,7 +31,6 @@ class _SigninScreenState extends State<SigninScreen>
   bool isValidNumber = false;
   bool _isLoading = false;
   final apiService = ApiService(UserRepository(ApiClient()));
-  final UserProvider _userProvider = UserProvider();
   final TextEditingController _loginPhoneController = TextEditingController();
   final TextEditingController _loginPasswordController =
       TextEditingController();

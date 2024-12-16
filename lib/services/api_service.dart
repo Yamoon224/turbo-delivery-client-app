@@ -1,22 +1,32 @@
-import 'package:flutter/cupertino.dart';
+import 'package:flutter/foundation.dart';
+import 'package:provider/provider.dart';
 
-import '../api/api_client.dart';
 import '../models/cart_item_model.dart';
-import '../models/dish_model.dart';
-import '../models/plat.dart';
+import '../models/restaurant_model.dart';
+import '../models/user_model.dart';
 import '../providers/cart_provider.dart';
+import '../providers/restaurant_provider.dart';
 import '../providers/user_provider.dart';
 import '../repositories/user_repository.dart';
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../utils/constants.dart';
 import 'storage_service.dart';
+import '../models/dish_model.dart';
 
 class ApiService {
   final UserRepository _userRepository;
 
   final _storageService = StorageService();
 
+  ApiService(
+    this._userRepository,
+  );
 
-  ApiService(this._userRepository,);
+  Future<UserModel> getUserProfile() async {
+    final response = await _userRepository.getUserProfile();
+    final userProvider = UserProvider();
+    userProvider.updateUserFromJson(response);
+    return UserModel.fromJson(response);
+  }
 
   Future<Map<String, dynamic>> getUserOtp(String phoneNumber) async {
     try {
@@ -25,7 +35,7 @@ class ApiService {
       return response;
     } catch (e) {
       // Gestion des erreurs
-      print('Erreur lors de la récupération du OTP : $e');
+      debugPrint('Erreur lors de la récupération du OTP : $e');
       rethrow;
     }
   }
@@ -35,7 +45,7 @@ class ApiService {
     final UserProvider userProvider = UserProvider();
     response = await _userRepository.verifyOtp(code);
     userProvider.updateUserFromJson(response['user']);
-    print(response);
+    debugPrint(response.toString());
     return response;
   }
 
@@ -44,7 +54,7 @@ class ApiService {
 
     response = await _userRepository.createUser(userData);
     await _storageService.saveToken(response['auhToken']);
-    print(response);
+    debugPrint(response.toString());
     return response;
   }
 
@@ -57,7 +67,7 @@ class ApiService {
 
       return response;
     } catch (e) {
-      print('Erreur lors de la définition du mot de passe : $e');
+      debugPrint('Erreur lors de la définition du mot de passe : $e');
       rethrow;
     }
   }
@@ -70,7 +80,7 @@ class ApiService {
 
       return response;
     } catch (e) {
-      print('Erreur lors de la connexion : $e');
+      debugPrint('Erreur lors de la connexion : $e');
       rethrow;
     }
   }
@@ -79,7 +89,7 @@ class ApiService {
     try {
       return await _userRepository.resetPasswordStepOne(phoneNumber);
     } catch (e) {
-      print('Erreur lors de la réinitialisation du mot de passe : $e');
+      debugPrint('Erreur lors de la réinitialisation du mot de passe : $e');
       rethrow;
     }
   }
@@ -88,17 +98,18 @@ class ApiService {
     try {
       return await _userRepository.resetPasswordStepTwo(code);
     } catch (e) {
-      print('Erreur lors de la réinitialisation du mot de passe : $e');
+      debugPrint('Erreur lors de la réinitialisation du mot de passe : $e');
       rethrow;
     }
   }
 
-  Future<dynamic> resetPasswordStepFinal(String password, String phoneNumber) async {
+  Future<dynamic> resetPasswordStepFinal(
+      String password, String phoneNumber) async {
     try {
       return await _userRepository.resetPasswordStepFinal(
           password, phoneNumber);
     } catch (e) {
-      print('Erreur lors de la réinitialisation du mot de passe : $e');
+      debugPrint('Erreur lors de la réinitialisation du mot de passe : $e');
       rethrow;
     }
   }
@@ -107,16 +118,13 @@ class ApiService {
     return await _userRepository.listGender();
   }
 
-//C.FAV RESTAURANTS
+//RESTAURANTS
   Future<List> getFoodType() async {
     return await _userRepository.getfoodType();
   }
 
-  /*Future<List> filterFood() async {
+  Future<List> filterFood() async {
     return await _userRepository.filterFood();
-  }*/
-  Future<List<Plat>> filterFood(Map<String, dynamic> filterData) async {
-    return await _userRepository.filterFood(filterData);
   }
 
   Future<List<DishModel>> getAllFood() async {
@@ -126,7 +134,7 @@ class ApiService {
       // Conversion de la réponse en liste de DishModel
       final dishes = response
           .map((dishJson) =>
-          DishModel.fromJson(dishJson as Map<String, dynamic>))
+              DishModel.fromJson(dishJson as Map<String, dynamic>))
           .toList();
 
       return dishes;
@@ -135,18 +143,50 @@ class ApiService {
       rethrow;
     }
   }
-  Future<List> allPrice() async {
-    return await _userRepository.allPrice();
+
+  Future<List<RestaurantModel>> getListOfRestaurants() async {
+    try {
+      final List response = await _userRepository.getListOfRestaurants();
+
+      // Conversion de la réponse en liste de RestaurantModel
+      final restaurants = response
+          .map((restaurantJson) =>
+              RestaurantModel.fromJson(restaurantJson as Map<String, dynamic>))
+          .toList();
+
+      // Mise à jour du provider
+      final restaurantProvider = Provider.of<RestaurantProvider>(
+          navigatorKey.currentContext!,
+          listen: false);
+      restaurantProvider.updateRestaurants(restaurants);
+
+      return restaurants;
+    } catch (e) {
+      debugPrint('Erreur lors de la récupération des restaurants : $e');
+      rethrow;
+    }
   }
 
-  Future<List> getListOfRestaurants() async {
-    return await _userRepository.getListOfRestaurants();
+  Future<List<DishModel>> getFoodByRestaurant(String id) async {
+    try {
+      final List response = await _userRepository.getFoodByRestaurant(id);
+      // Conversion de la réponse en liste de DishModel
+      final dishes = response
+          .map((dishJson) =>
+              DishModel.fromJson(dishJson as Map<String, dynamic>))
+          .toList();
+
+      return dishes;
+    } catch (e) {
+      debugPrint('Erreur lors de la récupération des plats : $e');
+      rethrow;
+    }
   }
 
   Future<List> searchRestaurant() async {
     return await _userRepository.getListOfRestaurants();
   }
-/*
+
   Future<Map<String, dynamic>> addToCart(CartItemModel cartItem) async {
     dynamic response;
     final CartProvider cartProvider = CartProvider();
@@ -159,47 +199,24 @@ class ApiService {
       rethrow;
     }
   }
-*/
+
   Future<Map<String, dynamic>> getCart() async {
     return await _userRepository.getCart();
   }
-  //C.FAV SERVICE
-  Future<List<dynamic>> getListUserFavapi() async {
-    try {
-      final response = await _userRepository.getListUserFavrepo();
-      return response;
-    } catch (error) {
-      print("Erreur lors du get liste de user fav : $error");
-      return [];
-    }
+
+  Future<List> getAddressEnums() async {
+    return await _userRepository.getAddressEnums();
   }
 
-  Future<List<dynamic>>  updateRestoFav(String myfavrestoId, bool satutAddDel) async {
-     await _userRepository
-        .updateRestoFav(myfavrestoId,satutAddDel);
-     return [];
-  }
-  Future<List<dynamic>>  deleteRestoreUserFav(String myfavrestoId) async {
-    await _userRepository
-        .deleteRestoreUserFav(myfavrestoId);
-    return [];
+  /*
+  Future<List> getListOfRestaurants() async {
+    return await _userRepository.getListOfRestaurants();
   }
 
-
-  Future<List<dynamic>> addFav(String myfavrestoId) async {
-    try {
-      await _userRepository.addFav(myfavrestoId);
-      print("userrepoadding");
-
-      return [myfavrestoId];
-
-    } catch (error) {
-      print("Error adding favorite: $myfavrestoId, ${[myfavrestoId]}  et  $error");
-
-      return [];
-    }
+  Future<List> searchRestaurant() async {
+    return await _userRepository.getListOfRestaurants();
   }
-
+*/
 
 // Récupère le profil de l'utilisateur
   // Future<User> getUserProfile() async {

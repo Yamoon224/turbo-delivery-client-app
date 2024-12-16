@@ -43,7 +43,6 @@ class _SplashScreenState extends State<SplashScreen>
 
     setState(() {
       _hasSeenOnboarding = hasSeenOnboarding;
-      print("hasSeenOnboarding: $hasSeenOnboarding");
     });
 
     if (hasSeenOnboarding) {

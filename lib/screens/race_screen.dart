@@ -140,24 +140,19 @@ class _RaceScreenState extends State<RaceScreen>
     try {
       // Vérifier les permissions
       bool serviceEnabled = await _location.serviceEnabled();
-      print("Service enabled: $serviceEnabled");
 
       if (!serviceEnabled) {
         serviceEnabled = await _location.requestService();
-        print("Service after request: $serviceEnabled");
         if (!serviceEnabled) return;
       }
 
       PermissionStatus permissionGranted = await _location.hasPermission();
-      print("Initial permission: $permissionGranted");
 
       if (permissionGranted == PermissionStatus.denied) {
         permissionGranted = await _location.requestPermission();
-        print("Permission after request: $permissionGranted");
         if (permissionGranted != PermissionStatus.granted) return;
       }
 
-      print("Attempting to get location...");
       LocationData locationData = await _location.getLocation().timeout(
             const Duration(seconds: 10),
             onTimeout: () =>
@@ -171,7 +166,7 @@ class _RaceScreenState extends State<RaceScreen>
         );
       });
     } catch (e) {
-      print("Erreur détaillée lors de l'obtention de la position: $e");
+      debugPrint("Erreur détaillée lors de l'obtention de la position: $e");
     }
   }
 
@@ -442,9 +437,8 @@ class _RaceScreenState extends State<RaceScreen>
         // Forcer la mise à jour des marqueurs après avoir chargé l'icône
         _updateMarkers();
       });
-      print("Marker icon created successfully1");
     } catch (e) {
-      print("Error creating marker icon: $e");
+      debugPrint("Error creating marker icon: $e");
     }
   }
 

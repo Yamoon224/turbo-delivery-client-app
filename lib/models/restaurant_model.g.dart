@@ -21,11 +21,16 @@ RestaurantModel _$RestaurantModelFromJson(Map<String, dynamic> json) =>
       commune: json['commune'] as String,
       localisation: json['localisation'] as String,
       siteWeb: json['siteWeb'] as String?,
-      logo: json['logo'] as String,
-      logoUrl: json['logo_Url'] as String,
+      logo: json['logo'] as String?,
+      logoUrl: json['logo_Url'] as String?,
       dateService: DateTime.parse(json['dateService'] as String),
-      documentUrl: json['documentUrl'] as String,
+      documentUrl: json['documentUrl'] as String?,
       cni: json['cni'] as String,
+      pictures:
+          (json['pictures'] as List<dynamic>).map((e) => e as String).toList(),
+      openingHours: (json['openingHours'] as List<dynamic>)
+          .map((e) => e as String)
+          .toList(),
     );
 
 Map<String, dynamic> _$RestaurantModelToJson(RestaurantModel instance) =>
@@ -48,4 +53,6 @@ Map<String, dynamic> _$RestaurantModelToJson(RestaurantModel instance) =>
       'dateService': instance.dateService.toIso8601String(),
       'documentUrl': instance.documentUrl,
       'cni': instance.cni,
+      'pictures': instance.pictures,
+      'openingHours': instance.openingHours,
     };

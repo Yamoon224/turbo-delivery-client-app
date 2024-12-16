@@ -27,21 +27,24 @@ class RestaurantModel {
   final String commune;
   final String localisation;
 
-  @JsonKey(name: 'siteWeb', nullable: true)
+  @JsonKey(name: 'siteWeb')
   final String? siteWeb;
 
-  final String logo;
+  final String? logo;
 
   @JsonKey(name: 'logo_Url')
-  final String logoUrl;
+  final String? logoUrl;
 
   @JsonKey(name: 'dateService')
   final DateTime dateService;
 
   @JsonKey(name: 'documentUrl')
-  final String documentUrl;
+  final String? documentUrl;
 
   final String cni;
+
+  final List<String> pictures;
+  final List<String> openingHours;
 
   RestaurantModel({
     required this.id,
@@ -57,11 +60,13 @@ class RestaurantModel {
     required this.commune,
     required this.localisation,
     this.siteWeb,
-    required this.logo,
-    required this.logoUrl,
+    this.logo,
+    this.logoUrl,
     required this.dateService,
-    required this.documentUrl,
+    this.documentUrl,
     required this.cni,
+    required this.pictures,
+    required this.openingHours,
   });
 
   factory RestaurantModel.fromJson(Map<String, dynamic> json) =>
