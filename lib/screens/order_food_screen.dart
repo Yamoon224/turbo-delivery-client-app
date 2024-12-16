@@ -271,7 +271,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
     fetchUserName();
     fetchPosition();
     Provider.of<FavoriteState>(context, listen: false).loadFavorites(context);
-    _loadFavorites();
+    //_loadFavorites();
     //_loadFavorites();
     //_loadFavoritesFromSharedPrefs();
 
