@@ -1,30 +1,61 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:intl/intl.dart';
+import 'package:turbodeliveryclient/utils/snackbar_utils.dart';
 
+import '../api/api_client.dart';
+import '../models/dish_model.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
+import '../utils/get_file_path.dart';
 import '../widgets/build_side_arc.dart';
+import '../widgets/custom_loading_overlay.dart';
 import '../widgets/gradient_text.dart';
 import '../widgets/primary_button.dart';
+import '../models/order_model.dart';
+import '../services/api_service.dart';
+import '../repositories/user_repository.dart';
 
 class OrderDoneScreen extends StatefulWidget {
-  const OrderDoneScreen({super.key});
+  final String orderId;
+
+  const OrderDoneScreen({super.key, required this.orderId});
 
   @override
   State<OrderDoneScreen> createState() => _OrderDoneScreenState();
 }
 
 class _OrderDoneScreenState extends State<OrderDoneScreen> {
+  OrderModel? orderDetails;
+  List<DishModel> orderPlats = [];
+  static const double serviceCharge = 100;
+  static const double deliveryFee = 4000;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      showTopSnackBar(
-        context: context,
-        message: 'Votre avis a été pris en compte. Merci !',
-      );
-    });
+    _fetchOrderDetails();
+  }
+
+  Future<void> _fetchOrderDetails() async {
+    try {
+      final ApiService apiService = ApiService(UserRepository(ApiClient()));
+      final data = await apiService.getOrderDetails(widget.orderId);
+      final order = data['order'];
+      final plats = data['plats'];
+
+      if (mounted) {
+        setState(() {
+          orderDetails = order;
+          orderPlats = plats;
+        });
+      }
+    } catch (e) {
+      print(e);
+      SnackBarUtils.showError(
+          context: context, message: "Une erreur est survenue");
+    }
   }
 
   void showTopSnackBar({
@@ -83,12 +114,21 @@ class _OrderDoneScreenState extends State<OrderDoneScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (orderDetails == null) {
+      return const Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: CustomLoadingOverlay(),
+          ),
+        ),
+      );
+    }
+
     return Stack(
       children: [
         Scaffold(
           appBar: AppBar(
-            title: const Text("Votre commande"),
-            automaticallyImplyLeading: false,
+            title: const Text("Détails de la commande"),
           ),
           body: SingleChildScrollView(
             child: Padding(
@@ -96,26 +136,23 @@ class _OrderDoneScreenState extends State<OrderDoneScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Titre principal
                   GradientText(
-                    "Votre commande",
+                    'Votre commande',
                     style:
-                        AppTextStyles.body(size: "text4", fontWeight: "bold"),
+                    AppTextStyles.body(size: "text4", fontWeight: "bold"),
                   ),
                   const SizedBox(height: 20),
 
                   // Liste des articles
-                  const OrderItem(
-                    image: "assets/images/food1.png",
-                    title: "Double Burger au fromage",
-                    price: "8 500 F CFA",
-                  ),
-                  const SizedBox(height: 16),
-                  const OrderItem(
-                    image: "assets/images/food2.png",
-                    title: "Burger au poulet",
-                    price: "8 500 F CFA",
-                  ),
+                  ...orderPlats.map((item) {
+                    final imagePath = getFilePathResto(item.imageUrl);
+                    return OrderItem(
+                      image: imagePath,
+                      title: item.libelle,
+                      price: "${item.price} F CFA",
+                    );
+                  }),
+
                   const SizedBox(height: 30),
                   // Détails de la commande
                   Stack(
@@ -129,23 +166,28 @@ class _OrderDoneScreenState extends State<OrderDoneScreen> {
                         ),
                         child: Column(
                           children: [
+                            _buildOrderRow("Sous-total",
+                                "${orderDetails!.totalAmount ?? 0} F CFA"),
                             _buildOrderRow(
-                                "Double fromage burger (2)", "17 000 F CFA"),
-                            _buildOrderRow("Bungalore", "8 500 F CFA"),
-                            _buildOrderRow("Frais de services", "100 F CFA"),
-                            _buildOrderRow("Livraison", "1 000 F CFA"),
+                                "Frais de services", "$serviceCharge F CFA"),
+                            _buildOrderRow("Livraison", "$deliveryFee F CFA"),
                             const Divider(
                                 height: 20, color: AppColors.lightGrey),
-                            _buildOrderRow("Total", "26 500 F CFA",
+                            _buildOrderRow("Total",
+                                "${(orderDetails!.totalAmount ?? 0) + serviceCharge + deliveryFee} F CFA",
                                 isTotal: true),
                             const SizedBox(height: 20),
-                            _buildInfoRow("Payé en espèces", ""),
+                            _buildInfoRow("Mode de paiement",
+                                orderDetails!.paymentMethod ?? ""),
                             _buildInfoRow("Code de livraison", "55616"),
-                            _buildInfoRow("Destinataire", "Sandrine Assi"),
-                            _buildInfoRow("Numéro de téléphone", "0356056591"),
-                            _buildInfoRow("Adresse", "Tour Ivoire-VGE"),
-                            _buildInfoRow(
-                                "Date et heure", "Sam 06/04/24 à 10:30"),
+                            _buildInfoRow("Destinataire",
+                                orderPlats[0].restaurant.nomEtablissement),
+                            _buildInfoRow("Numéro de téléphone",
+                                orderDetails!.recipientPhone ?? ""),
+                            _buildInfoRow("Adresse",
+                                "${orderDetails!.address?.libelle ?? ''} ${orderDetails!.address?.batName ?? ''} ${orderDetails!.address?.numeroPorte ?? ''}"),
+                            _buildInfoRow("Date et heure",
+                                _formatDateTime(orderDetails!.dateCreation)),
                           ],
                         ),
                       ),
@@ -175,32 +217,14 @@ class _OrderDoneScreenState extends State<OrderDoneScreen> {
             ),
           ),
         ),
-        Positioned(
-          bottom: 0,
-          left: 0,
-          right: 0,
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.white.withOpacity(0.5),
-                  spreadRadius: 1,
-                  blurRadius: 10,
-                ),
-              ],
-            ),
-            child: PrimaryButton(
-              onPressed: () {
-                Navigator.pop(context);
-                Navigator.pop(context, "orderdone");
-              },
-              text: 'Retourner à l\'accueil',
-            ),
-          ),
-        ),
       ],
     );
+  }
+
+  String _formatDateTime(DateTime? dateTime) {
+    if (dateTime == null) return "";
+    final formatter = DateFormat('EEE dd/MM/yy à HH:mm', 'fr_FR');
+    return formatter.format(dateTime);
   }
 
   Widget _buildOrderRow(String label, String value, {bool isTotal = false}) {
@@ -215,7 +239,7 @@ class _OrderDoneScreenState extends State<OrderDoneScreen> {
               color: isTotal
                   ? const Color(0xFFFF0000)
                   : Colors
-                      .black, // Utiliser une couleur par défaut au lieu de null
+                  .black, // Utiliser une couleur par défaut au lieu de null
               fontWeight: isTotal ? "bold" : "regular",
             ),
           ),
@@ -225,7 +249,7 @@ class _OrderDoneScreenState extends State<OrderDoneScreen> {
               color: isTotal
                   ? const Color(0xFFFF0000)
                   : Colors
-                      .black, // Utiliser une couleur par défaut au lieu de null
+                  .black, // Utiliser une couleur par défaut au lieu de null
               fontWeight: isTotal ? "bold" : "regular",
             ),
           ),
@@ -268,11 +292,13 @@ class OrderItem extends StatelessWidget {
         // Image du produit
         ClipRRect(
           borderRadius: BorderRadius.circular(15),
-          child: Image.asset(
+          child: Image.network(
             image,
             width: 80,
             height: 80,
             fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) =>
+            const Icon(Icons.error),
           ),
         ),
         const SizedBox(width: 16),

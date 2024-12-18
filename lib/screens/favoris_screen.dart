@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:turbodeliveryclient/utils/snackbar_utils.dart';
 
+import '../models/restaurant_model.dart';
+import '../providers/favorite_provider.dart';
 import '../repositories/user_repository.dart';
+import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
 import '../utils/get_file_path.dart';
@@ -10,7 +15,7 @@ import '../widgets/gradient_text.dart';
 import '../widgets/primary_button.dart';
 import 'package:turbodeliveryclient/api/api_client.dart';
 import 'package:turbodeliveryclient/services/api_service.dart';
-
+import 'package:turbodeliveryclient/models/restaurant_model.dart';
 
 class FavorisScreen extends StatefulWidget {
   const FavorisScreen({super.key});
@@ -20,16 +25,13 @@ class FavorisScreen extends StatefulWidget {
 }
 
 class _FavorisScreenState extends State<FavorisScreen>
-    with SingleTickerProviderStateMixin {
-
+    with TickerProviderStateMixin {
   final apiService = ApiService(UserRepository(ApiClient()));
 
   Set<int> selectedItems = {};
   bool isSelectionMode = false;
 
-
-  List<Map<String, String>> favorites = [];
-
+  List<RestaurantModel> favorites = [];
 
   Set<String> favoriteRestaurantIds = {};
   Future<void> _loadFavorites() async {
@@ -38,25 +40,25 @@ class _FavorisScreenState extends State<FavorisScreen>
       setState(() {
         favorites = [
           for (var fav in favoritesList)
-            {
-              'statutUpdate': fav['favoryM']['delete'] == true ? 'true' : 'false' ,
-
-              'favoryMId': fav['favoryM']?['id'] != null ? fav['favoryM']!['id'] as String : '',
-
-              //'restaurantId': fav['restaurantResponse']['id'] ?? '' ,
-               'restaurantId': fav['restaurantId'] ?? '',
-
-              'logo_url': getFilePath(fav['restaurantResponse']['logo_Url']) ?? '',
-              'name': fav['restaurantResponse']['nomEtablissement'] ?? '',
-              'openingHours':
-              (fav['restaurantResponse']['openingHours'] is List)
-                  ? (fav['restaurantResponse']['openingHours'] as List)
-                  .map((item) => item['your_string_property'] as String?) // Access string property
-                  .whereType<String>() // Filter out null elements
-                  .join(', ')
-                  : 'no',
-              'commune': fav['restaurantResponse']['commune']?? 'no', // Handle null for commune
-            }
+            RestaurantModel(
+              dateCreation: fav.dateCreation,
+              dateEdition: fav.dateEdition,
+              description: fav.description,
+              email: fav.email,
+              telephone: fav.telephone,
+              codePostal: fav.codePostal,
+              localisation: fav.localisation,
+              dateService: fav.dateService,
+              cni: fav.cni,
+              pictures: fav.pictures,
+              id: fav.id,
+              logoUrl: fav.logoUrl,
+              status: fav.status,
+              deleted: fav.deleted,
+              nomEtablissement: fav.nomEtablissement,
+              openingHours: fav.openingHours,
+              commune: fav.commune,
+            ),
         ];
 
         // Initialize _animations here
@@ -80,13 +82,12 @@ class _FavorisScreenState extends State<FavorisScreen>
         );
 
         _animationController.forward(); // Start the animation
-       // print("Favoris chargés : $favorites");
+        // print("Favoris chargés : $favorites");
       });
     } catch (error) {
-     // print("Error loading favorites: $error");
+      // print("Error loading favorites: $error");
     }
   }
-
 
   bool isLoading = true;
   late AnimationController _animationController;
@@ -95,9 +96,7 @@ class _FavorisScreenState extends State<FavorisScreen>
   @override
   void initState() {
     super.initState();
-    _loadFavorites()
-        .then((_) {
-
+    _loadFavorites().then((_) {
       setState(() {
         _animationController = AnimationController(
           vsync: this,
@@ -171,14 +170,15 @@ class _FavorisScreenState extends State<FavorisScreen>
               child: isLoading
                   ? _buildShimmerGrid()
                   : Visibility(
-                visible: favorites.isNotEmpty, // Show GridView only if favorites are not empty
-                replacement: Center( // Replacement widget when GridView is hidden
+                visible: favorites.isNotEmpty,
+                replacement: Center(
                   child: Text(
                     'Aucun favoris',
-                    style: AppTextStyles.body(color: AppColors.mediumGrey),
+                    style:
+                    AppTextStyles.body(color: AppColors.mediumGrey),
                   ),
                 ),
-                child : GridView.builder(
+                child: GridView.builder(
                   gridDelegate:
                   const SliverGridDelegateWithFixedCrossAxisCount(
                     crossAxisCount: 2,
@@ -186,13 +186,13 @@ class _FavorisScreenState extends State<FavorisScreen>
                     crossAxisSpacing: 30,
                     mainAxisSpacing: 0,
                   ),
-                  itemCount:
-                  favorites.length, // Nombre d'éléments dans la grille
+                  itemCount: favorites.length,
                   itemBuilder: (context, index) {
                     return _buildFavoriteItem(index);
                   },
                 ),
-              ),)
+              ),
+            )
           ],
         ),
         if (isSelectionMode)
@@ -207,26 +207,32 @@ class _FavorisScreenState extends State<FavorisScreen>
               child: PrimaryButton(
                 text: 'Retirer des favoris',
                 onPressed: () async {
+                  final favoriteState =
+                  Provider.of<FavoriteProvider>(context, listen: false);
                   try {
+                    final favoryMIdsToDelete = selectedItems
+                        .map((index) => favorites[index].id as String?)
+                        .whereType<String>()
+                        .toList();
 
-                    final favoryMIdsToDelete = selectedItems.map((index) => favorites[index]['favoryMId'] as String?).whereType<String>().toList();
-
+                    for (final favoryMId in favoryMIdsToDelete) {
+                      favoriteState.toggleFavorite(favoryMId);
+                      //await apiService.deleteRestoreUserFav(favoryMId);
+                    }
                     setState(() {
-                      favorites.removeWhere((item) => selectedItems.contains(favorites.indexOf(item)));
+                      favorites.removeWhere((item) =>
+                          selectedItems.contains(favorites.indexOf(item)));
                       isSelectionMode = false;
                       selectedItems.clear();
                     });
 
-                    for (final favoryMId in favoryMIdsToDelete) {
-                      await apiService.deleteRestoreUserFav(favoryMId);
-                    }
-
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Favoris retirés avec succès')),
-                    );
-
+                    SnackBarUtils.showSuccess(
+                        context: context,
+                        message: 'Favoris retirés avec succès');
                   } catch (e) {
-                    print('Erreur lors de la suppression des favoris : $e');
+                    SnackBarUtils.showError(
+                        context: context,
+                        message: 'Erreur lors de la suppression des favoris');
                   }
                 },
               ),
@@ -242,9 +248,8 @@ class _FavorisScreenState extends State<FavorisScreen>
     }
 
     final item = favorites[index];
-
+    final image = getFilePathResto(item.logoUrl!);
     return AnimatedBuilder(
-
       animation: _animations[index],
       builder: (context, child) {
         return Transform.scale(
@@ -276,6 +281,12 @@ class _FavorisScreenState extends State<FavorisScreen>
                 isSelectionMode = false;
               }
             });
+          } else {
+            Navigator.pushNamed(
+              context,
+              AppRoutes.restaurantsmenuscreen,
+              arguments: {'restaurant': favorites[index]},
+            );
           }
         },
         child: Stack(
@@ -287,13 +298,16 @@ class _FavorisScreenState extends State<FavorisScreen>
                   child: Stack(
                     children: [
                       Container(
-
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(15),
                           image: DecorationImage(
-                            image: item['logo_url'] != null && item['logo_url']!.isNotEmpty // Check for null and empty string
-                                ? NetworkImage(item['logo_url']!) // Access logo_url directly
-                                : const AssetImage('assets/images/fav1.png'), // Default image if logo_url is null or empty
+                            image: item.logoUrl != null &&
+                                item.logoUrl!
+                                    .isNotEmpty // Check for null and empty string
+                                ? NetworkImage(
+                                image) // Access logo_url directly
+                                : const AssetImage(
+                                'assets/images/fav1.png'), // Default image if logo_url is null or empty
                             fit: BoxFit.cover,
                           ),
                         ),
@@ -318,14 +332,14 @@ class _FavorisScreenState extends State<FavorisScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(item['name'] ?? 'no',
+                      Text(item.nomEtablissement,
                           style: AppTextStyles.body(fontWeight: "bold")),
                       const SizedBox(height: 5),
                       Row(
                         children: [
-                          Text(item['openingHours'] ?? 'no',
-                              style: AppTextStyles.body(
-                                  size: "text7", color: AppColors.primaryRed)),
+                          // Text(item['openingHours'] ?? 'no',
+                          //     style: AppTextStyles.body(
+                          //         size: "text7", color: AppColors.primaryRed)),
                           Container(
                             height: 2,
                             width: 2,
@@ -335,7 +349,7 @@ class _FavorisScreenState extends State<FavorisScreen>
                               shape: BoxShape.circle,
                             ),
                           ),
-                          Text(item['commune'] ?? 'no',
+                          Text(item.commune,
                               style: AppTextStyles.body(
                                   size: "text7", color: AppColors.mediumGrey)),
                         ],

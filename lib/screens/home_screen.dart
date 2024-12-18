@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:provider/provider.dart';
+import '../api/ endpoints.dart';
 import '../api/api_client.dart';
 import '../models/user_model.dart';
 import '../providers/user_provider.dart';
@@ -10,6 +11,7 @@ import '../services/api_service.dart';
 import '../services/storage_service.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
+import '../utils/constants.dart';
 import '../utils/get_file_path.dart';
 import '../widgets/custom_loading_overlay.dart';
 import '../widgets/settings_container.dart';
@@ -20,6 +22,7 @@ import 'orders_container.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
+import 'package:shimmer/shimmer.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -31,6 +34,7 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
   UserModel? user;
+
   final _storageService = StorageService();
   final apiService = ApiService(UserRepository(ApiClient()));
   String _currentAddress = 'Chargement...';
@@ -66,7 +70,7 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.of(context).pop(); // Ferme le drawer
     Navigator.of(context).pushNamedAndRemoveUntil(
       AppRoutes.signin, // Remplacez par votre route de login
-      (route) => false,
+          (route) => false,
     );
   }
 
@@ -87,7 +91,7 @@ class _HomeScreenState extends State<HomeScreen> {
         Placemark place = placemarks[0];
         setState(() {
           _currentAddress =
-              '${place.locality ?? ''}, ${place.subLocality ?? ''}';
+          '${place.locality ?? ''}, ${place.subLocality ?? ''}';
         });
       }
     } catch (e) {
@@ -111,11 +115,22 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       await _checkToken();
       await getUserInfo();
+
+      // Vérifier si l'utilisateur est nul après getUserInfo
+      final userProvider = Provider.of<UserProvider>(context, listen: false);
+      if (userProvider.user == null && mounted) {
+        Navigator.of(context).pushReplacementNamed(AppRoutes.signin);
+        return;
+      }
+
       setState(() {
         _isLoading = false;
       });
       await _getCurrentLocation();
     } catch (e) {
+      if (mounted) {
+        Navigator.of(context).pushReplacementNamed(AppRoutes.signin);
+      }
       setState(() {
         _isLoading = false;
       });
@@ -124,7 +139,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> getUserInfo() async {
-    user = await apiService.getUserProfile();
+    await apiService.getUserProfile();
   }
 
   Future<void> _checkToken() async {
@@ -138,13 +153,8 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (_isLoading) {
-      return const Scaffold(
-        body: Center(
-          child: CustomLoadingOverlay(),
-        ),
-      );
-    }
+    UserProvider userProvider =
+    Provider.of<UserProvider>(context, listen: true);
 
     return Scaffold(
       drawer: _buildDrawer(),
@@ -155,7 +165,7 @@ class _HomeScreenState extends State<HomeScreen> {
           builder: (context) {
             switch (_selectedIndex) {
               case 0:
-                return const HomeContainer();
+                return HomeContainer(isLoading: _isLoading);
               case 1:
                 return const FavorisScreen();
               case 2:
@@ -168,7 +178,7 @@ class _HomeScreenState extends State<HomeScreen> {
               case 4:
                 return const SettingsContainer();
               default:
-                return const HomeContainer();
+                return HomeContainer(isLoading: _isLoading);
             }
           },
         ),
@@ -177,48 +187,94 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   AppBar _buildAppBar() {
+    UserProvider userProvider =
+    Provider.of<UserProvider>(context, listen: true);
+    if (_isLoading) {
+      return AppBar(
+        title: Shimmer.fromColors(
+          baseColor: Colors.grey[300]!,
+          highlightColor: Colors.grey[100]!,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 120,
+                height: 15,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(5),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Container(
+                width: 180,
+                height: 15,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(5),
+                ),
+              ),
+            ],
+          ),
+        ),
+        leading: Shimmer.fromColors(
+          baseColor: Colors.grey[300]!,
+          highlightColor: Colors.grey[100]!,
+          child: Padding(
+            padding: const EdgeInsets.only(left: 15),
+            child: Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return AppBar(
       title: _selectedIndex != 0
           ? const SizedBox.shrink()
           : GestureDetector(
-              onTap: () {
-                Navigator.pushNamed(context, AppRoutes.findlocationscreen);
-              },
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: SizedBox(
-                  width: 200,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Bonjour, ${user?.nom}',
-                          style: AppTextStyles.body(size: "text4")),
-                      const SizedBox(height: 4), // Ajout d'un espace vertical
-                      Row(
-                        children: [
-                          const Icon(TablerIcons.map_pin_filled,
-                              color: Colors.black, size: 16),
-                          const SizedBox(width: 4),
-                          Expanded(
-                            child: DefaultTextStyle(
-                              style: AppTextStyles.body(size: "text5"),
-                              child: Text(_currentAddress,
-                                  overflow: TextOverflow.ellipsis),
-                            ),
-                          ),
-                          const Icon(TablerIcons.chevron_down,
-                              color: Colors.black, size: 16),
-                        ],
+        onTap: () {
+          Navigator.pushNamed(context, AppRoutes.findlocationscreen);
+        },
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: SizedBox(
+            width: 200,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Bonjour, ${userProvider.user?.prenoms}',
+                    style: AppTextStyles.body(size: "text4")),
+                const SizedBox(height: 4), // Ajout d'un espace vertical
+                Row(
+                  children: [
+                    const Icon(TablerIcons.map_pin_filled,
+                        color: Colors.black, size: 16),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: DefaultTextStyle(
+                        style: AppTextStyles.body(size: "text5"),
+                        child: Text(_currentAddress,
+                            overflow: TextOverflow.ellipsis),
                       ),
-                    ],
-                  ),
+                    ),
+                    const Icon(TablerIcons.chevron_down,
+                        color: Colors.black, size: 16),
+                  ],
                 ),
-              ),
+              ],
             ),
+          ),
+        ),
+      ),
       leading: Builder(
         builder: (BuildContext context) {
-          String? avatarUrl = user?.avatarUrl != null
-              ? getFilePathCustomer(user?.avatarUrl ?? '')
+          String? avatarUrl = userProvider.user?.avatarUrl != null
+              ? getFilePathCustomer(userProvider.user?.avatarUrl ?? '')
               : null;
           return GestureDetector(
             onTap: () {
@@ -227,9 +283,11 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Padding(
               padding: const EdgeInsets.only(left: 15),
               child: CircleAvatar(
-                backgroundImage: avatarUrl == null
-                    ? const AssetImage('assets/images/profil.jpeg')
-                    : NetworkImage(avatarUrl),
+                backgroundImage:
+                avatarUrl == null ? null : NetworkImage(avatarUrl),
+                child: avatarUrl == null
+                    ? const Icon(TablerIcons.user, size: 30)
+                    : null,
               ),
             ),
           );
@@ -260,8 +318,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildDrawerHeader() {
-    String? avatarUrl = user?.avatarUrl != null
-        ? getFilePathCustomer(user?.avatarUrl ?? '')
+    UserProvider userProvider =
+    Provider.of<UserProvider>(context, listen: true);
+    String? avatarUrl = userProvider.user?.avatarUrl != null
+        ? getFilePathCustomer(userProvider.user?.avatarUrl ?? '')
         : null;
     return Container(
       height: 45,
@@ -282,17 +342,19 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Row(
         children: [
           CircleAvatar(
-            backgroundImage: avatarUrl == null
-                ? const AssetImage('assets/images/profil.jpeg')
-                : NetworkImage(avatarUrl),
+            backgroundImage: avatarUrl == null ? null : NetworkImage(avatarUrl),
+            child: avatarUrl == null
+                ? const Icon(TablerIcons.user, size: 30)
+                : null,
           ),
           const SizedBox(width: 10),
           Column(
             mainAxisAlignment: MainAxisAlignment.center,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(user?.nom ?? '', style: AppTextStyles.body()),
-              Text(user?.email ?? '', style: AppTextStyles.body(size: "text7")),
+              Text(userProvider.user?.nom ?? '', style: AppTextStyles.body()),
+              Text(userProvider.user?.email ?? '',
+                  style: AppTextStyles.body(size: "text7")),
             ],
           ),
         ],
@@ -320,34 +382,34 @@ class _HomeScreenState extends State<HomeScreen> {
       duration: const Duration(milliseconds: 300),
       decoration: isSelected && !isLogout && !isContact
           ? const BoxDecoration(
-              gradient: AppColors.linearGradient,
-            )
+        gradient: AppColors.linearGradient,
+      )
           : null,
       child: ListTile(
         minTileHeight: 50,
         leading: isLogout
             ? ShaderMask(
-                shaderCallback: (Rect bounds) {
-                  return AppColors.linearGradient.createShader(bounds);
-                },
-                child: Icon(icon, color: Colors.white),
-              )
+          shaderCallback: (Rect bounds) {
+            return AppColors.linearGradient.createShader(bounds);
+          },
+          child: Icon(icon, color: Colors.white),
+        )
             : Icon(icon, color: isSelected ? Colors.white : Colors.black),
         title: isLogout
             ? ShaderMask(
-                shaderCallback: (Rect bounds) {
-                  return AppColors.linearGradient.createShader(bounds);
-                },
-                child: Text(
-                  title,
-                  style: AppTextStyles.body(color: Colors.white),
-                ),
-              )
+          shaderCallback: (Rect bounds) {
+            return AppColors.linearGradient.createShader(bounds);
+          },
+          child: Text(
+            title,
+            style: AppTextStyles.body(color: Colors.white),
+          ),
+        )
             : Text(
-                title,
-                style: AppTextStyles.body(
-                    color: isSelected ? Colors.white : Colors.black),
-              ),
+          title,
+          style: AppTextStyles.body(
+              color: isSelected ? Colors.white : Colors.black),
+        ),
         onTap: () {
           if (isLogout) {
             _handleLogout();

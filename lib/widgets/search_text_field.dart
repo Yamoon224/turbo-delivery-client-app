@@ -4,7 +4,11 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
 
-Widget buildSearchField({String hintText = "Chercher dans l'historique"}) {
+Widget buildSearchField({
+  String hintText = "Chercher dans l'historique",
+  required ValueChanged<String> onChanged,
+
+}) {
   return TextField(
     style: AppTextStyles.body(),
     decoration: InputDecoration(
@@ -18,6 +22,7 @@ Widget buildSearchField({String hintText = "Chercher dans l'historique"}) {
       focusedBorder: _buildInputBorder(),
       disabledBorder: _buildInputBorder(),
     ),
+    onChanged: onChanged,
   );
 }
 

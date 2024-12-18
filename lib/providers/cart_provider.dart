@@ -19,8 +19,7 @@ class CartProvider with ChangeNotifier {
       _isLoading = true;
       notifyListeners();
 
-      final cartData = await _apiService.getCart();
-      updateCartFromJson(cartData);
+      await _apiService.getCart();
     } catch (e) {
       print('Erreur lors du chargement du panier: $e');
     } finally {
@@ -52,8 +51,9 @@ class CartProvider with ChangeNotifier {
 
   void updateCartFromJson(Map<String, dynamic> json) {
     try {
-      final platsList = json['Plats'] as List?;
+      List<dynamic>? platsList = json['Plats'] as List?;
       if (platsList == null) {
+        platsList = [];
         print('Erreur: Plats est null dans le JSON');
         return;
       }
@@ -117,7 +117,7 @@ class CartProvider with ChangeNotifier {
     if (existingCartItem != null) {
       _items.update(
         existingCartItem!.id!,
-        (existing) => CartItemModel(
+            (existing) => CartItemModel(
           id: existing.id,
           status: existing.status,
           deleted: existing.deleted,
@@ -127,7 +127,7 @@ class CartProvider with ChangeNotifier {
           quantity: (existing.quantity ?? 0) + 1,
           productPrice: existing.productPrice,
           totalAmount:
-              (existing.productPrice ?? 0) * ((existing.quantity ?? 0) + 1),
+          (existing.productPrice ?? 0) * ((existing.quantity ?? 0) + 1),
           itemType: existing.itemType,
           dish: existing.dish ??
               cartItem.dish, // Utiliser le plat existant ou le nouveau
@@ -156,7 +156,7 @@ class CartProvider with ChangeNotifier {
     if (_items[id]!.quantity! > 1) {
       _items.update(
         id,
-        (existingItem) => CartItemModel(
+            (existingItem) => CartItemModel(
           id: existingItem.id,
           status: existingItem.status,
           deleted: existingItem.deleted,
@@ -167,6 +167,7 @@ class CartProvider with ChangeNotifier {
           productPrice: existingItem.productPrice,
           totalAmount: existingItem.totalAmount! - existingItem.productPrice!,
           itemType: existingItem.itemType,
+          dish: existingItem.dish,
         ),
       );
     } else {
@@ -204,7 +205,7 @@ class CartProvider with ChangeNotifier {
     } else {
       _items.update(
         id,
-        (existingItem) => CartItemModel(
+            (existingItem) => CartItemModel(
           id: existingItem.id,
           status: existingItem.status,
           deleted: existingItem.deleted,
@@ -224,7 +225,7 @@ class CartProvider with ChangeNotifier {
   void loadFromJson(Map<String, dynamic> json) {
     final userCart = json['UserCart'];
     final dishes =
-        (json['Plats'] as List).map((p) => DishModel.fromJson(p)).toList();
+    (json['Plats'] as List).map((p) => DishModel.fromJson(p)).toList();
 
     final dishesMap = {for (var dish in dishes) dish.id: dish};
 
@@ -246,5 +247,31 @@ class CartProvider with ChangeNotifier {
   RestaurantModel? get currentRestaurant {
     if (_items.isEmpty) return null;
     return _items.values.first.dish?.restaurant;
+  }
+
+  int getQuantityForProduct(String productId) {
+    return items.values
+        .firstWhere(
+          (item) => item.productId == productId,
+      orElse: () => CartItemModel(
+        id: '',
+        productId: productId,
+        quantity: 0,
+        itemType: 'FOOD',
+        status: 1,
+        deleted: false,
+        dateCreation: DateTime.now(),
+        dateEdition: DateTime.now(),
+        productPrice: 0,
+        totalAmount: 0,
+      ),
+    )
+        .quantity!;
+  }
+
+  void clearCart() {
+    _items.clear();
+    _currentRestaurantId = null;
+    notifyListeners();
   }
 }

@@ -1,5 +1,8 @@
 import 'package:json_annotation/json_annotation.dart';
 
+import 'opening_hours_model.dart';
+import 'picture_model.dart';
+
 part 'restaurant_model.g.dart';
 
 @JsonSerializable()
@@ -18,7 +21,9 @@ class RestaurantModel {
   final String nomEtablissement;
 
   final String description;
+  @JsonKey(fromJson: _validateEmail)
   final String email;
+  @JsonKey(fromJson: _validatePhone)
   final String telephone;
 
   @JsonKey(name: 'codePostal')
@@ -43,8 +48,8 @@ class RestaurantModel {
 
   final String cni;
 
-  final List<String> pictures;
-  final List<String> openingHours;
+  final List<PictureModel> pictures;
+  final List<OpeningHoursModel> openingHours;
 
   RestaurantModel({
     required this.id,
@@ -73,4 +78,23 @@ class RestaurantModel {
       _$RestaurantModelFromJson(json);
 
   Map<String, dynamic> toJson() => _$RestaurantModelToJson(this);
+
+  static String _validatePhone(String phone) {
+    if (!RegExp(r'^\+?[0-9]{8,}$').hasMatch(phone)) {
+      throw FormatException('Numéro de téléphone invalide');
+    }
+    return phone;
+  }
+
+  static String _validateEmail(String email) {
+    if (!RegExp(r'^[\w-\.]+@([\w-]+\.)+[\w-]{2,4}$').hasMatch(email)) {
+      throw FormatException('Adresse email invalide');
+    }
+    return email;
+  }
+
+  bool isOpenNow() {
+    final now = DateTime.now();
+    return openingHours.any((hours) => hours.isOpenAt(now));
+  }
 }

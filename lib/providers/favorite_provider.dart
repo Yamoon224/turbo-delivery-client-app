@@ -5,16 +5,16 @@ import '../api/api_client.dart';
 import '../repositories/user_repository.dart';
 import '../services/api_service.dart';
 
-class FavoriteState extends ChangeNotifier {
+class FavoriteProvider extends ChangeNotifier {
   final apiService = ApiService(UserRepository(ApiClient()));
 
   Future<void> loadFavorites(BuildContext context) async {
-  try {
-    final favoritesList = await apiService.getListUserFavapi();
-    _favoriteRestaurantIds.addAll(favoritesList.map((fav) => fav['favoryM']['restaurantId'] as String));
-    notifyListeners();
+    try {
+      final favoritesList = await apiService.getListUserFavapi();
+      _favoriteRestaurantIds.addAll(favoritesList.map((fav) => fav.id));
+      notifyListeners();
     } catch (error) {
-       //print(error);
+      //print(error);
     }
   }
 
@@ -23,23 +23,23 @@ class FavoriteState extends ChangeNotifier {
 
   void toggleFavorite(String restaurantId) {
     if (_favoriteRestaurantIds.contains(restaurantId)) {
-       _favoriteRestaurantIds.remove(restaurantId);
-       apiService.addFav(restaurantId);
-
+      _favoriteRestaurantIds.remove(restaurantId);
+      apiService.addFav(restaurantId);
     } else {
-       _favoriteRestaurantIds.add(restaurantId);
-       apiService.addFav(restaurantId);
+      _favoriteRestaurantIds.add(restaurantId);
+      apiService.addFav(restaurantId);
     }
     notifyListeners();
   }
-
 
   bool isFavorite(String restaurantId) {
     return _favoriteRestaurantIds.contains(restaurantId);
   }
 
-
-  static FavoriteState of (BuildContext contxt, {bool listen = true}){
-    return Provider.of<FavoriteState>(contxt , listen: listen, );
+  static FavoriteProvider of(BuildContext contxt, {bool listen = true}) {
+    return Provider.of<FavoriteProvider>(
+      contxt,
+      listen: listen,
+    );
   }
 }
