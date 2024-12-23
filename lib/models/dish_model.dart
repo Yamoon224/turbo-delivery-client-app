@@ -1,4 +1,6 @@
 import 'package:json_annotation/json_annotation.dart';
+import 'accompagnement_model.dart';
+import 'boisson_plat_model.dart';
 import 'restaurant_model.dart';
 import 'dish_type_model.dart';
 
@@ -21,6 +23,8 @@ class DishModel {
   final bool disponible;
   final String cookTime;
   final int price;
+  List<BoissonPlatModel> boissonPlat;
+  List<AccompagnementModel> accompagnements;
 
   @JsonKey(name: 'imageUrl')
   final String imageUrl;
@@ -47,6 +51,8 @@ class DishModel {
     required this.restaurant,
     required this.dishType,
     this.isNew = false,
+    this.boissonPlat = const [],
+    this.accompagnements = const [],
   });
 
   factory DishModel.fromJson(Map<String, dynamic> json) =>

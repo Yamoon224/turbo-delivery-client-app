@@ -26,6 +26,7 @@ class Endpoints {
   static const String resetPasswordStepFinal =
       '/user/forget/password/step/final';
   static const String getAllFood = '/resto/get/all/food';
+  static const String getFoodDetail = '/resto/get/plat/detail/';
   static const String getFoodByRestaurant = '/resto/get/plat/by';
   static const String addToCart = '/commande/add/cart';
   static const String updateCart = '/commande/user/update/cart';

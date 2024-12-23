@@ -341,11 +341,19 @@ class _HomeContainerState extends State<HomeContainer>
         }
 
         if (snapshot.hasError) {
-          return Center(
-            child: Text(
-              "Une erreur s'est produite lors du chargement des plats",
-              style: AppTextStyles.body(color: AppColors.lightRed),
-            ),
+          return Column(
+            children: [
+              Text(
+                "Une erreur s'est produite lors du chargement des plats",
+                style: AppTextStyles.body(color: AppColors.lightRed),
+              ),
+              PrimaryButton(
+                onPressed: () {
+                  _apiService.getAllFood();
+                },
+                text: "Réessayer",
+              ),
+            ],
           );
         }
 

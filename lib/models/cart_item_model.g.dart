@@ -25,6 +25,10 @@ CartItemModel _$CartItemModelFromJson(Map<String, dynamic> json) =>
       dish: json['dish'] == null
           ? null
           : DishModel.fromJson(json['dish'] as Map<String, dynamic>),
+      optionId: json['optionId'] as String?,
+      optionValue: json['optionValue'] as String?,
+      drinkId: json['drinkId'] as String?,
+      accompId: json['accompId'] as String?,
     );
 
 Map<String, dynamic> _$CartItemModelToJson(CartItemModel instance) =>
@@ -39,5 +43,9 @@ Map<String, dynamic> _$CartItemModelToJson(CartItemModel instance) =>
       'productPrice': instance.productPrice,
       'totalAmount': instance.totalAmount,
       'itemType': instance.itemType,
+      'optionId': instance.optionId,
+      'optionValue': instance.optionValue,
+      'drinkId': instance.drinkId,
+      'accompId': instance.accompId,
       'dish': instance.dish,
     };

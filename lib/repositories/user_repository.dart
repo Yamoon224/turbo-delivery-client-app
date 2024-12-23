@@ -4,7 +4,9 @@ import 'package:turbodeliveryclient/services/storage_service.dart';
 
 import '../api/ endpoints.dart';
 import '../api/api_client.dart';
+import '../models/accompagnement_model.dart';
 import '../models/address_model.dart';
+import '../models/boisson_plat_model.dart';
 import '../models/cart_item_model.dart';
 import '../models/dish_model.dart';
 import '../models/order_model.dart';
@@ -145,6 +147,22 @@ class UserRepository {
     return data;
   }
 
+  Future<DishModel> getFoodDetail(String id) async {
+    final token = await storageService.getToken();
+    final response = await _apiClient.get("${Endpoints.getFoodDetail}/$id",
+        options: Options(headers: {"Authorization": "Bearer $token"}));
+    final dish = DishModel.fromJson(response.data["platM"]);
+    dish.boissonPlat = (response.data["boissonPlatMs"] as List)
+        .map((boissonJson) =>
+            BoissonPlatModel.fromJson(boissonJson['boissonModel']))
+        .toList();
+    dish.accompagnements = (response.data["accompagnementM"] as List)
+        .map((accompagnementJson) =>
+            AccompagnementModel.fromJson(accompagnementJson))
+        .toList();
+    return dish;
+  }
+
   Future<List> getFoodByRestaurant(String id) async {
     final token = await storageService.getToken();
     final response = await _apiClient.get(
@@ -241,10 +259,12 @@ class UserRepository {
         {
           "productId": cartData.productId,
           "quantity": cartData.quantity,
-          "itemType": cartData.itemType
+          "itemType": cartData.itemType,
+          "drinkId": cartData.drinkId,
         }
       ]
     };
+    print(data);
     final token = await storageService.getToken();
     final response = await _apiClient.post(Endpoints.addToCart,
         data: data,

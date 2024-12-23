@@ -129,8 +129,8 @@ class CartProvider with ChangeNotifier {
           totalAmount:
               (existing.productPrice ?? 0) * ((existing.quantity ?? 0) + 1),
           itemType: existing.itemType,
-          dish: existing.dish ??
-              cartItem.dish, // Utiliser le plat existant ou le nouveau
+          dish: existing.dish ?? cartItem.dish,
+          drinkId: existing.drinkId ?? cartItem.drinkId,
         ),
       );
     } else {
@@ -139,6 +139,11 @@ class CartProvider with ChangeNotifier {
       }
     }
 
+    notifyListeners();
+  }
+
+  addDrink(CartItemModel cartItem) {
+    _items[cartItem.id!] = cartItem;
     notifyListeners();
   }
 

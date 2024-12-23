@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
+import 'package:shimmer/shimmer.dart';
 
 import '../api/api_client.dart';
+import '../models/boisson_plat_model.dart';
 import '../models/dish_model.dart';
 import '../repositories/user_repository.dart';
 import '../utils/app_text_styles.dart';
@@ -27,6 +29,8 @@ class FoodDetailScreen extends StatefulWidget {
 class _FoodDetailScreenState extends State<FoodDetailScreen> {
   late CartProvider cartProvider;
   final ApiService _apiService = ApiService(UserRepository(ApiClient()));
+  late DishModel food;
+  bool isLoading = true;
 
   // Ajout d'une variable pour stocker l'item du panier actuel
   CartItemModel? currentCartItem;
@@ -34,32 +38,39 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
   // Ajouter cette variable pour stocker la quantité initiale
   int initialQuantity = 0;
 
-  final List<Map<String, String>> drinks = [
-    {
-      'name': 'Coca-Cola',
-      'price': '700 F CFA',
-      'image': 'assets/images/coca.png'
-    },
-    {'name': 'Pepsi', 'price': '700 F CFA', 'image': 'assets/images/pepsi.png'},
-  ];
+  // final List<Map<String, String>> drinks = [
+  //   {
+  //     'name': 'Coca-Cola',
+  //     'price': '700 F CFA',
+  //     'image': 'assets/images/coca.png'
+  //   },
+  //   {'name': 'Pepsi', 'price': '700 F CFA', 'image': 'assets/images/pepsi.png'},
+  // ];
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
       cartProvider = Provider.of<CartProvider>(context, listen: false);
-      // Sauvegarder la quantité initiale
-      initialQuantity = cartProvider.getQuantityForProduct(widget.food.id);
+      await getFoodDetail();
+      setState(() {
+        isLoading = false;
+        initialQuantity = cartProvider.getQuantityForProduct(widget.food.id);
+      });
     });
+  }
+
+  Future<void> getFoodDetail() async {
+    food = await _apiService.getFoodDetail(widget.food.id);
   }
 
   // Méthode modifiée pour gérer correctement la quantité
   CartItemModel createCartItem({String? id}) {
-    int currentQuantity = cartProvider.getQuantityForProduct(widget.food.id);
+    int currentQuantity = cartProvider.getQuantityForProduct(food.id);
 
     return CartItemModel(
       id: id ?? DateTime.now().toString(),
-      productId: widget.food.id,
+      productId: food.id,
       quantity: currentQuantity > 0
           ? currentQuantity
           : 1, // Assurer une quantité minimale de 1
@@ -68,16 +79,63 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
       deleted: false,
       dateCreation: DateTime.now(),
       dateEdition: DateTime.now(),
-      productPrice: widget.food.price,
-      totalAmount:
-          widget.food.price * (currentQuantity > 0 ? currentQuantity : 1),
-      dish: widget.food,
+      productPrice: food.price,
+      totalAmount: food.price * (currentQuantity > 0 ? currentQuantity : 1),
+      dish: food,
+    );
+  }
+
+  Widget buildShimmerLoader() {
+    return Column(
+      children: [
+        Shimmer.fromColors(
+          baseColor: Colors.grey[300]!,
+          highlightColor: Colors.grey[100]!,
+          child: Container(
+            height: 250,
+            width: double.infinity,
+            decoration: BoxDecoration(
+              color: Colors.grey,
+              borderRadius: BorderRadius.circular(20),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Shimmer.fromColors(
+          baseColor: Colors.grey[300]!,
+          highlightColor: Colors.grey[100]!,
+          child: Container(
+            height: 20,
+            width: double.infinity,
+            color: Colors.grey,
+          ),
+        ),
+        const SizedBox(height: 10),
+        Shimmer.fromColors(
+          baseColor: Colors.grey[300]!,
+          highlightColor: Colors.grey[100]!,
+          child: Container(
+            height: 50,
+            width: double.infinity,
+            color: Colors.grey,
+          ),
+        ),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    final imagePath = getFilePathResto(widget.food.imageUrl);
+    if (isLoading) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Padding(
+          padding: const EdgeInsets.all(16.0),
+          child: buildShimmerLoader(),
+        ),
+      );
+    }
+    final imagePath = getFilePathResto(food.imageUrl);
     return Stack(
       children: [
         Scaffold(
@@ -115,7 +173,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        widget.food.libelle,
+                        food.libelle,
                         style: AppTextStyles.body(
                             size: "text2", fontWeight: "bold"),
                       ),
@@ -125,7 +183,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                           Row(
                             children: [
                               GradientText(
-                                '${widget.food.price} F CFA',
+                                '${food.price} F CFA',
                                 style: AppTextStyles.body(
                                     size: "text4", fontWeight: "bold"),
                               ),
@@ -170,19 +228,19 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                             child: Consumer<CartProvider>(
                               builder: (context, cart, child) {
                                 final cartItem = cart.items.values.firstWhere(
-                                  (item) => item.productId == widget.food.id,
+                                  (item) => item.productId == food.id,
                                   orElse: () => CartItemModel(
                                     id: DateTime.now().toString(),
-                                    productId: widget.food.id,
+                                    productId: food.id,
                                     quantity: 1,
                                     itemType: 'FOOD',
                                     status: 1,
                                     deleted: false,
                                     dateCreation: DateTime.now(),
                                     dateEdition: DateTime.now(),
-                                    productPrice: widget.food.price,
-                                    totalAmount: widget.food.price,
-                                    dish: widget.food,
+                                    productPrice: food.price,
+                                    totalAmount: food.price,
+                                    dish: food,
                                   ),
                                 );
 
@@ -241,7 +299,9 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                       ),
                       const SizedBox(height: 10),
                       Text(
-                        'Viande de boeuf, fromage, tomate, oignon, salade, mayonnaise',
+                        food.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.body(color: AppColors.mediumGrey),
                       ),
                       const SizedBox(height: 20),
@@ -251,34 +311,87 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                             fontWeight: 'bold', size: 'text4'),
                       ),
                       const SizedBox(height: 10),
-                      Column(
-                        children: drinks.map((drink) {
-                          return ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading: Image.asset(drink['image']!,
-                                width: 50, height: 50),
-                            title: Text(drink['name']!,
-                                style: AppTextStyles.body(size: 'text5')),
-                            subtitle: Text(drink['price']!,
-                                style: AppTextStyles.body()),
-                            trailing: IconButton(
-                              icon: Container(
-                                height: 20,
-                                width: 20,
-                                decoration: const BoxDecoration(
-                                  shape: BoxShape.circle,
-                                  gradient: AppColors.linearGradient,
-                                ),
-                                child: const Icon(TablerIcons.plus,
-                                    size: 15, color: AppColors.white),
+                      Consumer<CartProvider>(builder: (context, cart, child) {
+                        final cartItem = cart.items.values.firstWhere(
+                          (item) => item.productId == food.id,
+                          orElse: () => CartItemModel(
+                            id: DateTime.now().toString(),
+                            productId: food.id,
+                            quantity: 1,
+                            itemType: 'FOOD',
+                            status: 1,
+                            deleted: false,
+                            dateCreation: DateTime.now(),
+                            dateEdition: DateTime.now(),
+                            productPrice: food.price,
+                            totalAmount: food.price,
+                            dish: food,
+                          ),
+                        );
+                        return Column(
+                          children: food.boissonPlat.map((drink) {
+                            return ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              leading: Image.asset('assets/images/coca.png',
+                                  width: 50, height: 50),
+                              title: Text(drink.libelle,
+                                  style: AppTextStyles.body(size: 'text5')),
+                              subtitle: Text('${drink.price.toString()} F CFA',
+                                  style: AppTextStyles.body()),
+                              trailing: IconButton(
+                                icon: cartItem.drinkId != null
+                                    ? Container(
+                                        height: 20,
+                                        width: 20,
+                                        decoration: const BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          gradient: AppColors.linearGradient,
+                                        ),
+                                        child: const Icon(TablerIcons.minus,
+                                            size: 15, color: AppColors.white),
+                                      )
+                                    : Container(
+                                        height: 20,
+                                        width: 20,
+                                        decoration: const BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          gradient: AppColors.linearGradient,
+                                        ),
+                                        child: const Icon(TablerIcons.plus,
+                                            size: 15, color: AppColors.white),
+                                      ),
+                                onPressed: () async {
+                                  var cartItem = cart.items.values.firstWhere(
+                                    (item) => item.productId == food.id,
+                                    orElse: () => CartItemModel(
+                                      id: DateTime.now().toString(),
+                                      productId: food.id,
+                                      quantity: 1,
+                                      itemType: 'FOOD',
+                                      status: 1,
+                                      deleted: false,
+                                      dateCreation: DateTime.now(),
+                                      dateEdition: DateTime.now(),
+                                      productPrice: food.price,
+                                      totalAmount: food.price,
+                                      dish: food,
+                                    ),
+                                  );
+                                  cartItem = cartItem.copyWith(
+                                    drinkId: cart.items.values.any(
+                                            (item) => item.drinkId == drink.id)
+                                        ? null
+                                        : drink.id,
+                                  );
+                                  cart.addItem(cartItem);
+                                  await _apiService.addToCart(cartItem);
+                                  // HapticFeedback.lightImpact();
+                                },
                               ),
-                              onPressed: () {
-                                // HapticFeedback.lightImpact();
-                              },
-                            ),
-                          );
-                        }).toList(),
-                      ),
+                            );
+                          }).toList(),
+                        );
+                      }),
                     ],
                   ),
                 ],
@@ -312,7 +425,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                   if (existingItems.isNotEmpty) {
                     final existingRestaurantId =
                         existingItems.first.dish?.restaurant.id;
-                    final newRestaurantId = widget.food.restaurant.id;
+                    final newRestaurantId = food.restaurant.id;
 
                     if (existingRestaurantId != newRestaurantId) {
                       // Afficher une boîte de dialogue de confirmation
@@ -357,6 +470,7 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
 
                   // Ajouter le nouveau plat
                   cartProvider.addItem(cartItem);
+                  print(cartItem.drinkId);
                   await _apiService.addToCart(cartItem);
                   Navigator.pop(context);
                 } catch (e) {

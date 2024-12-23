@@ -29,6 +29,10 @@ class CartItemModel {
 
   @JsonKey(name: 'itemType')
   final String? itemType;
+  final String? optionId;
+  final String? optionValue;
+  final String? drinkId;
+  final String? accompId;
 
   DishModel? dish;
 
@@ -44,6 +48,10 @@ class CartItemModel {
     this.totalAmount,
     this.itemType,
     this.dish,
+    this.optionId,
+    this.optionValue,
+    this.drinkId,
+    this.accompId,
   });
 
   factory CartItemModel.fromJson(Map<String, dynamic> json) =>
@@ -67,6 +75,10 @@ class CartItemModel {
     int? totalAmount,
     String? itemType,
     DishModel? dish,
+    String? optionId,
+    String? optionValue,
+    String? drinkId,
+    String? accompId,
   }) {
     return CartItemModel(
       id: id ?? this.id,
@@ -80,6 +92,10 @@ class CartItemModel {
       totalAmount: totalAmount ?? this.totalAmount,
       itemType: itemType ?? this.itemType,
       dish: dish ?? this.dish,
+      optionId: optionId ?? this.optionId,
+      optionValue: optionValue ?? this.optionValue,
+      drinkId: drinkId ?? this.drinkId,
+      accompId: accompId ?? this.accompId,
     );
   }
 }

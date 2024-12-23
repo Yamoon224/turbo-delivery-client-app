@@ -319,6 +319,8 @@ class _CartScreenState extends State<CartScreen> {
               child: const Icon(TablerIcons.plus,
                   size: 15, color: AppColors.white),
               onTap: () async {
+                SystemSound.play(SystemSoundType.click);
+                HapticFeedback.heavyImpact();
                 final cartItemUpdate = CartItemModel(
                   id: cartItem.id,
                   productId: dish.id,

@@ -175,6 +175,10 @@ class ApiService {
     }
   }
 
+  Future<DishModel> getFoodDetail(String id) async {
+    return await _userRepository.getFoodDetail(id);
+  }
+
   Future<List> allPrice() async {
     return await _userRepository.allPrice();
   }

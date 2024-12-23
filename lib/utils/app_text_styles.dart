@@ -87,7 +87,7 @@ class AppTextStyles {
       case 'text6':
         return 13;
       case 'text7':
-        return 12;
+        return 10;
       default:
         return 10;
     }

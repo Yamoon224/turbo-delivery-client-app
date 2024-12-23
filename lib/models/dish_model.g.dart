@@ -23,6 +23,15 @@ DishModel _$DishModelFromJson(Map<String, dynamic> json) => DishModel(
       dishType:
           DishTypeModel.fromJson(json['collection'] as Map<String, dynamic>),
       isNew: json['isNew'] as bool? ?? false,
+      boissonPlat: (json['boissonPlat'] as List<dynamic>?)
+              ?.map((e) => BoissonPlatModel.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
+      accompagnements: (json['accompagnements'] as List<dynamic>?)
+              ?.map((e) =>
+                  AccompagnementModel.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
     );
 
 Map<String, dynamic> _$DishModelToJson(DishModel instance) => <String, dynamic>{
@@ -36,6 +45,8 @@ Map<String, dynamic> _$DishModelToJson(DishModel instance) => <String, dynamic>{
       'disponible': instance.disponible,
       'cookTime': instance.cookTime,
       'price': instance.price,
+      'boissonPlat': instance.boissonPlat,
+      'accompagnements': instance.accompagnements,
       'imageUrl': instance.imageUrl,
       'restaurant': instance.restaurant,
       'collection': instance.dishType,
