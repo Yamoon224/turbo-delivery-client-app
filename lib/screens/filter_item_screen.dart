@@ -4,7 +4,6 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../api/api_client.dart';
 import '../models/restaurant_model.dart';
 import '../repositories/user_repository.dart';
-import '../routes/app_routes.dart';
 import '../services/api_service.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
@@ -98,7 +97,6 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
 
         // Récupérer les restaurants disponibles et leurs communes
         restaurantsDispo = getListOfRestaurantsApi.map((restaurant) {
-          final restaurantId = restaurant.id as String? ?? '';
           final restaurantName = restaurant.nomEtablissement;
           final restaurantCommune = restaurant.commune;
           restaurantCommunes[restaurantName] = restaurantCommune;
@@ -493,6 +491,10 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                           "restaurants":
                           selectedRestaurants[0].nomEtablissement,
                           "type": foodTypes[_selectedIndex].libelle,
+
+                          "priceStart":
+                          minPrice,
+                          "priceEnd":_currentSliderValue.round() ,
                         });
                       }
                     },

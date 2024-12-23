@@ -57,6 +57,13 @@ class _HomeContainerState extends State<HomeContainer>
   List<DishModel> _foodResults = [];
   List<RestaurantModel> _restaurantResults = [];
 
+  final List<String> searchCategories = [
+    'Restaurants',
+    'Boutiques',
+    'Magazins',
+    'Courses',
+    'Services',
+  ];
   //waiting
  final List<Map<String, String>> _partners = [
     /*{"name": "Agha", "logo": "assets/images/agha.png"},
@@ -238,7 +245,7 @@ class _HomeContainerState extends State<HomeContainer>
                         onChanged: (String value) {
                           setState(() {
                             isSearching = value.isNotEmpty;
-                            query = value;
+                            //query = value;
                             _searchFoodAndRestaurants(value);
                           });
                             },
