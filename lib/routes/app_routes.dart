@@ -107,10 +107,10 @@ class AppRoutes {
         return _createRoute(const HomeScreen());
       case favorisscreen:
         return _createRoute(const FavorisScreen());
-      // case ordersscreen:
-      //   return _createRoute(const OrdersScreen());
-      // case messagescreen:
-      //   return _createRoute(const MessagesScreen());
+    // case ordersscreen:
+    //   return _createRoute(const OrdersScreen());
+    // case messagescreen:
+    //   return _createRoute(const MessagesScreen());
       case otpscreen:
         final args = settings.arguments as String;
         return _createRoute(OtpScreen(phoneNumber: args));
@@ -139,7 +139,7 @@ class AppRoutes {
       case orderfoodscreen:
         return _createRoute(const OrderFoodScreen());
       case itemsearchscreen:
-        //final args = settings.arguments as String?;
+      //final args = settings.arguments as String?;
 
         final args = settings.arguments as Map<String, dynamic>?;
         final String? foodType = args?['foodType'] ?? "";
@@ -244,7 +244,7 @@ class AppRoutes {
         const end = 1.0;
         const curve = Curves.easeIn;
         var tween =
-            Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+        Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
         var opacityAnimation = animation.drive(tween);
         return FadeTransition(
           opacity: opacityAnimation,

@@ -37,7 +37,8 @@ class _CaisseScreenState extends State<CaisseScreen>
   DateTime _selectedDate = DateTime.now();
   TimeOfDay _selectedTime = TimeOfDay.now();
   bool _isDeliveryScheduled = false;
-
+  String _serviceFee = '0';
+  String _deliveryFee = '0';
   final ApiService _apiService = ApiService(UserRepository(ApiClient()));
 
   List<CartItemModel> get orderItems =>
@@ -50,8 +51,7 @@ class _CaisseScreenState extends State<CaisseScreen>
   void _onSuivantPressed() async {
     if (_isLoading) return;
 
-    if (_thirdPartyInfo['addressId'] == null &&
-        _thirdPartyInfo['recipientId'] == null) {
+    if (_thirdPartyInfo['addressId'] == null) {
       SnackBarUtils.showCustomSnackBar(
         context: context,
         message:
@@ -83,6 +83,8 @@ class _CaisseScreenState extends State<CaisseScreen>
           "time": "${_selectedTime.hour}:${_selectedTime.minute}"
         };
       }
+      payload["serviceFee"] = _serviceFee;
+      payload["deliveryFee"] = _deliveryFee;
       print(payload);
       showDialog(
         context: context,
@@ -112,8 +114,14 @@ class _CaisseScreenState extends State<CaisseScreen>
       }
     } catch (e) {
       print(e);
-      SnackBarUtils.showError(
-          context: context, message: (e as ValidationException).message);
+      try {
+        SnackBarUtils.showError(
+            context: context, message: (e as ValidationException).message);
+      } catch (e) {
+        SnackBarUtils.showError(
+            context: context,
+            message: "Une erreur est survenue Veuillez réessayer plus tard");
+      }
       setState(() => _isLoading = false);
       Navigator.of(context).pop();
     }
@@ -126,11 +134,20 @@ class _CaisseScreenState extends State<CaisseScreen>
     });
   }
 
+  Future<void> _fetchServiceFee() async {
+    final serviceFee = await _apiService.getServiceFee();
+    setState(() {
+      _serviceFee = serviceFee;
+      _deliveryFee = "0";
+    });
+  }
+
   @override
   void initState() {
     super.initState();
     _paymentTabController = TabController(length: 2, vsync: this);
     _fetchPayMethodEnums();
+    _fetchServiceFee();
   }
 
   @override
@@ -240,9 +257,9 @@ class _CaisseScreenState extends State<CaisseScreen>
             ClipRRect(
               borderRadius: BorderRadius.circular(15),
               child: item.dish?.imageUrl != null &&
-                      item.dish!.imageUrl!.isNotEmpty
+                      item.dish!.imageUrl.isNotEmpty
                   ? Image.network(
-                      getFilePathResto(item.dish!.imageUrl!),
+                      getFilePathResto(item.dish!.imageUrl),
                       width: 80,
                       height: 80,
                       fit: BoxFit.cover,
@@ -359,8 +376,8 @@ class _CaisseScreenState extends State<CaisseScreen>
     return Column(
       children: [
         _buildSummaryRow('Sous-total', '${total.toStringAsFixed(0)} F CFA'),
-        _buildSummaryRow('Frais de services', '1 500 F CFA'),
-        _buildSummaryRow('Livraison', '1 000 F CFA'),
+        _buildSummaryRow('Frais de services', '$_serviceFee F CFA'),
+        _buildSummaryRow('Livraison', '$_deliveryFee F CFA'),
         const Divider(height: 32, color: AppColors.lightGrey),
         _buildSummaryRow('Total', '${(total + 2500).toStringAsFixed(0)} F CFA',
             isTotal: true),
@@ -429,6 +446,17 @@ class _CaisseScreenState extends State<CaisseScreen>
                         'addressId': result.id,
                       };
                     });
+                    final deliveryFee = await _apiService.getDeliveryFee(
+                        result.position ?? "",
+                        Provider.of<CartProvider>(context, listen: false)
+                                .currentRestaurant
+                                ?.localisation ??
+                            "");
+                    setState(() {
+                      _deliveryFee =
+                          deliveryFee["fraisLivraison"]["price"].toString();
+                    });
+                    print(_deliveryFee);
                   }
                 },
                 child: Row(

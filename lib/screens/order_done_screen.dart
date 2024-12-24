@@ -12,7 +12,6 @@ import '../utils/get_file_path.dart';
 import '../widgets/build_side_arc.dart';
 import '../widgets/custom_loading_overlay.dart';
 import '../widgets/gradient_text.dart';
-import '../widgets/primary_button.dart';
 import '../models/order_model.dart';
 import '../services/api_service.dart';
 import '../repositories/user_repository.dart';

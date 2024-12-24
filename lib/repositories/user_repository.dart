@@ -152,14 +152,16 @@ class UserRepository {
     final response = await _apiClient.get("${Endpoints.getFoodDetail}/$id",
         options: Options(headers: {"Authorization": "Bearer $token"}));
     final dish = DishModel.fromJson(response.data["platM"]);
-    dish.boissonPlat = (response.data["boissonPlatMs"] as List)
-        .map((boissonJson) =>
-            BoissonPlatModel.fromJson(boissonJson['boissonModel']))
-        .toList();
-    dish.accompagnements = (response.data["accompagnementM"] as List)
-        .map((accompagnementJson) =>
-            AccompagnementModel.fromJson(accompagnementJson))
-        .toList();
+    dish.boissonPlat = (response.data["boissonPlatMs"] as List?)
+            ?.map((boissonJson) =>
+                BoissonPlatModel.fromJson(boissonJson['boissonModel']))
+            .toList() ??
+        [];
+    dish.accompagnements = (response.data["accompagnementM"] as List?)
+            ?.map((accompagnementJson) =>
+                AccompagnementModel.fromJson(accompagnementJson))
+            .toList() ??
+        [];
     return dish;
   }
 
@@ -269,6 +271,8 @@ class UserRepository {
     final response = await _apiClient.post(Endpoints.addToCart,
         data: data,
         options: Options(headers: {"Authorization": "Bearer $token"}));
+    print("ppppppppppppppppploic");
+    print(response.data);
     return response.data;
   }
 
@@ -469,57 +473,78 @@ class UserRepository {
     return response.data;
   }
 
-  // Future<String> createUser(String email) async {
-  //   final response =
-  //       await _apiClient.post(Endpoints.authUser, data: {'email': email});
-  //   return response.data.toString();
-  // }
+  Future<String> getServiceFee() async {
+    final apiClient = ApiClient(baseUrl: Endpoints.baseUrlErp);
+    final response = await apiClient.get(
+      Endpoints.serviceFee,
+    );
+    return response.data["valeur"];
+  }
 
-  // Future<Map<String, dynamic>> verifyAuthCode(String code) async {
-  //   final response = await _apiClient.post(
-  //     Endpoints.authCode,
-  //     data: {"code": code},
-  //   );
-
-  //   return response.data;
-  // }
-
-  // Future<User> createUserProfile(Map<String, dynamic> userData) async {
-  //   final response = await _apiClient.post(
-  //     '${Endpoints.profile}/create',
-  //     data: userData,
-  //   );
-  //   return User.fromJson(response.data);
-  // }
-
-  // Future<User> getUserProfile() async {
-  //   final response = await _apiClient.get(Endpoints.authProfile);
-  //   return User.fromJson(response.data);
-  // }
-
-  // Future<Map<String, dynamic>> authenticateWithGoogle(
-  //     String email, String avatarUrl) async {
-  //   final response = await _apiClient.post(
-  //     Endpoints.googleAuth,
-  //     data: {
-  //       "email": email,
-  //       "avatarUrl": avatarUrl,
-  //     },
-  //   );
-
-  //   return response.data;
-  // }
-
-  // Future<void> logoutUser() async {
-  //   try {
-  //     await _apiClient.post(Endpoints.logout);
-  //     // Vous pouvez ajouter ici d'autres opérations de nettoyage si nécessaire
-  //   } catch (e) {
-  //     // Gérer les erreurs potentielles lors de la déconnexion
-  //     print('Erreur lors de la déconnexion : $e');
-  //     rethrow;
-  //   }
-  // }
-
-  // Ajoutez d'autres méthodes liées aux utilisateurs ici
+  Future<Map<String, dynamic>> getDeliveryFee(
+      String location, String restoLocation) async {
+    print("${Endpoints.deliveryFee}/$location");
+    print("brrrrrrrrrrr");
+    print("${Endpoints.baseUrlErp}${Endpoints.deliveryFee}/$location");
+    final apiClient = ApiClient(baseUrl: Endpoints.baseUrlErp);
+    final response = await apiClient.get(
+      "${Endpoints.deliveryFee}/$location/$restoLocation",
+    );
+    print("brrrrrrrrrrr2: ${response.data}");
+    return response.data;
+  }
 }
+
+// Future<String> createUser(String email) async {
+//   final response =
+//       await _apiClient.post(Endpoints.authUser, data: {'email': email});
+//   return response.data.toString();
+// }
+
+// Future<Map<String, dynamic>> verifyAuthCode(String code) async {
+//   final response = await _apiClient.post(
+//     Endpoints.authCode,
+//     data: {"code": code},
+//   );
+
+//   return response.data;
+// }
+
+// Future<User> createUserProfile(Map<String, dynamic> userData) async {
+//   final response = await _apiClient.post(
+//     '${Endpoints.profile}/create',
+//     data: userData,
+//   );
+//   return User.fromJson(response.data);
+// }
+
+// Future<User> getUserProfile() async {
+//   final response = await _apiClient.get(Endpoints.authProfile);
+//   return User.fromJson(response.data);
+// }
+
+// Future<Map<String, dynamic>> authenticateWithGoogle(
+//     String email, String avatarUrl) async {
+//   final response = await _apiClient.post(
+//     Endpoints.googleAuth,
+//     data: {
+//       "email": email,
+//       "avatarUrl": avatarUrl,
+//     },
+//   );
+
+//   return response.data;
+// }
+
+// Future<void> logoutUser() async {
+//   try {
+//     await _apiClient.post(Endpoints.logout);
+//     // Vous pouvez ajouter ici d'autres opérations de nettoyage si nécessaire
+//   } catch (e) {
+//     // Gérer les erreurs potentielles lors de la déconnexion
+//     print('Erreur lors de la déconnexion : $e');
+//     rethrow;
+//   }
+// }
+
+// Ajoutez d'autres méthodes liées aux utilisateurs ici

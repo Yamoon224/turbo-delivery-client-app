@@ -12,6 +12,7 @@ import 'package:turbodeliveryclient/services/api_service.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:geocoding/geocoding.dart';
 
+import '../models/dish_model.dart';
 import '../models/dish_type_model.dart';
 import '../models/restaurant_model.dart';
 import '../providers/favorite_provider.dart';
@@ -57,6 +58,12 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
   late List<Animation<double>> _restaurantOpacityAnimations;
 
   CartProvider? cartProvider;
+
+  List<DishModel> _foodResults = [];
+  List<RestaurantModel> _restaurantResults = [];
+
+  String query = '';
+  bool isSearching = false;
 
   //X.PUB
   List<String> images = [
@@ -160,6 +167,35 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
 */
 
   //  FONCTION
+  Future<void> _searchFoodAndRestaurants(String query) async {
+    try {
+      final foodResults = await apiService.getAllFood(); // Fetch all food
+      //final storeResults = await _apiService.getAllStore(); // Fetch all food
+      final restaurantResults =
+          await apiService.getListOfRestaurants(); // Fetch all restaurants
+
+      // Filter food results
+      final filteredFood = foodResults
+          .where((food) =>
+              food.libelle.toLowerCase().contains(query.toLowerCase()))
+          .toList();
+      //Filter restaurant results
+      final filteredRestaurants = restaurantResults
+          .where((restaurant) => restaurant.nomEtablissement
+              .toLowerCase()
+              .contains(query.toLowerCase()))
+          .toList();
+
+      setState(() {
+        _foodResults = filteredFood;
+        _restaurantResults = filteredRestaurants;
+      });
+    } catch (e) {
+      debugPrint('Error searching: $e');
+      // Handle the error, e.g., show an error message to the user
+    }
+  }
+
   Future<void> getFoodType() async {
     final foodTypeApi = await apiService.getFoodType();
     setState(() {
@@ -176,7 +212,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
     } catch (error) {
       debugPrint("Erreur lors de la récupération des restaurants: $error");
       if (mounted) {
-        Navigator.pushReplacementNamed(context, AppRoutes.signin);
+        //Navigator.pushReplacementNamed(context, AppRoutes.signin);
       }
     }
   }
@@ -193,6 +229,8 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
   @override
   void initState() {
     super.initState();
+    _searchFoodAndRestaurants(query);
+
     WidgetsBinding.instance.addPostFrameCallback((_) {
       cartProvider = Provider.of<CartProvider>(context, listen: false);
       getCart();
@@ -494,6 +532,239 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
     );
   }
 
+//
+  Widget _buildResultsList() {
+    // Si la liste des restaurants est vide, afficher un message.
+    if (_restaurantResults.isEmpty &&
+        _foodResults.isEmpty /* && _StoreResults.isEmpty */) {
+      return Center(
+          child: Padding(
+        padding: const EdgeInsets.only(top: 70),
+        child: Text(
+          "Aucun résultat trouvé",
+          style: AppTextStyles.body(color: Colors.grey),
+        ),
+      ));
+    }
+
+    return Column(
+      children: [
+        // Afficher les restaurants filtrés
+        // if (_restaurantResults.isNotEmpty)
+        //   ..._restaurantResults.map((restaurant) => _buildResultItem(
+        //         restaurantName: restaurant.nomEtablissement,
+        //         image: getFilePathResto(restaurant.logoUrl ?? ''),
+        //         logo: restaurant.logo,
+        //         cookTime: '',
+        //         price: 0,
+        //         isDish: false,
+        //         foodName: '',
+        //         id: restaurant.id,
+        //         arguments: {'restaurant': restaurant},
+        //       )),
+
+        // Afficher les plats filtrés
+        if (_foodResults.isNotEmpty)
+          ..._foodResults.map((food) {
+            return _buildResultItem(
+              foodName: food.libelle,
+              image: getFilePathResto(food.imageUrl),
+              logo: getFilePathResto(food.restaurant.logoUrl ?? ''),
+              cookTime: food.cookTime,
+              price: food.price,
+              restaurantName: food.restaurant.nomEtablissement,
+              isDish: true,
+              id: '',
+              arguments: food,
+            );
+          }),
+      ],
+    );
+  }
+
+  //
+  Widget _buildResultItem({
+    required String restaurantName,
+    required String id,
+    required String? image,
+    required String? logo,
+    required String? cookTime,
+    required int? price,
+    required bool isDish,
+    required String foodName,
+    required dynamic arguments,
+  }) {
+    final favoriteState = Provider.of<FavoriteProvider>(context);
+    return GestureDetector(
+        onTap: () {
+          if (isDish) {
+            // Navigation vers les détails du plat
+            Navigator.pushNamed(
+              context,
+              AppRoutes.fooddetailscreen,
+              arguments: arguments, // Passez le plat comme argument
+            );
+          } else {
+            // Navigation vers le menu du restaurant
+            Navigator.pushNamed(
+              context,
+              AppRoutes.restaurantsmenuscreen,
+              arguments: {
+                'restaurant': arguments
+              }, // Passez le restaurant comme argument
+            );
+          }
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(15),
+                    child: image != null
+                        ? Image.network(
+                            //fait
+                            image,
+                            width: double.infinity,
+                            height: 150,
+                            fit: BoxFit.cover,
+                          )
+                        : Image.asset(
+                            "assets/icons/icon768.png",
+                            width: double.infinity,
+                            height: 150,
+                            fit: BoxFit.cover,
+                          ),
+                  ),
+                  Positioned(
+                    top: 10,
+                    left: 10,
+                    child: Container(
+                      height: 40,
+                      width: 40,
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        image: DecorationImage(
+                          image: NetworkImage(
+                            logo ?? "assets/icons/icon768.png",
+                          ),
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (!isDish)
+                    Positioned(
+                      top: 10,
+                      right: 10,
+                      child: GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            HapticFeedback.lightImpact();
+                            favoriteState.toggleFavorite(id);
+                            final isFavorite = favorites[restaurantName] =
+                                !(favorites[restaurantName] ?? false);
+
+                            if (_controllers.containsKey(restaurantName) &&
+                                _controllers[restaurantName] != null) {
+                              if (isFavorite) {
+                                _controllers[restaurantName]!.forward();
+                              } else {
+                                _controllers[restaurantName]!.reverse();
+                              }
+                            } else {
+                              print(
+                                  "Controller manquant pour : $restaurantName");
+                            }
+                          });
+                          _controllers[restaurantName]?.reset();
+                          _controllers[restaurantName]?.forward();
+                        },
+                        child: AnimatedBuilder(
+                          animation: _controllers[restaurantName] ??
+                              AlwaysStoppedAnimation(0),
+                          builder: (context, child) {
+                            return Transform.scale(
+                              scale: _scaleAnimations[restaurantName]?.value ??
+                                  1.0,
+                              child: Transform.rotate(
+                                angle: (_rotationAnimations[restaurantName]
+                                            ?.value ??
+                                        0) *
+                                    3.14159,
+                                child: Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: AppColors.black.withOpacity(0.5),
+                                  ),
+                                  child: Icon(
+                                    favoriteState.isFavorite(id)
+                                        ? TablerIcons.heart_filled
+                                        : TablerIcons.heart,
+                                    color: favoriteState.isFavorite(id)
+                                        ? AppColors.primaryRed
+                                        : AppColors.white,
+                                    size: 20,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 5),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    restaurantName,
+                    style:
+                        AppTextStyles.body(size: "text5", fontWeight: "bold"),
+                  ),
+                  const SizedBox(height: 5),
+                  if (isDish) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          foodName,
+                          style: AppTextStyles.body(size: "text6"),
+                        ),
+                        Row(
+                          children: [
+                            const Icon(TablerIcons.clock,
+                                size: 15, color: Colors.grey),
+                            const SizedBox(height: 5),
+                            Text(
+                              ' $cookTime',
+                              style: AppTextStyles.body(color: Colors.grey),
+                            ),
+                          ],
+                        ),
+                        /*  Text(
+                   const Icon(Icons.star, color: Colors.amber, size: 16),
+                    '| $rating',
+                    style: AppTextStyles.body(color: Colors.grey),
+                  ),*/
+                      ],
+                    ),
+                  ],
+                  if (!isDish) const SizedBox.shrink(),
+                ],
+              )
+            ],
+          ),
+        ));
+  }
+
   Widget _buildContent() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -515,140 +786,156 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
             child: Row(
               children: [
                 Expanded(
-                  child: AbsorbPointer(
-                      child:
-                          buildSearchField(hintText: "Trouver un restaurant")),
-                ),
+                    //child: AbsorbPointer(
+                    child: buildSearchField(
+                        hintText: "Trouver un restaurant ou un plat",
+                        onChanged: (String value) {
+                          setState(() {
+                            isSearching = value.isNotEmpty;
+                            query = value;
+                            _searchFoodAndRestaurants(value);
+                          });
+                        })),
+                //),
+
                 const SizedBox(width: 10),
                 const Icon(TablerIcons.adjustments_horizontal, size: 30),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 10),
-        GradientText('Type de plats',
-            style: AppTextStyles.body(size: "text4", fontWeight: "bold")),
-        const SizedBox(height: 10),
+        if (!isSearching) ...[
+          const SizedBox(height: 10),
+          const SizedBox(height: 10),
+          GradientText('Type de plats',
+              style: AppTextStyles.body(size: "text4", fontWeight: "bold")),
+          const SizedBox(height: 10),
 
-        // Premier ListView pour la première moitié
-        SizedBox(
-          height: 100,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: (foodTypes.length / 2).ceil(),
-            itemBuilder: (context, index) {
-              final imagePath =
-                  getFilePathErp(foodTypes[index].pictureUrl ?? '');
+          // Premier ListView pour la première moitié
+          if (foodTypes.isNotEmpty)
+            SizedBox(
+              height: 100,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: (foodTypes.length / 2).ceil(),
+                itemBuilder: (context, index) {
+                  final imagePath = foodTypes[index].pictureUrl != null
+                      ? getFilePathErp(foodTypes[index].pictureUrl ?? '')
+                      : '';
 
-              return Padding(
-                padding: const EdgeInsets.only(right: 15),
-                child: GestureDetector(
-                  onTap: () {
-                    Navigator.pushNamed(context, AppRoutes.itemsearchscreen,
-                        arguments: {
-                          'foodType': foodTypes[index].libelle,
-                          'restaurants': restaurants,
-                        });
-                  },
-                  child: _buildFoodTypeItem(
-                    foodTypes[index].libelle.toUpperCase(),
-                    imagePath,
-                    index,
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-
-        // Deuxième ListView pour la seconde moitié
-        SizedBox(
-          height: 100,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            itemCount: (foodTypes.length / 2).floor(),
-            itemBuilder: (context, index) {
-              final actualIndex = index + (foodTypes.length / 2).ceil();
-              final imagePath =
-                  getFilePathErp(foodTypes[actualIndex].pictureUrl ?? '');
-
-              return Padding(
-                padding: const EdgeInsets.only(right: 15),
-                child: GestureDetector(
-                  onTap: () {
-                    Navigator.pushNamed(context, AppRoutes.itemsearchscreen,
-                        arguments: {
-                          'foodType':
-                              foodTypes[actualIndex].libelle.toLowerCase(),
-                          'restaurants': restaurants,
-                        });
-                  },
-                  child: _buildFoodTypeItem(
-                    foodTypes[actualIndex].libelle.toUpperCase(),
-                    imagePath,
-                    actualIndex,
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-
-        CarouselSlider(
-          options: CarouselOptions(
-            aspectRatio: 18 / 9,
-            viewportFraction: 1,
-            enlargeCenterPage: true,
-            enableInfiniteScroll: true,
-            autoPlay: true,
-            autoPlayInterval: const Duration(seconds: 3),
-            autoPlayAnimationDuration: const Duration(milliseconds: 800),
-            autoPlayCurve: Curves.fastOutSlowIn,
-            onPageChanged: (index, reason) {
-              setState(() {
-                currentIndex = index;
-              });
-            },
-          ),
-          items: images.map((image) {
-            return Builder(
-              builder: (BuildContext context) {
-                return Container(
-                  width: MediaQuery.of(context).size.width,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(15),
-                    child: Image.asset(
-                      image,
-                      fit: BoxFit.contain,
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 15),
+                    child: GestureDetector(
+                      onTap: () {
+                        Navigator.pushNamed(context, AppRoutes.itemsearchscreen,
+                            arguments: {
+                              'foodType': foodTypes[index].libelle,
+                              'restaurants': restaurants,
+                            });
+                      },
+                      child: _buildFoodTypeItem(
+                        foodTypes[index].libelle.toUpperCase(),
+                        imagePath,
+                        index,
+                      ),
                     ),
-                  ),
-                );
-              },
-            );
-          }).toList(),
-        ),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: images.asMap().entries.map((entry) {
-            return AnimatedContainer(
-              duration: const Duration(milliseconds: 300),
-              width: currentIndex == entry.key ? 10 : 5,
-              height: 5,
-              margin: const EdgeInsets.symmetric(horizontal: 2.0),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                color: currentIndex == entry.key
-                    ? AppColors.primaryRed
-                    : AppColors.lightGrey.withOpacity(0.8),
+                  );
+                },
               ),
-            );
-          }).toList(),
-        ),
-        const SizedBox(height: 20),
-        _buildRestaurantsList(),
+            ),
+
+          // Deuxième ListView pour la seconde moitié
+          if (foodTypes.isNotEmpty)
+            SizedBox(
+              height: 100,
+              child: ListView.builder(
+                scrollDirection: Axis.horizontal,
+                itemCount: (foodTypes.length / 2).floor(),
+                itemBuilder: (context, index) {
+                  final actualIndex = index + (foodTypes.length / 2).ceil();
+                  final imagePath = foodTypes[index].pictureUrl != null
+                      ? getFilePathErp(foodTypes[index].pictureUrl ?? '')
+                      : '';
+
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 15),
+                    child: GestureDetector(
+                      onTap: () {
+                        Navigator.pushNamed(context, AppRoutes.itemsearchscreen,
+                            arguments: {
+                              'foodType':
+                                  foodTypes[actualIndex].libelle.toLowerCase(),
+                              'restaurants': restaurants,
+                            });
+                      },
+                      child: _buildFoodTypeItem(
+                        foodTypes[actualIndex].libelle.toUpperCase(),
+                        imagePath,
+                        actualIndex,
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+
+          CarouselSlider(
+            options: CarouselOptions(
+              aspectRatio: 18 / 9,
+              viewportFraction: 1,
+              enlargeCenterPage: true,
+              enableInfiniteScroll: true,
+              autoPlay: true,
+              autoPlayInterval: const Duration(seconds: 3),
+              autoPlayAnimationDuration: const Duration(milliseconds: 800),
+              autoPlayCurve: Curves.fastOutSlowIn,
+              onPageChanged: (index, reason) {
+                setState(() {
+                  currentIndex = index;
+                });
+              },
+            ),
+            items: images.map((image) {
+              return Builder(
+                builder: (BuildContext context) {
+                  return Container(
+                    width: MediaQuery.of(context).size.width,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(15),
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(15),
+                      child: Image.asset(
+                        image,
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                  );
+                },
+              );
+            }).toList(),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: images.asMap().entries.map((entry) {
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 300),
+                width: currentIndex == entry.key ? 10 : 5,
+                height: 5,
+                margin: const EdgeInsets.symmetric(horizontal: 2.0),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(10),
+                  color: currentIndex == entry.key
+                      ? AppColors.primaryRed
+                      : AppColors.lightGrey.withOpacity(0.8),
+                ),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 20),
+          _buildRestaurantsList(),
+        ],
+        _buildResultsList(),
       ],
     );
   }
@@ -686,17 +973,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
           ],
         ),
         const SizedBox(height: 10),
-        if (restaurants.isEmpty)
-          Center(
-            child: Padding(
-              padding: const EdgeInsets.only(top: 70.0),
-              child: Text(
-                'Aucun restaurant disponible.',
-                style: AppTextStyles.body(size: "text5", color: Colors.grey),
-              ),
-            ),
-          )
-        else
+        if (restaurants.isNotEmpty)
           ListView.builder(
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
@@ -775,7 +1052,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
                         child: const Icon(Icons.error),
                       );
                     },
-                  ),
+                  ), //fait
                 ),
                 Positioned(
                   top: 10,
@@ -893,7 +1170,9 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
           height: 70,
           decoration: BoxDecoration(
             image: DecorationImage(
-              image: NetworkImage(imagePath),
+              image: imagePath == ""
+                  ? const AssetImage('assets/icons/icon768.png')
+                  : NetworkImage(imagePath), //fait
               fit: BoxFit.cover,
             ),
             borderRadius: BorderRadius.circular(15),

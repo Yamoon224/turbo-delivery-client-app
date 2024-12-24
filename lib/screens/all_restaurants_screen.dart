@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:provider/provider.dart';
 
 import '../api/api_client.dart';
 import '../models/restaurant_model.dart';
+import '../providers/favorite_provider.dart';
 import '../repositories/user_repository.dart';
 import '../routes/app_routes.dart';
 import '../services/api_service.dart';
@@ -147,6 +150,7 @@ class _AllRestaurantsScreenState extends State<AllRestaurantsScreen>
 
   @override
   Widget build(BuildContext context) {
+    final favoriteState = Provider.of<FavoriteProvider>(context);
     return Scaffold(
       appBar: AppBar(
         title: const Text('Tous les Restaurants'),
@@ -212,19 +216,33 @@ class _AllRestaurantsScreenState extends State<AllRestaurantsScreen>
                                         child: GestureDetector(
                                           onTap: () {
                                             setState(() {
-                                              favorites[restaurant
-                                                      .nomEtablissement] =
-                                                  !(favorites[restaurant
-                                                          .nomEtablissement] ??
-                                                      false);
-                                            });
+                                              final name =
+                                                  restaurant.nomEtablissement;
+                                              final id = restaurant.id;
 
-                                            _controllers[
-                                                    restaurant.nomEtablissement]
-                                                ?.reset();
-                                            _controllers[
-                                                    restaurant.nomEtablissement]
-                                                ?.forward();
+                                              HapticFeedback.lightImpact();
+                                              favoriteState.toggleFavorite(
+                                                  restaurant.id);
+                                              final isFavorite =
+                                                  favorites[name] =
+                                                      !(favorites[name] ??
+                                                          false);
+
+                                              if (_controllers
+                                                      .containsKey(name) &&
+                                                  _controllers[name] != null) {
+                                                if (isFavorite) {
+                                                  _controllers[name]!.forward();
+                                                } else {
+                                                  _controllers[name]!.reverse();
+                                                }
+                                              } else {
+                                                print(
+                                                    "Controller manquant pour : $name");
+                                              }
+                                            });
+                                            _controllers[restaurant]?.reset();
+                                            _controllers[restaurant]?.forward();
                                           },
                                           child: AnimatedBuilder(
                                             animation: _controllers[restaurant
@@ -252,15 +270,14 @@ class _AllRestaurantsScreenState extends State<AllRestaurantsScreen>
                                                           .withOpacity(0.5),
                                                     ),
                                                     child: Icon(
-                                                      favorites[restaurant
-                                                                  .nomEtablissement] ==
-                                                              true
+                                                      favoriteState.isFavorite(
+                                                              restaurant.id)
                                                           ? TablerIcons
                                                               .heart_filled
                                                           : TablerIcons.heart,
-                                                      color: favorites[restaurant
-                                                                  .nomEtablissement] ==
-                                                              true
+                                                      color: favoriteState
+                                                              .isFavorite(
+                                                                  restaurant.id)
                                                           ? AppColors.primaryRed
                                                           : AppColors.white,
                                                       size: 20,

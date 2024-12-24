@@ -3,6 +3,8 @@ class Endpoints {
       'http://147.79.101.226:8001/api/V1/turbo/customer';
   static const String baseUrlResto =
       'http://147.79.101.226:8080/api/V1/turbo/resto';
+
+  static const String baseUrlErp = 'http://147.79.101.226:8000/api/turbo/erp';
   static const String baseUrlFileServe =
       'http://147.79.101.226:8080/api/serve/file/logo/';
   static const String baseUrlFileServeResto =
@@ -62,4 +64,6 @@ class Endpoints {
   static const String userFavList = '/favory/list';
 
   static const String deleteRestoreFav = '/favory/delete/restore/';
+  static const String serviceFee = '/parametre/frais/service';
+  static const String deliveryFee = '/frais/livraison/get/by/location';
 }

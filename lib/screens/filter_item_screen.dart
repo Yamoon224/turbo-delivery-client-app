@@ -4,7 +4,6 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import '../api/api_client.dart';
 import '../models/restaurant_model.dart';
 import '../repositories/user_repository.dart';
-import '../routes/app_routes.dart';
 import '../services/api_service.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
@@ -83,7 +82,7 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
         // Récupérer les id  à partir de l'API
         restaurantId = getListOfRestaurantsApi
             .map((restaurant) {
-              return restaurant.id as String? ?? 'Unknown id';
+              return restaurant.id as String? ?? '';
             })
             .toSet()
             .toList();
@@ -91,7 +90,7 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
         // Récupérer les communes uniques à partir de l'API
         communes = getListOfRestaurantsApi
             .map((restaurant) {
-              return restaurant.commune as String? ?? 'Unknown Commune';
+              return restaurant.commune as String? ?? '';
             })
             .toSet()
             .toList();
@@ -395,9 +394,9 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                     runSpacing: 10,
                     children: restaurantsDispo.where((restaurant) {
                       // Filter restaurants based on selected commune
-                      final restaurantCommune = restaurantCommunes[
-                              restaurant.nomEtablissement] ??
-                          'Unknown Commune'; // Get commune for the restaurant
+                      final restaurantCommune =
+                          restaurantCommunes[restaurant.nomEtablissement] ??
+                              ''; // Get commune for the restaurant
                       return selectedCommune == null ||
                           restaurantCommune == selectedCommune;
                     }).map((restaurant) {
@@ -493,6 +492,8 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                           "restaurants":
                               selectedRestaurants[0].nomEtablissement,
                           "type": foodTypes[_selectedIndex].libelle,
+                          "priceStart": minPrice,
+                          "priceEnd": _currentSliderValue.round(),
                         });
                       }
                     },

@@ -15,6 +15,7 @@ import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
 import '../utils/get_file_path.dart';
+import '../widgets/build_result_search.dart';
 import '../widgets/gradient_text.dart';
 import '../widgets/primary_button.dart';
 import '../services/api_service.dart';
@@ -49,6 +50,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
   Map<String, bool> favorites = {};
   late final Map<String, AnimationController> _controllers = {};
   late final Map<String, Animation<double>> _scaleAnimations = {};
+  final Map<String, Animation<double>> _rotationAnimations = {};
 
   late AnimationController _controller;
   late Animation<double> _sizeAnimation;
@@ -162,9 +164,60 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
   ];
 
   List<RestaurantModel> filterResto = [];
+  List<DishModel> _foodResults = [];
 
   //FUNCs
-  void _filterRestaurants(String query) {
+  Future<void> _searchFood(String query) async {
+    try {
+      final foodResults = await _apiService.getAllFood();
+
+      final filteredFood = foodResults
+          .where((food) =>
+              food.libelle.toLowerCase().contains(query.toLowerCase()))
+          .toList();
+
+      setState(() {
+        _foodResults = filteredFood;
+      });
+    } catch (e) {
+      debugPrint('Error searching: $e');
+      // Handle the error, e.g., show an error message to the user
+    }
+  }
+
+  Future<void> _searchFoodWithCondition(
+      {required String query,
+      required String selectedRestaurant,
+      required int minPrice,
+      required int maxPrice}) async {
+    try {
+      final foodResults = await _apiService.getAllFood();
+      /* final filteredFood = foodResults.where((food) =>
+          food.libelle.toLowerCase().contains(query.toLowerCase())).toList();*/
+      // Appliquer les filtres
+      final filteredFood = foodResults.where((food) {
+        final matchesQuery =
+            food.libelle.toLowerCase().contains(query.toLowerCase());
+        final matchesRestaurant = selectedRestaurant.isEmpty ||
+            food.restaurant.nomEtablissement.toLowerCase() ==
+                selectedRestaurant.toLowerCase();
+        final matchesPrice = (minPrice == null || food.price >= minPrice) &&
+            (maxPrice == null || food.price <= maxPrice);
+
+        return matchesQuery && matchesRestaurant && matchesPrice;
+      }).toList();
+
+      setState(() {
+        _foodResults = filteredFood;
+      });
+    } catch (e) {
+      debugPrint('Error searching: $e');
+      // Handle the error, e.g., show an error message to the user
+    }
+  }
+
+  //
+  /*void _filterRestaurants(String query) {
     if (query.isEmpty) {
       setState(() {
         filterResto = widget.restaurants ?? [];
@@ -179,8 +232,8 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
             [];
       });
     }
-  }
-
+  }*/
+  //
   Future<void> _loadCart() async {
     await Provider.of<CartProvider>(context, listen: false)
         .loadCartFromServer();
@@ -195,7 +248,6 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
       length: foodCategories.length,
       vsync: this,
     );
-
     // Ajouter un listener pour gérer les changements d'onglets
     _foodTabController.addListener(() {
       if (_foodTabController.indexIsChanging) {
@@ -475,7 +527,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                               size: 16, color: Colors.grey),
                           const SizedBox(width: 5),
                           Text(
-                            "${dish.cookTime} min",
+                            "${dish.cookTime}",
                             style: AppTextStyles.body(color: Colors.grey),
                           ),
                         ],
@@ -532,7 +584,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                             onChanged: (value) {
                               setState(() {
                                 isSearching = value.isNotEmpty;
-                                _filterRestaurants(value);
+                                _searchFood(value);
                               });
                             },
                             style: AppTextStyles.body(),
@@ -561,7 +613,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                                             color: AppColors.mediumGrey,
                                             shape: BoxShape.circle,
                                           ),
-                                          child: const Center(
+                                          child: Center(
                                             child: Icon(TablerIcons.x,
                                                 size: 13,
                                                 color: AppColors.white),
@@ -643,7 +695,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                                                           .withOpacity(0.5),
                                                       shape: BoxShape.circle,
                                                     ),
-                                                    child: const Center(
+                                                    child: Center(
                                                       child: Icon(TablerIcons.x,
                                                           size: 10,
                                                           weight: 10,
@@ -675,9 +727,39 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                         setState(() {
                           filterData = result;
                           selectedRestaurant = [filterData['restaurants']];
+                          isSearching = true;
+                          //_searchFood([filterData['type']]);
+                          String typeS = filterData['type'] is List
+                              ? filterData['type'][0]
+                              : filterData['type'];
+                          String restaurantS = filterData['restaurants'] is List
+                              ? filterData['restaurants'][0]
+                              : filterData['restaurants'];
+                          /*String priceStartS = filterData['priceStart'] is List
+                              ? filterData['priceStart'][0]
+                              : filterData['priceStart'];
+                          String priceEndS = filterData['priceEnd'] is List
+                              ? filterData['priceEnd'][0]
+                              : filterData['priceEnd'];*/
+                          //_searchFood(type);
+                          _searchFoodWithCondition(
+                              query: typeS,
+                              selectedRestaurant: restaurantS,
+                              minPrice: filterData['priceStart'],
+                              //1000.0,
+                              maxPrice: filterData['priceEnd']
+                              //6000.0,
+                              );
+
+                          /*  ResultSearch(restaurantName: filterData['restaurants'], image: "",
+                            restoId: "", logo: "", cookTime: '', price: null, isDish: true, foodName: filterData['type'] , arguments: null,);
+                        */
                         });
+                        print('Données du TYPE : ${[filterData['type']]}');
                         // Utilisez filterData pour mettre à jour votre recherche ou votre affichage
                         print('Données du filtre : $filterData');
+                        /* _buildResultsList(name: filterData[0], image: "",
+                            restoId: "", logo: "");*/
                       }
                     },
                     child: const Icon(TablerIcons.adjustments_horizontal,
@@ -724,40 +806,41 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                         ),
                         const SizedBox(height: 10),
                         Expanded(
-                          child: filterResto.isEmpty
+                          child: _foodResults.isEmpty
                               ? const Center(
                                   child: Text("Aucun resultat trouvé"))
                               : ListView.builder(
                                   shrinkWrap: true,
                                   physics: const BouncingScrollPhysics(),
-                                  itemCount: filterResto.length,
+                                  itemCount: _foodResults.length,
                                   itemBuilder: (context, index) {
                                     //final restaurant = restaurants[index];
-                                    final restaurant = filterResto[index];
-                                    // Vérifiez et gérez les valeurs nulles
-                                    final logoPath = getFilePathResto(
-                                        restaurant.logoUrl ?? '');
+                                    final food = _foodResults[index];
 
-                                    final name = restaurant.nomEtablissement;
-                                    final image = logoPath;
-                                    //final duration = restaurant["duration"] ?? "Durée non définie";
+                                    final restaurantName =
+                                        food.restaurant.nomEtablissement;
+                                    final libele = food.libelle;
+
+                                    // Vérifiez et gérez les valeurs nulles
+                                    final image =
+                                        getFilePathResto(food.imageUrl ?? '');
+                                    final logoPath = getFilePathResto(
+                                        food.restaurant.logoUrl ?? '');
+
+                                    final duration = food.cookTime;
+                                    final price = food.price;
                                     //final rating = restaurant["rating"] ?? 0.0;
 
                                     return GestureDetector(
-                                      onTap: () {
-                                        Navigator.pushNamed(
-                                          context,
-                                          AppRoutes.restaurantscreen,
-                                          arguments: restaurant,
-                                        );
-                                      },
-                                      child: _buildRestaurantItem(
-                                        name: name,
+                                      child: ResultSearch(
+                                        restaurantName: restaurantName,
                                         image: image,
-                                        restoId: restaurant.id,
-                                        //duration: duration,
+                                        restoId: food.restaurant.id,
                                         //rating: rating,
                                         logo: logoPath,
+                                        cookTime: duration,
+                                        price: price, isDish: true,
+                                        foodName: libele, arguments: food,
                                       ),
                                     );
                                   },
@@ -856,6 +939,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                 child: PrimaryButton(
                   icon: TablerIcons.shopping_cart_plus,
                   animate: true,
+                  //animate: true,
                   onPressed: () {
                     Navigator.pushNamed(context, AppRoutes.cartscreen);
                   },
@@ -868,6 +952,209 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
         ),
       ],
     );
+  }
+
+  Widget _buildResultsList(
+      {required String name,
+      required String image,
+      required String restoId,
+      required String logo}) {
+    if (_foodResults.isEmpty) {
+      return Center(
+          child: Padding(
+        padding: const EdgeInsets.only(top: 70),
+        child: Text(
+          "Aucun résultat trouvé",
+          style: AppTextStyles.body(color: Colors.grey),
+        ),
+      ));
+    }
+
+    return Column(
+      children: [
+        // Afficher les plats filtrés
+        if (_foodResults.isNotEmpty)
+          ..._foodResults.map((food) => _buildResultItem(
+                foodName: food.libelle,
+                image: getFilePathResto(food.imageUrl),
+                logo: getFilePathResto(food.restaurant.logoUrl ?? ''),
+                cookTime: food.cookTime,
+                price: food.price,
+                restaurantName: food.restaurant.nomEtablissement,
+                isDish: true,
+                id: '',
+                arguments: food,
+              )),
+      ],
+    );
+  }
+
+  //
+  Widget _buildResultItem({
+    required String restaurantName,
+    required String id,
+    required String? image,
+    required String? logo,
+    required String? cookTime,
+    required int? price,
+    required bool isDish,
+    required String foodName,
+    required dynamic arguments,
+  }) {
+    final favoriteState = Provider.of<FavoriteProvider>(context);
+    return GestureDetector(
+        onTap: () {
+          if (isDish) {
+            // Navigation vers les détails du plat
+            Navigator.pushNamed(
+              context,
+              AppRoutes.fooddetailscreen,
+              arguments: arguments, // Passez le plat comme argument
+            );
+          }
+        },
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 5),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Stack(
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(15),
+                    child: image != null
+                        ? Image.network(
+                            image,
+                            width: double.infinity,
+                            height: 150,
+                            fit: BoxFit.cover,
+                          )
+                        : Image.asset(
+                            "assets/icons/icon768.png",
+                            width: double.infinity,
+                            height: 150,
+                            fit: BoxFit.cover,
+                          ),
+                  ),
+                  Positioned(
+                    top: 10,
+                    left: 10,
+                    child: Container(
+                      height: 40,
+                      width: 40,
+                      padding: const EdgeInsets.all(5),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        image: DecorationImage(
+                          image: logo != null
+                              ? NetworkImage(logo)
+                              : const AssetImage("assets/icons/icon768.png"),
+                          fit: BoxFit.contain,
+                        ),
+                      ),
+                    ),
+                  ),
+                  if (!isDish)
+                    Positioned(
+                      top: 10,
+                      right: 10,
+                      child: GestureDetector(
+                        onTap: () {
+                          setState(() {
+                            HapticFeedback.lightImpact();
+                            favoriteState.toggleFavorite(id);
+                            final isFavorite = favorites[restaurantName] =
+                                !(favorites[restaurantName] ?? false);
+
+                            if (_controllers.containsKey(restaurantName) &&
+                                _controllers[restaurantName] != null) {
+                              if (isFavorite) {
+                                _controllers[restaurantName]!.forward();
+                              } else {
+                                _controllers[restaurantName]!.reverse();
+                              }
+                            } else {
+                              print(
+                                  "Controller manquant pour : $restaurantName");
+                            }
+                          });
+                          _controllers[restaurantName]?.reset();
+                          _controllers[restaurantName]?.forward();
+                        },
+                        child: AnimatedBuilder(
+                          animation: _controllers[restaurantName] ??
+                              AlwaysStoppedAnimation(0),
+                          builder: (context, child) {
+                            return Transform.scale(
+                              scale: _scaleAnimations[restaurantName]?.value ??
+                                  1.0,
+                              child: Transform.rotate(
+                                angle: (_rotationAnimations[restaurantName]
+                                            ?.value ??
+                                        0) *
+                                    3.14159,
+                                child: Container(
+                                  padding: const EdgeInsets.all(8),
+                                  decoration: BoxDecoration(
+                                    shape: BoxShape.circle,
+                                    color: AppColors.black.withOpacity(0.5),
+                                  ),
+                                  child: Icon(
+                                    favoriteState.isFavorite(id)
+                                        ? TablerIcons.heart_filled
+                                        : TablerIcons.heart,
+                                    color: favoriteState.isFavorite(id)
+                                        ? AppColors.primaryRed
+                                        : AppColors.white,
+                                    size: 20,
+                                  ),
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 5),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    restaurantName,
+                    style:
+                        AppTextStyles.body(size: "text5", fontWeight: "bold"),
+                  ),
+                  const SizedBox(height: 5),
+                  if (isDish) ...[
+                    Row(
+                      children: [
+                        Text(
+                          foodName,
+                          style: AppTextStyles.body(),
+                        ),
+                        const SizedBox(height: 5),
+                        const Icon(TablerIcons.clock,
+                            size: 15, color: Colors.grey),
+                        Text(
+                          ' $cookTime',
+                          style: AppTextStyles.body(color: Colors.grey),
+                        ),
+                        /*  Text(
+                   const Icon(Icons.star, color: Colors.amber, size: 16),
+                    '| $rating',
+                    style: AppTextStyles.body(color: Colors.grey),
+                  ),*/
+                      ],
+                    ),
+                  ],
+                  if (!isDish) const SizedBox.shrink(),
+                ],
+              )
+            ],
+          ),
+        ));
   }
 
   Widget _buildRecentChip(String label) {
@@ -915,12 +1202,19 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(15),
-                child: Image.network(
-                  image ?? "assets/icons/icon768.png",
-                  width: double.infinity,
-                  height: 150,
-                  fit: BoxFit.cover,
-                ),
+                child: image != null
+                    ? Image.network(
+                        image,
+                        width: double.infinity,
+                        height: 150,
+                        fit: BoxFit.cover,
+                      )
+                    : Image.asset(
+                        "assets/icons/icon768.png",
+                        width: double.infinity,
+                        height: 150,
+                        fit: BoxFit.cover,
+                      ),
               ),
               Positioned(
                 top: 10,

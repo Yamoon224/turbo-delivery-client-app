@@ -347,8 +347,6 @@ class ApiService {
   Future<List<dynamic>> addFav(String myfavrestoId) async {
     try {
       await _userRepository.addFav(myfavrestoId);
-      print("userrepoadding");
-
       return [myfavrestoId];
     } catch (error) {
       print("Error adding favorite: $myfavrestoId, ${[
@@ -359,36 +357,45 @@ class ApiService {
     }
   }
 
+  Future<String> getServiceFee() async {
+    return await _userRepository.getServiceFee();
+  }
+
+  Future<Map<String, dynamic>> getDeliveryFee(
+      String location, String restoLocation) async {
+    return await _userRepository.getDeliveryFee(location, restoLocation);
+  }
+
 // Récupère le profil de l'utilisateur
-  // Future<User> getUserProfile() async {
-  //   try {
-  //     return await _userRepository.getUserProfile();
-  //   } catch (e) {
-  //     // Gestion des erreurs
-  //     print('Erreur lors de la récupération du profil utilisateur : $e');
-  //     rethrow;
-  //   }
-  // }
+// Future<User> getUserProfile() async {
+//   try {
+//     return await _userRepository.getUserProfile();
+//   } catch (e) {
+//     // Gestion des erreurs
+//     print('Erreur lors de la récupération du profil utilisateur : $e');
+//     rethrow;
+//   }
+// }
 
-  // Crée un nouvel utilisateur
-  // Future<String> createUser(String email) async {
-  //   try {
-  //     return await _userRepository.createUser(email);
-  //   } catch (e) {
-  //     print('Erreur lors de la création de l\'utilisateur : $e');
-  //     rethrow;
-  //   }
-  // }
+// Crée un nouvel utilisateur
+// Future<String> createUser(String email) async {
+//   try {
+//     return await _userRepository.createUser(email);
+//   } catch (e) {
+//     print('Erreur lors de la création de l\'utilisateur : $e');
+//     rethrow;
+//   }
+// }
 
-  // // Crée le profil de l'utilisateur
-  // Future<User> createUserProfile(Map<String, dynamic> userData) async {
-  //   try {
-  //     return await _userRepository.createUserProfile(userData);
-  //   } catch (e) {
-  //     print('Erreur lors de la création du profil utilisateur : $e');
-  //     rethrow;
-  //   }
-  // }
+// // Crée le profil de l'utilisateur
+// Future<User> createUserProfile(Map<String, dynamic> userData) async {
+//   try {
+//     return await _userRepository.createUserProfile(userData);
+//   } catch (e) {
+//     print('Erreur lors de la création du profil utilisateur : $e');
+//     rethrow;
+//   }
+// }
 
-  // Ajoutez d'autres méthodes de service ici
+// Ajoutez d'autres méthodes de service ici
 }

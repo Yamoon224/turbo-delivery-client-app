@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 // import 'package:flutter_native_splash/flutter_native_splash.dart';
 import 'package:provider/provider.dart';
 import 'package:turbodeliveryclient/providers/favorite_provider.dart';
+import 'package:turbodeliveryclient/providers/restaurant_provider.dart';
 import 'app.dart';
 import 'providers/cart_provider.dart';
 import 'providers/connectivity_provider.dart';

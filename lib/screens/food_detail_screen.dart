@@ -305,11 +305,13 @@ class _FoodDetailScreenState extends State<FoodDetailScreen> {
                         style: AppTextStyles.body(color: AppColors.mediumGrey),
                       ),
                       const SizedBox(height: 20),
-                      GradientText(
-                        'Ajouter une boisson',
-                        style: AppTextStyles.body(
-                            fontWeight: 'bold', size: 'text4'),
-                      ),
+                      food.boissonPlat.isNotEmpty
+                          ? GradientText(
+                              'Ajouter une boisson',
+                              style: AppTextStyles.body(
+                                  fontWeight: 'bold', size: 'text4'),
+                            )
+                          : const SizedBox.shrink(),
                       const SizedBox(height: 10),
                       Consumer<CartProvider>(builder: (context, cart, child) {
                         final cartItem = cart.items.values.firstWhere(

@@ -364,7 +364,7 @@ class _RestaurantScreenState extends State<RestaurantScreen>
                               size: 16, color: Colors.grey),
                           const SizedBox(width: 5),
                           Text(
-                            '${item.cookTime} min',
+                            item.cookTime,
                             style: AppTextStyles.body(color: Colors.grey),
                           ),
                         ],
