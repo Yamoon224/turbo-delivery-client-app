@@ -40,6 +40,7 @@ class _OrderDoneScreenState extends State<OrderDoneScreen> {
   Future<void> _fetchOrderDetails() async {
     try {
       final ApiService apiService = ApiService(UserRepository(ApiClient()));
+      print(widget.orderId);
       final data = await apiService.getOrderDetails(widget.orderId);
       final order = data['order'];
       final plats = data['plats'];
@@ -166,14 +167,15 @@ class _OrderDoneScreenState extends State<OrderDoneScreen> {
                         child: Column(
                           children: [
                             _buildOrderRow("Sous-total",
-                                "${orderDetails!.totalAmount ?? 0} F CFA"),
-                            _buildOrderRow(
-                                "Frais de services", "$serviceCharge F CFA"),
-                            _buildOrderRow("Livraison", "$deliveryFee F CFA"),
+                                "${(orderDetails!.totalAmount ?? 0) - (orderDetails!.serviceFee ?? 0) - (orderDetails!.deliveryFee ?? 0)} F CFA"),
+                            _buildOrderRow("Frais de services",
+                                "${orderDetails!.serviceFee ?? 0} F CFA"),
+                            _buildOrderRow("Livraison",
+                                "${orderDetails!.deliveryFee ?? 0} F CFA"),
                             const Divider(
                                 height: 20, color: AppColors.lightGrey),
                             _buildOrderRow("Total",
-                                "${(orderDetails!.totalAmount ?? 0) + serviceCharge + deliveryFee} F CFA",
+                                "${orderDetails!.totalAmount ?? 0} F CFA",
                                 isTotal: true),
                             const SizedBox(height: 20),
                             _buildInfoRow("Mode de paiement",

@@ -9,6 +9,7 @@ import '../models/address_model.dart';
 import '../models/boisson_plat_model.dart';
 import '../models/cart_item_model.dart';
 import '../models/dish_model.dart';
+import '../models/option_plat_model.dart';
 import '../models/order_model.dart';
 import '../models/recipient_model.dart';
 import '../models/restaurant_model.dart';
@@ -162,6 +163,11 @@ class UserRepository {
                 AccompagnementModel.fromJson(accompagnementJson))
             .toList() ??
         [];
+    dish.option = (response.data["optionPlatM"] as List?)
+            ?.map((optionJson) => OptionPlatModel.fromJson(optionJson))
+            .toList() ??
+        [];
+
     return dish;
   }
 
@@ -483,15 +489,21 @@ class UserRepository {
 
   Future<Map<String, dynamic>> getDeliveryFee(
       String location, String restoLocation) async {
-    print("${Endpoints.deliveryFee}/$location");
-    print("brrrrrrrrrrr");
-    print("${Endpoints.baseUrlErp}${Endpoints.deliveryFee}/$location");
     final apiClient = ApiClient(baseUrl: Endpoints.baseUrlErp);
     final response = await apiClient.get(
       "${Endpoints.deliveryFee}/$location/$restoLocation",
     );
-    print("brrrrrrrrrrr2: ${response.data}");
     return response.data;
+  }
+
+  Future<List<BoissonPlatModel>> getRestoDrinks(String restoId) async {
+    final response = await _apiClient.get(
+      "${Endpoints.getRestoDrink}/$restoId",
+    );
+    final boissonPlat = (response.data as List)
+        .map((drink) => BoissonPlatModel.fromJson(drink))
+        .toList();
+    return boissonPlat;
   }
 }
 

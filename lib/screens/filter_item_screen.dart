@@ -24,7 +24,7 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
   final apiService = ApiService(UserRepository(ApiClient()));
 
   // Variables
-  int _selectedIndex = 0;
+  int? _selectedIndex;
   List<DishTypeModel> foodTypes = [];
   List<DishTypeModel> availableFoodTypes = [];
 
@@ -156,7 +156,8 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                         return GestureDetector(
                           onTap: () {
                             setState(() {
-                              _selectedIndex = index;
+                              _selectedIndex =
+                                  _selectedIndex == index ? null : index;
                             });
                           },
                           child: Column(
@@ -232,10 +233,10 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                     children: [
                       Expanded(
                         child: Container(
-                          height: 36,
+                          height: 40,
                           decoration: BoxDecoration(
                             color: Colors.grey[200],
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(15),
                           ),
                           child: PopupMenuButton<String>(
                             shape: RoundedRectangleBorder(
@@ -475,8 +476,9 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                             selectedCommune, //'commune': selectedCommune,
                         'priceStart': minPrice,
                         'priceEnd': _currentSliderValue.round(),
-                        'collectionId':
-                            foodTypes[_selectedIndex].id, // 'foodType'
+                        'collectionId': _selectedIndex != null
+                            ? foodTypes[_selectedIndex!].id
+                            : null, // 'foodType'
                       };
                       print("lets go $filterData");
                       try {
@@ -491,7 +493,9 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                         Navigator.of(context).pop({
                           "restaurants":
                               selectedRestaurants[0].nomEtablissement,
-                          "type": foodTypes[_selectedIndex].libelle,
+                          "type": _selectedIndex != null
+                              ? foodTypes[_selectedIndex!].libelle
+                              : null,
                           "priceStart": minPrice,
                           "priceEnd": _currentSliderValue.round(),
                         });

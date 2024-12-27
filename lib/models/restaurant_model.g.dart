@@ -32,6 +32,8 @@ RestaurantModel _$RestaurantModelFromJson(Map<String, dynamic> json) =>
       openingHours: (json['openingHours'] as List<dynamic>)
           .map((e) => OpeningHoursModel.fromJson(e as Map<String, dynamic>))
           .toList(),
+      idLocation: json['idLocation'] as String?,
+      isOpen: json['isOpen'] as bool,
     );
 
 Map<String, dynamic> _$RestaurantModelToJson(RestaurantModel instance) =>
@@ -53,6 +55,8 @@ Map<String, dynamic> _$RestaurantModelToJson(RestaurantModel instance) =>
       'logo_Url': instance.logoUrl,
       'dateService': instance.dateService.toIso8601String(),
       'documentUrl': instance.documentUrl,
+      'idLocation': instance.idLocation,
+      'isOpen': instance.isOpen,
       'cni': instance.cni,
       'pictures': instance.pictures,
       'openingHours': instance.openingHours,

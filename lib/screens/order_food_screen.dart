@@ -853,8 +853,8 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
                 itemCount: (foodTypes.length / 2).floor(),
                 itemBuilder: (context, index) {
                   final actualIndex = index + (foodTypes.length / 2).ceil();
-                  final imagePath = foodTypes[index].pictureUrl != null
-                      ? getFilePathErp(foodTypes[index].pictureUrl ?? '')
+                  final imagePath = foodTypes[actualIndex].pictureUrl != null
+                      ? getFilePathErp(foodTypes[actualIndex].pictureUrl ?? '')
                       : '';
 
                   return Padding(
@@ -999,10 +999,10 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
                   );
                 },
                 child: _buildRestaurantItem(
-                  name: restaurant.nomEtablissement,
-                  image: logoPath,
-                  id: restaurant.id,
-                ),
+                    name: restaurant.nomEtablissement,
+                    image: logoPath,
+                    id: restaurant.id,
+                    isOpen: restaurant.isOpen),
               );
             },
           ),
@@ -1010,13 +1010,14 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
     );
   }
 
-  Widget _buildRestaurantItem({
-    required String name,
-    required String image,
-    required String id,
-    //required String duration,
-    //required double rating,
-  }) {
+  Widget _buildRestaurantItem(
+      {required String name,
+      required String image,
+      required String id,
+      required bool isOpen
+      //required String duration,
+      //required double rating,
+      }) {
     final favoriteState = Provider.of<FavoriteProvider>(context);
 
     return GestureDetector(
@@ -1054,6 +1055,22 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
                     },
                   ), //fait
                 ),
+                !isOpen
+                    ? Positioned(
+                        top: 10,
+                        left: 10,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 10, vertical: 5),
+                          decoration: BoxDecoration(
+                              color: AppColors.primaryRed,
+                              borderRadius: BorderRadius.circular(15)),
+                          child: Text(
+                            "Fermé",
+                            style: AppTextStyles.body(color: AppColors.white),
+                          ),
+                        ))
+                    : const SizedBox.shrink(),
                 Positioned(
                   top: 10,
                   right: 10,

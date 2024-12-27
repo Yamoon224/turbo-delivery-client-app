@@ -379,7 +379,8 @@ class _CaisseScreenState extends State<CaisseScreen>
         _buildSummaryRow('Frais de services', '$_serviceFee F CFA'),
         _buildSummaryRow('Livraison', '$_deliveryFee F CFA'),
         const Divider(height: 32, color: AppColors.lightGrey),
-        _buildSummaryRow('Total', '${(total + 2500).toStringAsFixed(0)} F CFA',
+        _buildSummaryRow('Total',
+            '${(total + int.parse(_serviceFee) + int.parse(_deliveryFee)).toStringAsFixed(0)} F CFA',
             isTotal: true),
       ],
     );

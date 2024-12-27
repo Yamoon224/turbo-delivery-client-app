@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 
 import '../models/address_model.dart';
+import '../models/boisson_plat_model.dart';
 import '../models/cart_item_model.dart';
 import '../models/dish_type_model.dart';
 import '../models/order_model.dart';
@@ -364,6 +365,10 @@ class ApiService {
   Future<Map<String, dynamic>> getDeliveryFee(
       String location, String restoLocation) async {
     return await _userRepository.getDeliveryFee(location, restoLocation);
+  }
+
+  Future<List<BoissonPlatModel>> getRestoDrinks(String restoId) async {
+    return await _userRepository.getRestoDrinks(restoId);
   }
 
 // Récupère le profil de l'utilisateur

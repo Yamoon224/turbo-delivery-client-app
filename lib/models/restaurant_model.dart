@@ -46,6 +46,12 @@ class RestaurantModel {
   @JsonKey(name: 'documentUrl')
   final String? documentUrl;
 
+  @JsonKey(name: 'idLocation')
+  final String? idLocation;
+
+  @JsonKey(name: 'isOpen')
+  final bool isOpen;
+
   final String cni;
 
   final List<PictureModel> pictures;
@@ -72,6 +78,8 @@ class RestaurantModel {
     required this.cni,
     required this.pictures,
     required this.openingHours,
+    this.idLocation,
+    required this.isOpen,
   });
 
   factory RestaurantModel.fromJson(Map<String, dynamic> json) =>
@@ -91,10 +99,5 @@ class RestaurantModel {
       throw FormatException('Adresse email invalide');
     }
     return email;
-  }
-
-  bool isOpenNow() {
-    final now = DateTime.now();
-    return openingHours.any((hours) => hours.isOpenAt(now));
   }
 }

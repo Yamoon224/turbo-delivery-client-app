@@ -30,6 +30,8 @@ OrderModel _$OrderModelFromJson(Map<String, dynamic> json) => OrderModel(
       recipientName: json['recipientName'] as String?,
       recipientPhone: json['recipientPhone'] as String?,
       paymentMethod: json['paymentMethod'] as String?,
+      deliveryFee: (json['deliveryFee'] as num?)?.toInt(),
+      serviceFee: (json['serviceFee'] as num?)?.toInt(),
     );
 
 Map<String, dynamic> _$OrderModelToJson(OrderModel instance) =>
@@ -47,4 +49,6 @@ Map<String, dynamic> _$OrderModelToJson(OrderModel instance) =>
       'recipientName': instance.recipientName,
       'recipientPhone': instance.recipientPhone,
       'paymentMethod': instance.paymentMethod,
+      'deliveryFee': instance.deliveryFee,
+      'serviceFee': instance.serviceFee,
     };

@@ -41,21 +41,28 @@ class OrderModel {
   @JsonKey(name: 'paymentMethod')
   final String? paymentMethod;
 
-  OrderModel({
-    this.id,
-    this.status,
-    this.deleted,
-    this.dateCreation,
-    this.dateEdition,
-    this.totalAmount,
-    this.user,
-    this.orderState,
-    this.orderItems,
-    this.address,
-    this.recipientName,
-    this.recipientPhone,
-    this.paymentMethod,
-  });
+  @JsonKey(name: 'deliveryFee')
+  final int? deliveryFee;
+
+  @JsonKey(name: 'serviceFee')
+  final int? serviceFee;
+
+  OrderModel(
+      {this.id,
+      this.status,
+      this.deleted,
+      this.dateCreation,
+      this.dateEdition,
+      this.totalAmount,
+      this.user,
+      this.orderState,
+      this.orderItems,
+      this.address,
+      this.recipientName,
+      this.recipientPhone,
+      this.paymentMethod,
+      this.deliveryFee,
+      this.serviceFee});
 
   factory OrderModel.fromJson(Map<String, dynamic> json) =>
       _$OrderModelFromJson(json);

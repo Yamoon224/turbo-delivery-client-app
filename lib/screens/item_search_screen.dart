@@ -197,7 +197,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
       // Appliquer les filtres
       final filteredFood = foodResults.where((food) {
         final matchesQuery =
-            food.libelle.toLowerCase().contains(query.toLowerCase());
+            food.dishType.libelle.toLowerCase().contains(query.toLowerCase());
         final matchesRestaurant = selectedRestaurant.isEmpty ||
             food.restaurant.nomEtablissement.toLowerCase() ==
                 selectedRestaurant.toLowerCase();
@@ -210,6 +210,7 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
       setState(() {
         _foodResults = filteredFood;
       });
+      print('filteredFood: $_foodResults');
     } catch (e) {
       debugPrint('Error searching: $e');
       // Handle the error, e.g., show an error message to the user
@@ -679,6 +680,9 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                                                           .isEmpty) {
                                                         filterData.remove(
                                                             'restaurants');
+                                                        searchController
+                                                            .clear();
+                                                        isSearching = false;
                                                       } else {
                                                         filterData[
                                                                 'restaurants'] =
@@ -729,11 +733,11 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                           selectedRestaurant = [filterData['restaurants']];
                           isSearching = true;
                           //_searchFood([filterData['type']]);
-                          String typeS = filterData['type'] is List
-                              ? filterData['type'][0]
-                              : filterData['type'];
+                          String? typeS = filterData['type'];
                           String restaurantS = filterData['restaurants'] is List
-                              ? filterData['restaurants'][0]
+                              ? filterData['restaurants'].isNotEmpty
+                                  ? filterData['restaurants'][0]
+                                  : ""
                               : filterData['restaurants'];
                           /*String priceStartS = filterData['priceStart'] is List
                               ? filterData['priceStart'][0]
@@ -742,8 +746,9 @@ class _ItemSearchScreenState extends State<ItemSearchScreen>
                               ? filterData['priceEnd'][0]
                               : filterData['priceEnd'];*/
                           //_searchFood(type);
+                          print("typeSssssss : $typeS");
                           _searchFoodWithCondition(
-                              query: typeS,
+                              query: typeS ?? '',
                               selectedRestaurant: restaurantS,
                               minPrice: filterData['priceStart'],
                               //1000.0,

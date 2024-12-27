@@ -55,6 +55,7 @@ class Endpoints {
   static const String searchResto = '/resto/search';
   static const String searchFoodInResto = '/resto/plat/search';
   static const String detailsResto = '/resto/detail/';
+  static const String getRestoDrink = '/resto/get/resto/drink/';
 
   static const String allPrice = '/plat/all/price';
 
