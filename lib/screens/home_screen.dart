@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:provider/provider.dart';
-import '../api/ endpoints.dart';
 import '../api/api_client.dart';
 import '../models/user_model.dart';
 import '../providers/user_provider.dart';
@@ -11,9 +10,7 @@ import '../services/api_service.dart';
 import '../services/storage_service.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
-import '../utils/constants.dart';
 import '../utils/get_file_path.dart';
-import '../widgets/custom_loading_overlay.dart';
 import '../widgets/settings_container.dart';
 import 'favoris_screen.dart';
 import 'home_container.dart';
@@ -96,7 +93,7 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     } catch (e) {
       setState(() {
-        _currentAddress = 'Impossible d\'obtenir la localisation';
+        _currentAddress = 'Selectionner un lieux sur la carte';
       });
     }
   }
@@ -126,6 +123,7 @@ class _HomeScreenState extends State<HomeScreen> {
       setState(() {
         _isLoading = false;
       });
+
       await _getCurrentLocation();
     } catch (e) {
       if (mounted) {
@@ -158,30 +156,48 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       drawer: _buildDrawer(),
-      appBar: _buildAppBar(),
-      body: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        child: Builder(
-          builder: (context) {
-            switch (_selectedIndex) {
-              case 0:
-                return HomeContainer(isLoading: _isLoading);
-              case 1:
-                return const FavorisScreen();
-              case 2:
-                return const OrdersContainer();
-              case 3:
-                return MessagesContainer(
+      appBar: PreferredSize(
+          preferredSize: const Size.fromHeight(60.0),
+          child: Container(
+              decoration: BoxDecoration(
+                gradient: _selectedIndex == 0 ? AppColors.linearGradient : null,
+              ),
+              child: _buildAppBar())),
+      body: Builder(
+        builder: (context) {
+          switch (_selectedIndex) {
+            case 0:
+              return HomeContainer(isLoading: _isLoading);
+            case 1:
+              return const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+                child: FavorisScreen(),
+              );
+            case 2:
+              return const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+                child: OrdersContainer(),
+              );
+            case 3:
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: MessagesContainer(
                   onUpdateIndex: updateSelectedIndex,
                   currentIndex: _selectedIndex,
-                );
-              case 4:
-                return const SettingsContainer();
-              default:
-                return HomeContainer(isLoading: _isLoading);
-            }
-          },
-        ),
+                ),
+              );
+            case 4:
+              return const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 20),
+                child: SettingsContainer(),
+              );
+            default:
+              return Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: HomeContainer(isLoading: _isLoading),
+              );
+          }
+        },
       ),
     );
   }
@@ -237,8 +253,13 @@ class _HomeScreenState extends State<HomeScreen> {
       title: _selectedIndex != 0
           ? const SizedBox.shrink()
           : GestureDetector(
-              onTap: () {
-                Navigator.pushNamed(context, AppRoutes.findlocationscreen);
+              onTap: () async {
+                var result = await Navigator.pushNamed(
+                    context, AppRoutes.findlocationscreen) as Map;
+
+                setState(() {
+                  _currentAddress = result['description'];
+                });
               },
               child: Align(
                 alignment: Alignment.centerLeft,
@@ -247,23 +268,31 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Bonjour, ${userProvider.user?.prenoms}',
-                          style: AppTextStyles.body(size: "text4")),
+                      DefaultTextStyle(
+                        style: AppTextStyles.body(
+                            size: "text4",
+                            color: AppColors.white,
+                            fontWeight: "bold"),
+                        child: Text(
+                          'Bonjour, ${userProvider.user?.prenoms}',
+                        ),
+                      ),
                       const SizedBox(height: 4), // Ajout d'un espace vertical
                       Row(
                         children: [
                           const Icon(TablerIcons.map_pin_filled,
-                              color: Colors.black, size: 16),
+                              color: Colors.white, size: 16),
                           const SizedBox(width: 4),
                           Expanded(
                             child: DefaultTextStyle(
-                              style: AppTextStyles.body(size: "text5"),
+                              style: AppTextStyles.body(
+                                  size: "text5", color: AppColors.white),
                               child: Text(_currentAddress,
                                   overflow: TextOverflow.ellipsis),
                             ),
                           ),
                           const Icon(TablerIcons.chevron_down,
-                              color: Colors.black, size: 16),
+                              color: Colors.white, size: 16),
                         ],
                       ),
                     ],
@@ -300,6 +329,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Drawer(
       backgroundColor: AppColors.white,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.zero),
+      width: MediaQuery.of(context).size.width * 0.6,
       child: Padding(
         padding: const EdgeInsets.only(top: 60, bottom: 10),
         child: Column(

@@ -229,7 +229,7 @@ class _ProfilCreationState extends State<ProfilCreation> {
     final userProvider = Provider.of<UserProvider>(context, listen: false);
     return Scaffold(
       appBar: AppBar(
-        title: Text('Profil ${userProvider.user?.phoneNumber}'),
+        title: const Text('Profil'),
       ),
       body: Form(
         key: _formKey,

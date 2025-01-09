@@ -482,12 +482,20 @@ class _RestaurantsMenuScreenState extends State<RestaurantsMenuScreen>
                                                       getFilePathResto(
                                                           dish.imageUrl),
                                                       fit: BoxFit.cover,
-                                                      height: 120,
+                                                      height:
+                                                          MediaQuery.of(context)
+                                                                  .size
+                                                                  .height *
+                                                              0.13,
                                                       width: double.infinity,
                                                       errorBuilder: (context,
                                                           error, stackTrace) {
                                                         return Container(
-                                                          height: 120,
+                                                          height: MediaQuery.of(
+                                                                      context)
+                                                                  .size
+                                                                  .height *
+                                                              0.13,
                                                           color:
                                                               Colors.grey[300],
                                                           child: const Icon(
@@ -571,7 +579,7 @@ class _RestaurantsMenuScreenState extends State<RestaurantsMenuScreen>
                                                               const SizedBox(
                                                                   width: 4),
                                                               GradientText(
-                                                                '${dish.cookTime}min',
+                                                                dish.cookTime,
                                                                 style:
                                                                     AppTextStyles
                                                                         .body(

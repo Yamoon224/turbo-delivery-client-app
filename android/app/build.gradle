@@ -55,12 +55,23 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        release {
+            storeFile file('turboclient-key.keystore')
+            storePassword '123456'
+            keyAlias 'turboclient-key-alias'
+            keyPassword '123456'
+        }
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             minifyEnabled = true
-            signingConfig = signingConfigs.debug
+            shrinkResources true
+            signingConfig = signingConfigs.release
+            //signingConfig = signingConfigs.debug
         }
     }
 }

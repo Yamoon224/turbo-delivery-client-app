@@ -1,21 +1,15 @@
 // lib/screens/home_screen.dart
-import 'dart:ui';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:provider/provider.dart';
-import 'package:turbodeliveryclient/providers/user_provider.dart';
 import 'package:turbodeliveryclient/widgets/primary_button.dart';
 import '../api/api_client.dart';
 import '../models/dish_model.dart';
 import '../models/order_model.dart';
-import '../providers/cart_provider.dart';
 import 'package:shimmer/shimmer.dart';
-import '../api/api_client.dart';
-import '../models/dish_model.dart';
-import '../models/order_model.dart';
 import '../models/restaurant_model.dart';
 import '../providers/favorite_provider.dart';
 import '../providers/restaurant_provider.dart';
@@ -28,7 +22,6 @@ import '../utils/get_file_path.dart';
 import '../utils/snackbar_utils.dart';
 import '../widgets/gradient_text.dart';
 import '../widgets/search_text_field.dart';
-import 'package:shimmer/shimmer.dart';
 
 class HomeContainer extends StatefulWidget {
   static final GlobalKey<_HomeContainerState> globalKey = GlobalKey();
@@ -248,45 +241,58 @@ class _HomeContainerState extends State<HomeContainer>
     return Column(
       children: [
         Expanded(
-          child: SingleChildScrollView(
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  GestureDetector(
-                    // child: AbsorbPointer(
-                    child: buildSearchField(
-                      hintText: "Cherchez un restaurant ou une boutique",
-                      onChanged: (String value) {
-                        setState(() {
-                          isSearching = value.isNotEmpty;
-                          //query = value;
-                          _searchFoodAndRestaurants(value);
-                        });
-                      },
-                    ),
-                  ),
-                  if (isSearching) ...[
-                    const SizedBox(height: 10),
-                    _buildResultsList(),
-                  ] else ...[
-                    const SizedBox(height: 10),
-                    widget.isLoading
-                        ? _buildCommandeEnCoursAvecShimmer()
-                        : _buildCommandeAvecEffetMiroir(),
-                    const SizedBox(height: 5),
-                    _buildCategoryList(),
-                    const SizedBox(height: 10),
-                    _buildVendorList(),
-                    const SizedBox(height: 10),
-                    if (_showPromotionBanner) _buildPromotionBanner(),
-                    const SizedBox(height: 10),
-                    _buildProductGrid(),
-                  ],
-                ],
+          child: Stack(
+            children: [
+              CustomPaint(
+                size: Size(
+                  double.infinity,
+                  MediaQuery.of(context).size.height * 0.6,
+                ), // Largeur et hauteur du canvas
+                painter: HalfCircleGradientPainter(),
               ),
-            ),
+              SingleChildScrollView(
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(vertical: 20, horizontal: 20),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      GestureDetector(
+                        // child: AbsorbPointer(
+                        child: buildSearchField(
+                          isOutlined: false,
+                          hintText: "Cherchez un restaurant ou une boutique",
+                          onChanged: (String value) {
+                            setState(() {
+                              isSearching = value.isNotEmpty;
+                              //query = value;
+                              _searchFoodAndRestaurants(value);
+                            });
+                          },
+                        ),
+                      ),
+                      if (isSearching) ...[
+                        const SizedBox(height: 10),
+                        _buildResultsList(),
+                      ] else ...[
+                        const SizedBox(height: 10),
+                        widget.isLoading
+                            ? _buildCommandeEnCoursAvecShimmer()
+                            : _buildCommandeAvecEffetMiroir(),
+                        const SizedBox(height: 10),
+                        _buildCategoryList(),
+                        const SizedBox(height: 10),
+                        _buildVendorList(),
+                        const SizedBox(height: 10),
+                        if (_showPromotionBanner) _buildPromotionBanner(),
+                        const SizedBox(height: 10),
+                        _buildProductGrid(),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ],
@@ -523,13 +529,16 @@ class _HomeContainerState extends State<HomeContainer>
             width: MediaQuery.of(context).size.width * 0.27,
             height: MediaQuery.of(context).size.width * 0.3,
             decoration: BoxDecoration(
-              color: AppColors.lightGrey.withOpacity(0.3),
+              color: AppColors.white,
               borderRadius: BorderRadius.circular(10),
             ),
             child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Image.asset(imagePath,
-                    width: 60, height: 60, fit: BoxFit.cover),
+                    width: MediaQuery.of(context).size.width * 0.12,
+                    height: MediaQuery.of(context).size.width * 0.12,
+                    fit: BoxFit.cover),
                 const SizedBox(height: 8),
                 Text(
                   title,
@@ -716,12 +725,12 @@ class _HomeContainerState extends State<HomeContainer>
               child: Image.network(
                 getFilePathResto(dish.imageUrl),
                 width: double.infinity,
-                height: 120,
+                height: MediaQuery.of(context).size.height * 0.15,
                 fit: BoxFit.cover,
                 errorBuilder: (context, error, stackTrace) {
                   return Container(
                     width: double.infinity,
-                    height: 120,
+                    height: MediaQuery.of(context).size.height * 0.15,
                     color: Colors.grey[300],
                     child: const Icon(Icons.error),
                   );
@@ -810,7 +819,7 @@ class _HomeContainerState extends State<HomeContainer>
     return Stack(
       children: [
         Container(
-          height: 130,
+          height: MediaQuery.of(context).size.height * 0.18,
           decoration: BoxDecoration(
             image: const DecorationImage(
               image: AssetImage('assets/images/pub1.png'),
@@ -1163,8 +1172,8 @@ class _HomeContainerState extends State<HomeContainer>
         children: [
           Positioned.fill(
             child: Shimmer.fromColors(
-              baseColor: Colors.grey[300]!.withOpacity(0.5),
-              highlightColor: Colors.grey[100]!.withOpacity(0.5),
+              baseColor: Colors.white.withValues(alpha: 0.9),
+              highlightColor: Colors.white,
               child: Container(
                 width: 120,
                 height: 24,
@@ -1258,6 +1267,8 @@ class _HomeContainerState extends State<HomeContainer>
       ),
       builder: (context) => Container(
         padding: const EdgeInsets.all(16),
+        height: MediaQuery.of(context).size.height * 0.8,
+        width: MediaQuery.of(context).size.width,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -1310,5 +1321,44 @@ class _HomeContainerState extends State<HomeContainer>
         ),
       ),
     );
+  }
+}
+
+class HalfCircleGradientPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..style = PaintingStyle.fill;
+
+    // Appliquer le dégradé au Paint
+    paint.shader = const LinearGradient(
+      colors: [Color(0xFFFF0000), Color.fromARGB(255, 240, 4, 52)],
+      begin: Alignment.topLeft,
+      end: Alignment.centerRight,
+    ).createShader(Rect.fromLTRB(0, 0, size.width, size.height));
+
+    // Appliquer une rotation de 180 degrés (π radians)
+    canvas.translate(
+        size.width / 2, size.height / 2); // Déplacer l'origine au centre
+    canvas.rotate(3.14159); // Rotation de 180 degrés
+    canvas.translate(-size.width / 2, -size.height / 2); // Revenir à l'origine
+
+    // Définir le chemin pour le demi-cercle vers le bas
+    final path = Path()
+      ..moveTo(0, size.height) // Départ en bas à gauche
+      ..lineTo(size.width, size.height) // Ligne à droite
+      ..lineTo(size.width, size.height / 2) // Ligne au milieu
+      ..arcToPoint(
+        Offset(0, size.height / 2), // Point de fin
+        radius: Radius.circular(size.width), // Rayon du demi-cercle
+        clockwise: false, // Direction du tracé vers le bas
+      )
+      ..close(); // Fermer le chemin
+
+    canvas.drawPath(path, paint); // Dessiner le chemin avec le dégradé
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) {
+    return false; // Ne pas redessiner
   }
 }

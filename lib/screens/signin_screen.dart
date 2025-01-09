@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:turbodeliveryclient/widgets/secondary_button.dart';
 import '../api/api_client.dart';
 import '../providers/user_provider.dart';
 import '../repositories/user_repository.dart';
@@ -277,9 +279,22 @@ class _SigninScreenState extends State<SigninScreen>
                               setState(() {
                                 _isLoading = false;
                               });
-
-                              Navigator.pushReplacementNamed(
-                                  context, AppRoutes.homescreen);
+                              LocationPermission permission =
+                                  await Geolocator.checkPermission();
+                              if (permission == LocationPermission.denied ||
+                                  permission ==
+                                      LocationPermission.deniedForever) {
+                                final result = await Navigator.of(context)
+                                    .pushNamed(
+                                        AppRoutes.locationpermissionscreen);
+                                if (result == true) {
+                                  Navigator.pushReplacementNamed(
+                                      context, AppRoutes.homescreen);
+                                }
+                              } else {
+                                Navigator.pushReplacementNamed(
+                                    context, AppRoutes.homescreen);
+                              }
 
                               // ... reste du code de connexion ...
                             } catch (e) {
@@ -339,6 +354,11 @@ class _SigninScreenState extends State<SigninScreen>
                           )
                         ],
                       ),
+                      const SizedBox(
+                        height: 15,
+                      ),
+                      SecondaryButton(
+                          text: "Continuer sans se connecter", onPressed: () {})
                     ],
                   ),
                 ),

@@ -54,29 +54,29 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   Future<void> _navigateToNextScreen() async {
-    LocationPermission permission = await Geolocator.checkPermission();
+    // LocationPermission permission = await Geolocator.checkPermission();
 
     if (!mounted) return;
 
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) {
-      Navigator.of(context).pushReplacementNamed('/locationpermissionscreen');
-    } else {
-      final prefs = await SharedPreferences.getInstance();
+    // if (permission == LocationPermission.denied ||
+    //     permission == LocationPermission.deniedForever) {
+    //   Navigator.of(context).pushReplacementNamed('/locationpermissionscreen');
+    // } else {
+    final prefs = await SharedPreferences.getInstance();
 
-      if (!_hasSeenOnboarding) {
-        // Si c'est le premier lancement, marquer comme vu
-        await prefs.setBool("hasSeenOnboarding", true);
-        Navigator.of(context).pushReplacementNamed(AppRoutes.onboarding);
+    if (!_hasSeenOnboarding) {
+      // Si c'est le premier lancement, marquer comme vu
+      await prefs.setBool("hasSeenOnboarding", true);
+      Navigator.of(context).pushReplacementNamed(AppRoutes.onboarding);
+    } else {
+      final token = await _storageService.getToken();
+      if (token == null) {
+        Navigator.of(context).pushReplacementNamed(AppRoutes.signin);
       } else {
-        final token = await _storageService.getToken();
-        if (token == null) {
-          Navigator.of(context).pushReplacementNamed(AppRoutes.signin);
-        } else {
-          Navigator.of(context).pushReplacementNamed(AppRoutes.homescreen);
-        }
+        Navigator.of(context).pushReplacementNamed(AppRoutes.homescreen);
       }
     }
+    //}
   }
 
   @override
@@ -98,7 +98,7 @@ class _SplashScreenState extends State<SplashScreen>
                 color: const Color(0xFFFFD700).withOpacity(0.5),
               ),
               Positioned(
-                top: 300,
+                top: MediaQuery.of(context).size.height * 0.4,
                 left: 0,
                 right: 0,
                 child: Center(

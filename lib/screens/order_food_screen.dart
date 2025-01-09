@@ -48,7 +48,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
   final apiService = ApiService(UserRepository(ApiClient()));
   UserProvider? userProvider;
   String? userGender;
-  String? userCurrentLoctaion;
+  String? userCurrentLocation;
 
   late List<AnimationController> _foodTypeAnimationControllers;
   late List<Animation<double>> _foodTypeAnimations;
@@ -81,7 +81,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
         permission = await Geolocator.requestPermission();
         if (permission == LocationPermission.denied) {
           setState(() {
-            userCurrentLoctaion = "Accès à la localisation refusé";
+            userCurrentLocation = "Accès à la localisation refusé";
           });
           return;
         }
@@ -103,18 +103,18 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
       if (placemarks.isNotEmpty) {
         Placemark place = placemarks[0];
         setState(() {
-          userCurrentLoctaion =
+          userCurrentLocation =
               "${place.locality ?? ''}, ${place.subLocality ?? ''}".trim();
         });
       } else {
         setState(() {
-          userCurrentLoctaion = "Localisation non trouvée";
+          userCurrentLocation = "Localisation non trouvée";
         });
       }
     } catch (error) {
       debugPrint("Erreur lors de la récupération de la position: $error");
       setState(() {
-        userCurrentLoctaion = "Erreur de localisation";
+        userCurrentLocation = "Selectionner un lieux sur la carte";
       });
     }
   }
@@ -411,35 +411,46 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
     userProvider = Provider.of<UserProvider>(context, listen: true);
     return Scaffold(
       appBar: AppBar(
-        title: SizedBox(
-          width: double.infinity,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              //"Bonjour, ${userName ?? "Chargement..."}",
-              Text(
-                  'Bonjour, ${userProvider?.user?.gender == "HOMME" ? 'Mr' : 'Mme'} ${userProvider?.user?.prenoms ?? 'Chargement...'}',
-                  style: AppTextStyles.body(size: "text4")),
-              const SizedBox(height: 4),
-              Row(
-                children: [
-                  const Icon(TablerIcons.map_pin_filled,
-                      color: Colors.black, size: 16),
-                  const SizedBox(width: 4),
-                  Expanded(
-                    child: DefaultTextStyle(
-                      style: AppTextStyles.body(size: "text5"),
-                      child: Text(
-                        '${userCurrentLoctaion ?? 'Localisation...'} ',
-                        overflow: TextOverflow.ellipsis,
+        title: GestureDetector(
+          onTap: () async {
+            var result =
+                await Navigator.pushNamed(context, AppRoutes.findlocationscreen)
+                    as Map;
+
+            setState(() {
+              userCurrentLocation = result['description'];
+            });
+          },
+          child: SizedBox(
+            width: double.infinity,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                //"Bonjour, ${userName ?? "Chargement..."}",
+                Text(
+                    'Bonjour, ${userProvider?.user?.gender == "HOMME" ? 'Mr' : 'Mme'} ${userProvider?.user?.prenoms ?? 'Chargement...'}',
+                    style: AppTextStyles.body(size: "text4")),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    const Icon(TablerIcons.map_pin_filled,
+                        color: Colors.black, size: 16),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: DefaultTextStyle(
+                        style: AppTextStyles.body(size: "text5"),
+                        child: Text(
+                          '${userCurrentLocation ?? 'Localisation...'} ',
+                          overflow: TextOverflow.ellipsis,
+                        ),
                       ),
                     ),
-                  ),
-                  const Icon(TablerIcons.chevron_down,
-                      color: Colors.black, size: 16),
-                ],
-              ),
-            ],
+                    const Icon(TablerIcons.chevron_down,
+                        color: Colors.black, size: 16),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
         actions: [
@@ -629,7 +640,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
                             //fait
                             image,
                             width: double.infinity,
-                            height: 150,
+                            height: MediaQuery.of(context).size.height * 0.2,
                             fit: BoxFit.cover,
                           )
                         : Image.asset(
@@ -1043,7 +1054,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
                   child: Image.network(
                     image,
                     width: double.infinity,
-                    height: 150,
+                    height: MediaQuery.of(context).size.height * 0.2,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) {
                       return Container(
@@ -1237,10 +1248,10 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 4,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-      ),
+          crossAxisCount: 4,
+          mainAxisSpacing: 10,
+          crossAxisSpacing: 10,
+          childAspectRatio: 0.8),
       itemCount: 8,
       itemBuilder: (context, index) {
         return Shimmer.fromColors(
@@ -1249,12 +1260,11 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
           child: Column(
             children: [
               Container(
-                width: 50,
-                height: 50,
-                decoration: const BoxDecoration(
-                  color: Colors.white,
-                  shape: BoxShape.circle,
-                ),
+                width: 70,
+                height: 70,
+                decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(15)),
               ),
               const SizedBox(height: 5),
               Container(
@@ -1275,7 +1285,7 @@ class _OrderFoodScreenState extends State<OrderFoodScreen>
       highlightColor: Colors.grey[100]!,
       child: Container(
         width: double.infinity,
-        height: 150,
+        height: MediaQuery.of(context).size.height * 0.2,
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(15),
