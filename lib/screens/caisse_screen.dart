@@ -78,7 +78,7 @@ class _CaisseScreenState extends State<CaisseScreen>
       }
 
       if (_isDeliveryScheduled) {
-        payload["scheduledDelivery"] = {
+        payload["scheduledDeliveryedDelivery"] = {
           "date": _selectedDate.toIso8601String(),
           "time": "${_selectedTime.hour}:${_selectedTime.minute}"
         };
@@ -171,8 +171,8 @@ class _CaisseScreenState extends State<CaisseScreen>
               _buildOrderSection(),
               const SizedBox(height: 16),
               _buildDeliverySection(),
-              // const SizedBox(height: 10),
-              // _buildProgramDeliveryButton(),
+              const SizedBox(height: 10),
+              _buildProgramDeliveryButton(),
               const SizedBox(height: 20),
               _buildPaymentMethodSection(),
               const SizedBox(height: 20),

@@ -6,6 +6,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:turbodeliveryclient/widgets/primary_button.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:location/location.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../config/env_config.dart';
 import '../routes/app_routes.dart';
@@ -47,6 +48,8 @@ class _RaceScreenState extends State<RaceScreen>
   LatLng _deliveryDestination =
       const LatLng(5.3200, -4.0167); // Position de livraison finale
   Timer? _driverMovementTimer;
+  late final WebSocketChannel _channel; // WebSocket channel
+  StreamSubscription? _webSocketSubscription; // Subscription for messages
 
   Map<PolylineId, Polyline> polylines = {};
   List<LatLng> polylineCoordinates = [];
@@ -126,6 +129,40 @@ class _RaceScreenState extends State<RaceScreen>
     _startDriverMovement();
 
     _createMarkerIcons();
+    // Initialisez le WebSocket
+    _channel = WebSocketChannel.connect(
+      Uri.parse('ws://147.79.101.226:3001'),
+    );
+    print("loooooooooo12");
+
+    // Abonnez-vous aux messages du WebSocket
+    _webSocketSubscription = _channel.stream.listen(
+      (message) {
+        _handleWebSocketMessage(message);
+      },
+      onError: (error) {
+        debugPrint('WebSocket error: $error');
+      },
+      onDone: () {
+        debugPrint('WebSocket closed');
+      },
+    );
+  }
+
+  void _handleWebSocketMessage(dynamic message) {
+    debugPrint('Message reçu: $message');
+    setState(() {
+      final parsedMessage = message as Map<String, dynamic>;
+      final data = parsedMessage['data'] as Map<String, dynamic>;
+
+      print("loooooooooo123");
+      print(parsedMessage);
+
+      _driverPosition = LatLng(
+        double.parse(data['lat']),
+        double.parse(data['long']),
+      );
+    });
   }
 
   @override
@@ -133,6 +170,8 @@ class _RaceScreenState extends State<RaceScreen>
     _driverMovementTimer?.cancel();
     _mapController?.dispose();
     _animationController.dispose();
+    _webSocketSubscription?.cancel();
+    _channel.sink.close();
     super.dispose();
   }
 
@@ -1055,7 +1094,7 @@ class _RaceScreenState extends State<RaceScreen>
                           ],
                         ),
                   SizedBox(
-                    height: 30,
+                    height: 40,
                     child: Row(
                       children: [
                         const CircleAvatar(

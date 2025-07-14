@@ -268,6 +268,8 @@ class UserRepository {
           "productId": cartData.productId,
           "quantity": cartData.quantity,
           "itemType": cartData.itemType,
+          //Ajout de la liste des accompagnements
+          //Ajout de la liste des options
           "drinkId": cartData.drinkId,
         }
       ]
