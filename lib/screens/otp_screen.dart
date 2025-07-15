@@ -262,7 +262,7 @@ class _OtpScreenState extends State<OtpScreen> {
                           child: Text(
                             // Modification ici pour éviter l'erreur si phoneNumber est vide
                             phoneNumber != null && phoneNumber.isNotEmpty
-                                ? "+ $phoneNumber"
+                                ? "+$phoneNumber"
                                 : "+",
                             style: AppTextStyles.body(
                                 color: Colors.red, fontWeight: "bold"),
