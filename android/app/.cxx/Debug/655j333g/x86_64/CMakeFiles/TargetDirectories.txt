@@ -1,0 +1,2 @@
+/Users/test/developpement/turbodeliveryclient/android/app/.cxx/Debug/655j333g/x86_64/CMakeFiles/edit_cache.dir
+/Users/test/developpement/turbodeliveryclient/android/app/.cxx/Debug/655j333g/x86_64/CMakeFiles/rebuild_cache.dir

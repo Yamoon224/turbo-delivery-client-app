@@ -8,8 +8,9 @@ class ApiClient {
   ApiClient({String? baseUrl}) {
     _dio = Dio(BaseOptions(
       baseUrl: baseUrl ?? Endpoints.baseUrl,
-      connectTimeout: const Duration(seconds: 5),
-      receiveTimeout: const Duration(seconds: 3),
+      connectTimeout: const Duration(seconds: 10),
+      sendTimeout: const Duration(seconds: 10),
+      receiveTimeout: const Duration(seconds: 10),
     ));
     _dio.interceptors.add(AuthInterceptor(_dio));
   }
@@ -103,6 +104,7 @@ class ApiClient {
   }
 
   Exception _handleError(dynamic error) {
+    print(error);
     if (error is DioException) {
       switch (error.type) {
         case DioExceptionType.connectionTimeout:
@@ -111,19 +113,27 @@ class ApiClient {
           return TimeoutException('La connexion a expiré');
         case DioExceptionType.badResponse:
           final response = error.response?.data;
-          print(response);
+          final statusCode = error.response?.statusCode;
 
-          if (error.response?.statusCode == 400) {
-            if (response is Map<String, dynamic>) {
-              // final code = response['code'] as String?;
-              final message = response['message'] as String?;
-              if (message != null) {
-                return ValidationException(message: message);
+          switch (statusCode) {
+            case 400:
+              if (response is Map<String, dynamic>) {
+                // final code = response['code'] as String?;
+                final message = response['message'] as String?;
+                if (message != null) {
+                  return ValidationException(message: message);
+                }
+              } else {
+                return ValidationException(message: response);
               }
-            }
+              break;
+            case 413:
+              return PayloadTooLargeException('Le fichier est trop volumineux');
+            case var code when code != null && code >= 500:
+              return ServerException('Erreur serveur: $statusCode');
+            default:
+              return ServerException('Erreur de réponse: $statusCode');
           }
-          return ServerException(
-              'Erreur serveur: ${error.response?.statusCode}');
         case DioExceptionType.cancel:
           return RequestCancelledException('La requête a été annulée');
         default:
@@ -162,4 +172,9 @@ class UnknownException implements Exception {
 class ValidationException implements Exception {
   final String message;
   ValidationException({required this.message});
+}
+
+class PayloadTooLargeException implements Exception {
+  final String message;
+  PayloadTooLargeException(this.message);
 }

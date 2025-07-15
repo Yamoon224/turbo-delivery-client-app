@@ -122,7 +122,7 @@ class _SecondStepResetPasswordState extends State<SecondStepResetPassword> {
                                 await apiService.resetPasswordStepTwo(codeOtp);
                             Provider.of<UserProvider>(context, listen: false)
                                 .updateUserFromJson(response['utilisateurM']);
-                            print(response);
+                            debugPrint(response.toString());
                             Navigator.of(context).pop();
                             Navigator.of(context).pop();
 

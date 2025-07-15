@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../models/dish_model.dart';
+import '../models/restaurant_model.dart';
 import '../screens/account_screen.dart';
 import '../screens/add_destination_information_screen.dart';
 import '../screens/add_position_screen.dart';
+import '../screens/all_restaurants_screen.dart';
 import '../screens/caisse_screen.dart';
 import '../screens/cancel_order_screen.dart';
 import '../screens/cart_screen.dart';
@@ -89,6 +92,7 @@ class AppRoutes {
   static const String firststepresetpassword = '/firststepresetpassword';
   static const String secondstepresetpassword = '/secondstepresetpassword';
   static const String finalstepresetpassword = '/finalstepresetpassword';
+  static const String allrestaurantsscreen = '/allrestaurantsscreen';
   static Route<dynamic> onGenerateRoute(RouteSettings settings) {
     switch (settings.name) {
       case splash:
@@ -103,10 +107,10 @@ class AppRoutes {
         return _createRoute(const HomeScreen());
       case favorisscreen:
         return _createRoute(const FavorisScreen());
-      // case ordersscreen:
-      //   return _createRoute(const OrdersScreen());
-      // case messagescreen:
-      //   return _createRoute(const MessagesScreen());
+    // case ordersscreen:
+    //   return _createRoute(const OrdersScreen());
+    // case messagescreen:
+    //   return _createRoute(const MessagesScreen());
       case otpscreen:
         final args = settings.arguments as String;
         return _createRoute(OtpScreen(phoneNumber: args));
@@ -135,16 +139,28 @@ class AppRoutes {
       case orderfoodscreen:
         return _createRoute(const OrderFoodScreen());
       case itemsearchscreen:
-        final args = settings.arguments as String?;
+      //final args = settings.arguments as String?;
+
+        final args = settings.arguments as Map<String, dynamic>?;
+        final String? foodType = args?['foodType'] ?? "";
+        final List<RestaurantModel> restaurants = args?['restaurants'] ?? [];
+
+        //return _createRoute(ItemSearchScreen(
+        //foodType: args,
         return _createRoute(ItemSearchScreen(
-          foodType: args,
+          foodType: foodType, // Passez le foodType
+          restaurants: restaurants, // Passez la liste des restaurants
         ));
+
       case filteritemscreen:
         return _createRoute(const FilterItemScreen());
       case restaurantsmenuscreen:
-        return _createRoute(const RestaurantsMenuScreen());
-      case restaurantscreen:
         final args = settings.arguments as Map<String, dynamic>;
+        return _createRoute(RestaurantsMenuScreen(
+          restaurant: args['restaurant'] as RestaurantModel,
+        ));
+      case restaurantscreen:
+        final args = settings.arguments as RestaurantModel;
         return _createRoute(RestaurantScreen(
           restaurant: args,
         ));
@@ -157,7 +173,7 @@ class AppRoutes {
           orderItem: args['orderItem'],
         ));
       case fooddetailscreen:
-        final args = settings.arguments as Map<String, dynamic>;
+        final args = settings.arguments as DishModel;
         return _createRoute(FoodDetailScreen(
           food: args,
         ));
@@ -193,7 +209,10 @@ class AppRoutes {
       case ratescreen:
         return _createRoute(const RateScreen());
       case orderdonescreen:
-        return _createRoute(const OrderDoneScreen());
+        final args = settings.arguments as Map<String, dynamic>;
+        return _createRoute(OrderDoneScreen(
+          orderId: args['orderId'],
+        ));
       case createshopscreen:
         return _createRoute(const CreateShopScreen());
       case firststepresetpassword:
@@ -202,6 +221,8 @@ class AppRoutes {
         return _createRoute(const SecondStepResetPassword());
       case finalstepresetpassword:
         return _createRoute(const FinalStepResetPassword());
+      case allrestaurantsscreen:
+        return _createRoute(const AllRestaurantsScreen());
       default:
         return MaterialPageRoute(
           builder: (_) => Scaffold(
@@ -223,7 +244,7 @@ class AppRoutes {
         const end = 1.0;
         const curve = Curves.easeIn;
         var tween =
-            Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
+        Tween(begin: begin, end: end).chain(CurveTween(curve: curve));
         var opacityAnimation = animation.drive(tween);
         return FadeTransition(
           opacity: opacityAnimation,

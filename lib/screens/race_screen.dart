@@ -6,6 +6,7 @@ import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 import 'package:turbodeliveryclient/widgets/primary_button.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:location/location.dart';
+import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../config/env_config.dart';
 import '../routes/app_routes.dart';
@@ -47,6 +48,8 @@ class _RaceScreenState extends State<RaceScreen>
   LatLng _deliveryDestination =
       const LatLng(5.3200, -4.0167); // Position de livraison finale
   Timer? _driverMovementTimer;
+  late final WebSocketChannel _channel; // WebSocket channel
+  StreamSubscription? _webSocketSubscription; // Subscription for messages
 
   Map<PolylineId, Polyline> polylines = {};
   List<LatLng> polylineCoordinates = [];
@@ -126,6 +129,40 @@ class _RaceScreenState extends State<RaceScreen>
     _startDriverMovement();
 
     _createMarkerIcons();
+    // Initialisez le WebSocket
+    _channel = WebSocketChannel.connect(
+      Uri.parse('ws://147.79.101.226:3001'),
+    );
+    print("loooooooooo12");
+
+    // Abonnez-vous aux messages du WebSocket
+    _webSocketSubscription = _channel.stream.listen(
+      (message) {
+        _handleWebSocketMessage(message);
+      },
+      onError: (error) {
+        debugPrint('WebSocket error: $error');
+      },
+      onDone: () {
+        debugPrint('WebSocket closed');
+      },
+    );
+  }
+
+  void _handleWebSocketMessage(dynamic message) {
+    debugPrint('Message reçu: $message');
+    setState(() {
+      final parsedMessage = message as Map<String, dynamic>;
+      final data = parsedMessage['data'] as Map<String, dynamic>;
+
+      print("loooooooooo123");
+      print(parsedMessage);
+
+      _driverPosition = LatLng(
+        double.parse(data['lat']),
+        double.parse(data['long']),
+      );
+    });
   }
 
   @override
@@ -133,6 +170,8 @@ class _RaceScreenState extends State<RaceScreen>
     _driverMovementTimer?.cancel();
     _mapController?.dispose();
     _animationController.dispose();
+    _webSocketSubscription?.cancel();
+    _channel.sink.close();
     super.dispose();
   }
 
@@ -140,24 +179,19 @@ class _RaceScreenState extends State<RaceScreen>
     try {
       // Vérifier les permissions
       bool serviceEnabled = await _location.serviceEnabled();
-      print("Service enabled: $serviceEnabled");
 
       if (!serviceEnabled) {
         serviceEnabled = await _location.requestService();
-        print("Service after request: $serviceEnabled");
         if (!serviceEnabled) return;
       }
 
       PermissionStatus permissionGranted = await _location.hasPermission();
-      print("Initial permission: $permissionGranted");
 
       if (permissionGranted == PermissionStatus.denied) {
         permissionGranted = await _location.requestPermission();
-        print("Permission after request: $permissionGranted");
         if (permissionGranted != PermissionStatus.granted) return;
       }
 
-      print("Attempting to get location...");
       LocationData locationData = await _location.getLocation().timeout(
             const Duration(seconds: 10),
             onTimeout: () =>
@@ -171,7 +205,7 @@ class _RaceScreenState extends State<RaceScreen>
         );
       });
     } catch (e) {
-      print("Erreur détaillée lors de l'obtention de la position: $e");
+      debugPrint("Erreur détaillée lors de l'obtention de la position: $e");
     }
   }
 
@@ -442,9 +476,8 @@ class _RaceScreenState extends State<RaceScreen>
         // Forcer la mise à jour des marqueurs après avoir chargé l'icône
         _updateMarkers();
       });
-      print("Marker icon created successfully1");
     } catch (e) {
-      print("Error creating marker icon: $e");
+      debugPrint("Error creating marker icon: $e");
     }
   }
 
@@ -1065,7 +1098,7 @@ class _RaceScreenState extends State<RaceScreen>
                           ],
                         ),
                   SizedBox(
-                    height: 30,
+                    height: 40,
                     child: Row(
                       children: [
                         const CircleAvatar(

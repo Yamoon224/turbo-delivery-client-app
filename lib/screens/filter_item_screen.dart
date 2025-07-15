@@ -1,12 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
 
-import '../routes/app_routes.dart';
+import '../api/api_client.dart';
+import '../models/restaurant_model.dart';
+import '../repositories/user_repository.dart';
+import '../services/api_service.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
 import '../widgets/gradient_text.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/secondary_button.dart';
+import '../models/dish_type_model.dart';
+import '../utils/get_file_path.dart';
 
 class FilterItemScreen extends StatefulWidget {
   const FilterItemScreen({super.key});
@@ -16,32 +21,109 @@ class FilterItemScreen extends StatefulWidget {
 }
 
 class _FilterItemScreenState extends State<FilterItemScreen> {
-  final List<Map<String, String>> foodTypes = [
-    {"name": 'Burger', "image": 'assets/images/burger.png'},
-    {"name": 'Desserts', "image": 'assets/images/dessert.png'},
-    {"name": 'Poulet', "image": 'assets/images/poulet.png'},
-    {"name": 'Boissons', "image": 'assets/images/boisson.png'},
-    {"name": 'Pizza', "image": 'assets/images/pizza.png'},
-    {"name": 'Crêpes', "image": 'assets/images/crepe.png'},
-    {"name": 'Patisserie', "image": 'assets/images/patisserie.png'},
-    {"name": 'Maraiche', "image": 'assets/images/maraiche.png'},
-  ];
+  final apiService = ApiService(UserRepository(ApiClient()));
 
-  double _currentSliderValue = 10000;
+  // Variables
+  int? _selectedIndex;
+  List<DishTypeModel> foodTypes = [];
+  List<DishTypeModel> availableFoodTypes = [];
 
-  final List<String> restaurants = [
-    'Agha',
-    'Amore',
-    'Petit Café',
-    'Le CHA',
-    'KFC',
-    'Tsunami',
-  ];
-
-  List<String> selectedRestaurants = [];
+  int minPrice = 0;
+  int maxPrice = 10000;
+  double _currentSliderValue = 0;
+  int priceRange = 50;
 
   String? startAddress;
   String? endAddress;
+
+  List<String> communes = [];
+  final uniqueCommunes = <String>{};
+  String? selectedCommune;
+
+  List<RestaurantModel> restaurantsDispo = []; //On server
+  List<RestaurantModel> originalRestaurants = [];
+  List<RestaurantModel> filteredRestaurants = [];
+  List<RestaurantModel> selectedRestaurants = [];
+
+  Map<String, String> restaurantCommunes = {};
+
+  List<String> restaurantId = [];
+  bool isLoading = false; //remettre true;
+
+  @override
+  void initState() {
+    super.initState();
+    getFoodType();
+    getListOfRestaurants();
+    _fetchAndProcessPrices();
+    _currentSliderValue = (minPrice + maxPrice) / 2.0;
+  }
+
+  Future<void> getFoodType() async {
+    try {
+      final foodTypeApi = await apiService.getFoodType();
+      setState(() {
+        foodTypes = foodTypeApi;
+        availableFoodTypes = foodTypeApi;
+      });
+    } catch (e) {
+      debugPrint('Erreur lors du chargement des types de plats: $e');
+    }
+  }
+
+  // Store restaurants with their communes
+  Future<void> getListOfRestaurants() async {
+    try {
+      print("**********getlistofresto  filtre**************");
+      final getListOfRestaurantsApi = await apiService.getListOfRestaurants();
+      //print(getListOfRestaurantsApi);
+
+      setState(() {
+        // Récupérer les id  à partir de l'API
+        restaurantId = getListOfRestaurantsApi
+            .map((restaurant) {
+              return restaurant.id as String? ?? '';
+            })
+            .toSet()
+            .toList();
+
+        // Récupérer les communes uniques à partir de l'API
+        communes = getListOfRestaurantsApi
+            .map((restaurant) {
+              return restaurant.commune as String? ?? '';
+            })
+            .toSet()
+            .toList();
+
+        // Récupérer les restaurants disponibles et leurs communes
+        restaurantsDispo = getListOfRestaurantsApi.map((restaurant) {
+          final restaurantId = restaurant.id as String? ?? '';
+          final restaurantName = restaurant.nomEtablissement;
+          final restaurantCommune = restaurant.commune;
+          restaurantCommunes[restaurantName] = restaurantCommune;
+          return restaurant;
+        }).toList();
+
+        // Initialiser la liste des restaurants filtrés
+        filteredRestaurants = List.from(restaurantsDispo);
+      });
+
+      //print("Restaurants successfully fetched: $restaurantsDispo");
+    } catch (error) {
+      print("Error while fetching restaurants: $error");
+    }
+  }
+
+  Future<void> _fetchAndProcessPrices() async {
+    final prices = await apiService.allPrice() as List<int>;
+
+    if (prices.isNotEmpty) {
+      minPrice = prices.reduce((min, current) => min < current ? min : current);
+      maxPrice = prices.reduce((max, current) => max > current ? max : current);
+      _currentSliderValue = maxPrice.toDouble();
+      setState(() {});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -57,24 +139,84 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  GradientText(
+                    'Type de plat',
+                    style:
+                        AppTextStyles.body(size: 'text4', fontWeight: 'bold'),
+                  ),
+                  const SizedBox(height: 5),
                   SizedBox(
-                    height: 50,
+                    height: 100,
                     child: ListView.builder(
-                      shrinkWrap: true,
-                      physics: const BouncingScrollPhysics(),
                       scrollDirection: Axis.horizontal,
-                      itemCount: foodTypes.length,
+                      itemCount: availableFoodTypes.length,
                       itemBuilder: (context, index) {
-                        return Container(
-                          height: 50,
-                          width: 50,
-                          margin: const EdgeInsets.symmetric(horizontal: 7),
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(10),
-                            image: DecorationImage(
-                              image: AssetImage(foodTypes[index]["image"]!),
-                              fit: BoxFit.contain,
-                            ),
+                        final type = availableFoodTypes[index];
+                        final imagePath = getFilePathErp(type.pictureUrl ?? '');
+                        return GestureDetector(
+                          onTap: () {
+                            setState(() {
+                              _selectedIndex =
+                                  _selectedIndex == index ? null : index;
+                            });
+                          },
+                          child: Column(
+                            children: [
+                              Container(
+                                height: _selectedIndex == index ? 65 : 60,
+                                width: _selectedIndex == index ? 65 : 60,
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 5),
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(15),
+                                  gradient: _selectedIndex == index
+                                      ? AppColors.linearGradient
+                                      : null,
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(2),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(5),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(13),
+                                    ),
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(13),
+                                        image: DecorationImage(
+                                          image: NetworkImage(imagePath),
+                                          fit: BoxFit.cover,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              _selectedIndex != index
+                                  ? Text(
+                                      type.libelle.length > 5
+                                          ? '${type.libelle.toLowerCase().substring(0, 5)}...'
+                                          : type.libelle.toLowerCase(),
+                                      style: AppTextStyles.body(size: "text7"),
+                                    )
+                                  : Container(
+                                      margin: const EdgeInsets.only(top: 5),
+                                      padding: const EdgeInsets.symmetric(
+                                          horizontal: 10, vertical: 5),
+                                      decoration: BoxDecoration(
+                                        borderRadius: BorderRadius.circular(15),
+                                        gradient: AppColors.linearGradient,
+                                      ),
+                                      child: Text(
+                                        type.libelle.toLowerCase(),
+                                        style: AppTextStyles.body(
+                                          size: "text7",
+                                          color: AppColors.white,
+                                        ),
+                                      ),
+                                    ),
+                            ],
                           ),
                         );
                       },
@@ -86,71 +228,56 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                     style:
                         AppTextStyles.body(size: 'text4', fontWeight: 'bold'),
                   ),
-                  const SizedBox(height: 15),
+                  const SizedBox(height: 5),
                   Row(
                     children: [
                       Expanded(
-                        child: SizedBox(
-                          height: 36,
-                          child: TextField(
-                            decoration: InputDecoration(
-                              hintText: 'Rue Alex Fleming',
-                              filled: true,
-                              fillColor: Colors.grey[200],
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(25),
-                                borderSide: BorderSide.none,
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(25),
-                                borderSide: BorderSide.none,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(25),
-                                borderSide: BorderSide.none,
-                              ),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 15,
-                              ),
-                            ),
-                            style: AppTextStyles.body(),
-                            onChanged: (value) {
-                              setState(() {
-                                startAddress = value;
-                              });
-                            },
+                        child: Container(
+                          height: 40,
+                          decoration: BoxDecoration(
+                            color: Colors.grey[200],
+                            borderRadius: BorderRadius.circular(15),
                           ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: SizedBox(
-                          height: 36,
-                          child: TextField(
-                            decoration: InputDecoration(
-                              hintText: 'Rue Dr Blanchard',
-                              filled: true,
-                              fillColor: Colors.grey[200],
-                              enabledBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(25),
-                                borderSide: BorderSide.none,
-                              ),
-                              focusedBorder: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(25),
-                                borderSide: BorderSide.none,
-                              ),
-                              border: OutlineInputBorder(
-                                borderRadius: BorderRadius.circular(25),
-                                borderSide: BorderSide.none,
-                              ),
-                              contentPadding: const EdgeInsets.symmetric(
-                                horizontal: 15,
+                          child: PopupMenuButton<String>(
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(15),
+                            ),
+                            position: PopupMenuPosition.under,
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 20, vertical: 8),
+                              child: Row(
+                                children: [
+                                  Text(
+                                    selectedCommune ??
+                                        'Sélectionnez une commune',
+                                    style: AppTextStyles.body(
+                                      color: selectedCommune != null
+                                          ? Colors.black
+                                          : Colors.grey,
+                                    ),
+                                  ),
+                                  const Spacer(),
+                                  Icon(
+                                    TablerIcons.chevron_down,
+                                    color: Colors.grey[600],
+                                    size: 20,
+                                  ),
+                                ],
                               ),
                             ),
-                            style: AppTextStyles.body(),
-                            onChanged: (value) {
+                            itemBuilder: (BuildContext context) {
+                              return communes.map((String commune) {
+                                return PopupMenuItem<String>(
+                                  value: commune,
+                                  child: Text(commune,
+                                      style: AppTextStyles.body()),
+                                );
+                              }).toList();
+                            },
+                            onSelected: (String value) {
                               setState(() {
-                                endAddress = value;
+                                selectedCommune = value;
                               });
                             },
                           ),
@@ -159,39 +286,33 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                     ],
                   ),
                   const SizedBox(height: 10),
-                  GestureDetector(
-                    onTap: () {
-                      Navigator.of(context)
-                          .pushNamed(AppRoutes.addpositionscreen);
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                          vertical: 10, horizontal: 15),
-                      decoration: BoxDecoration(
-                        color: AppColors.white,
-                        borderRadius: BorderRadius.circular(15),
-                        border: Border.all(color: AppColors.lightGrey),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(
-                            TablerIcons.map_pin_filled,
-                            color: Colors.grey[600],
-                            size: 20,
-                          ),
-                          const SizedBox(width: 10),
-                          Text(
-                            'Chercher sur map',
-                            style: AppTextStyles.body(),
-                          ),
-                          const Spacer(),
-                          Icon(
-                            TablerIcons.chevron_down,
-                            color: Colors.grey[600],
-                            size: 20,
-                          ),
-                        ],
-                      ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 10, horizontal: 15),
+                    decoration: BoxDecoration(
+                      color: AppColors.white,
+                      borderRadius: BorderRadius.circular(15),
+                      border: Border.all(color: AppColors.lightGrey),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          TablerIcons.map_pin_filled,
+                          color: Colors.grey[600],
+                          size: 20,
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          'Chercher sur map',
+                          style: AppTextStyles.body(),
+                        ),
+                        const Spacer(),
+                        Icon(
+                          TablerIcons.chevron_down,
+                          color: Colors.grey[600],
+                          size: 20,
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 20),
@@ -200,7 +321,7 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                     style:
                         AppTextStyles.body(size: 'text4', fontWeight: 'bold'),
                   ),
-                  const SizedBox(height: 15),
+                  const SizedBox(height: 5),
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
@@ -209,12 +330,18 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                     ),
                     child: Column(
                       children: [
-                        const Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                          children: [
-                            Text('2 000 F CFA'),
-                            Text('15 000 F CFA'),
-                          ],
+                        Visibility(
+                          // Utilisez Visibility pour masquer/afficher les prix
+                          visible: minPrice != null && maxPrice != null,
+                          replacement:
+                              const Center(child: CircularProgressIndicator()),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text('$minPrice F CFA'),
+                              Text('$maxPrice F CFA'),
+                            ],
+                          ), // Affichez un indicateur de chargement pendant le chargement
                         ),
                         SliderTheme(
                           data: SliderTheme.of(context).copyWith(
@@ -226,8 +353,10 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                           ),
                           child: Slider(
                             value: _currentSliderValue,
-                            min: 2000,
-                            max: 15000,
+                            min: (minPrice ?? 0)
+                                .toDouble(), // Convertissez minPrice en double
+                            max: (maxPrice ?? 0)
+                                .toDouble(), // Convertissez maxPrice en double
                             divisions: null,
                             onChanged: (double value) {
                               setState(() {
@@ -259,11 +388,18 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                     style:
                         AppTextStyles.body(size: 'text4', fontWeight: 'bold'),
                   ),
-                  const SizedBox(height: 15),
+                  const SizedBox(height: 5),
                   Wrap(
                     spacing: 10,
                     runSpacing: 10,
-                    children: restaurants.map((restaurant) {
+                    children: restaurantsDispo.where((restaurant) {
+                      // Filter restaurants based on selected commune
+                      final restaurantCommune =
+                          restaurantCommunes[restaurant.nomEtablissement] ??
+                              ''; // Get commune for the restaurant
+                      return selectedCommune == null ||
+                          restaurantCommune == selectedCommune;
+                    }).map((restaurant) {
                       final isSelected =
                           selectedRestaurants.contains(restaurant);
                       return GestureDetector(
@@ -288,7 +424,7 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                                 isSelected ? AppColors.linearGradient : null,
                           ),
                           child: Text(
-                            restaurant,
+                            restaurant.nomEtablissement,
                             style: AppTextStyles.body(
                               color: isSelected ? Colors.white : Colors.black,
                             ),
@@ -317,8 +453,9 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                       setState(() {
                         startAddress = null;
                         endAddress = null;
-                        _currentSliderValue = 10000;
+                        _currentSliderValue = (minPrice + maxPrice) / 2;
                         selectedRestaurants.clear();
+                        selectedCommune = null;
                       });
                     },
                   ),
@@ -327,15 +464,41 @@ class _FilterItemScreenState extends State<FilterItemScreen> {
                 Expanded(
                   child: PrimaryButton(
                     text: 'Appliquer',
-                    onPressed: () {
+                    onPressed: () async {
                       final Map<String, dynamic> filterData = {
-                        'startAddress': startAddress,
-                        'endAddress': endAddress,
-                        'price': _currentSliderValue.round(),
-                        'restaurants': selectedRestaurants,
+                        /*'startAddress': startAddress,
+                      'endAddress': endAddress,*/
+                        'restoId': selectedRestaurants
+                            .map((restaurant) => restaurant.id)
+                            .toList(), //'restaurants': selectedRestaurants,
+                        'address':
+                            selectedCommune, //'commune': selectedCommune,
+                        'priceStart': minPrice,
+                        'priceEnd': _currentSliderValue.round(),
+                        'collectionId': _selectedIndex != null
+                            ? foodTypes[_selectedIndex!].id
+                            : null, // 'foodType'
                       };
-                      print(filterData);
-                      Navigator.of(context).pop(filterData);
+                      print("lets go $filterData");
+                      try {
+                        final platsFiltres =
+                            await apiService.filterFood(filterData);
+                        Navigator.of(context)
+                            .pop(platsFiltres); // Renvoyer les plats filtrés
+                      } catch (e) {
+                        print('Erreur lors du filtrage des plats $e');
+                        // Navigator.of(context)
+                        //     .pop(null);
+                        Navigator.of(context).pop({
+                          "restaurants":
+                              selectedRestaurants[0].nomEtablissement,
+                          "type": _selectedIndex != null
+                              ? foodTypes[_selectedIndex!].libelle
+                              : null,
+                          "priceStart": minPrice,
+                          "priceEnd": _currentSliderValue.round(),
+                        });
+                      }
                     },
                   ),
                 ),

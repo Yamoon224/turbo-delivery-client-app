@@ -242,7 +242,7 @@ class _OtpScreenState extends State<OtpScreen> {
               children: [
                 const SizedBox(height: 40),
                 Text(
-                  "Un SMS de vérification a été envoyé au",
+                  "Un message WhatsApp de vérification a été envoyé au",
                   style: AppTextStyles.body(color: AppColors.mediumGrey),
                 ),
                 const SizedBox(height: 10),
@@ -262,8 +262,8 @@ class _OtpScreenState extends State<OtpScreen> {
                           child: Text(
                             // Modification ici pour éviter l'erreur si phoneNumber est vide
                             phoneNumber != null && phoneNumber.isNotEmpty
-                                ? "+225 $phoneNumber"
-                                : "+225",
+                                ? "+ $phoneNumber"
+                                : "+",
                             style: AppTextStyles.body(
                                 color: Colors.red, fontWeight: "bold"),
                           ),

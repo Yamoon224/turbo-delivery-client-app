@@ -29,13 +29,13 @@
 		<key>LSRequiresIPhoneOS</key>
 		<true/>
 		<key>NSDocumentsFolderUsageDescription</key>
-		<string>Cette application a besoin d'accéder à vos documents pour sélectionner des fichiers.</string>
+		<string>L'application accède à vos documents pour sélectionner des fichiers.</string>
 		<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-		<string>Cette application a besoin d'accéder à votre localisation en arrière-plan pour fournir des services continus.</string>
+		<string>L'application accède à votre localisation en arrière-plan pour fournir des services continus.</string>
 		<key>NSLocationWhenInUseUsageDescription</key>
-		<string>Cette application a besoin d'accéder à la localisation pour obtenir votre adresse actuelle.</string>
+		<string>Votre position vous permet d'afficher les restaurants situés à proximité de votre adresse.</string>
 		<key>NSPhotoLibraryUsageDescription</key>
-		<string>Cette application a besoin d'accéder à vos photos pour sélectionner des fichiers.</string>
+		<string>L'application accède à vos photos pour sélectionner des fichiers.</string>
 		<key>UIApplicationSupportsIndirectInputEvents</key>
 		<true/>
 		<key>UILaunchStoryboardName</key>
@@ -56,6 +56,8 @@
 			<string>UIInterfaceOrientationLandscapeRight</string>
 		</array>
 		<key>NSLocationAlwaysUsageDescription</key>
-		<string>Cette application a besoin d'accéder à la localisation pour obtenir votre adresse actuelle.</string>
+		<string>Votre position vous permet d'afficher les restaurants situés à proximité de votre adresse.</string>
+		<key>NSContactsUsageDescription</key>
+		<string>L'application accède à vos contacts pour sélectionner un numéro de téléphone.</string>
 	</dict>
 </plist>

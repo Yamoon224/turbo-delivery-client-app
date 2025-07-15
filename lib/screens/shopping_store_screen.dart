@@ -233,7 +233,7 @@ class _ShoppingStoreScreenState extends State<ShoppingStoreScreen>
                   },
                   child: AbsorbPointer(
                       child:
-                          buildSearchField(hintText: "Chercher des articles")),
+                          buildSearchField(hintText: "Chercher des articles", onChanged: (String value) {  })),
                 ),
                 const SizedBox(height: 10),
                 _isLoading

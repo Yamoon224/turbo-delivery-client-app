@@ -1,11 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:provider/provider.dart';
 import 'package:shimmer/shimmer.dart';
+import 'package:turbodeliveryclient/utils/snackbar_utils.dart';
 
+import '../models/restaurant_model.dart';
+import '../providers/favorite_provider.dart';
+import '../repositories/user_repository.dart';
+import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
+import '../utils/get_file_path.dart';
 import '../widgets/gradient_text.dart';
 import '../widgets/primary_button.dart';
+import 'package:turbodeliveryclient/api/api_client.dart';
+import 'package:turbodeliveryclient/services/api_service.dart';
+import 'package:turbodeliveryclient/models/restaurant_model.dart';
 
 class FavorisScreen extends StatefulWidget {
   const FavorisScreen({super.key});
@@ -15,69 +25,102 @@ class FavorisScreen extends StatefulWidget {
 }
 
 class _FavorisScreenState extends State<FavorisScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  final apiService = ApiService(UserRepository(ApiClient()));
+
   Set<int> selectedItems = {};
   bool isSelectionMode = false;
-  List<Map<String, String>> favorites = [
-    {
-      'name': 'Pizza',
-      'price': '8 500 F CFA',
-      'restaurant': 'Agha',
-      'image': 'assets/images/fav1.png'
-    },
-    {
-      'name': 'Burger',
-      'price': '8 500 F CFA',
-      'restaurant': 'Agha',
-      'image': 'assets/images/fav2.png'
-    },
-    {
-      'name': 'Grande Pizza',
-      'price': '8 500 F CFA',
-      'restaurant': 'Agha',
-      'image': 'assets/images/fav3.png'
-    },
-    {
-      'name': 'Chawarma',
-      'price': '8 500 F CFA',
-      'restaurant': 'Burger',
-      'image': 'assets/images/fav4.png'
-    },
-    {
-      'name': 'Box de 10 croissant',
-      'price': '8 500 F CFA',
-      'restaurant': 'KFC',
-      'image': 'assets/images/fav5.png'
-    },
-  ];
+
+  List<RestaurantModel> favorites = [];
+
+  Set<String> favoriteRestaurantIds = {};
+  Future<void> _loadFavorites() async {
+    try {
+      final favoritesList = await apiService.getListUserFavapi();
+      setState(() {
+        favorites = [
+          for (var fav in favoritesList)
+            RestaurantModel(
+                dateCreation: fav.dateCreation,
+                dateEdition: fav.dateEdition,
+                description: fav.description,
+                email: fav.email,
+                telephone: fav.telephone,
+                codePostal: fav.codePostal,
+                localisation: fav.localisation,
+                dateService: fav.dateService,
+                cni: fav.cni,
+                pictures: fav.pictures,
+                id: fav.id,
+                logoUrl: fav.logoUrl,
+                status: fav.status,
+                deleted: fav.deleted,
+                nomEtablissement: fav.nomEtablissement,
+                openingHours: fav.openingHours,
+                commune: fav.commune,
+                isOpen: fav.isOpen,
+                idLocation: fav.idLocation),
+        ];
+
+        // Initialize _animations here
+        _animationController = AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 1000),
+        );
+
+        _animations = List.generate(
+          favorites.length,
+          (index) => Tween<double>(begin: 0.0, end: 1.0).animate(
+            CurvedAnimation(
+              parent: _animationController,
+              curve: Interval(
+                (index / favorites.length) * 0.5,
+                ((index + 1) / favorites.length) * 0.5,
+                curve: Curves.easeOut,
+              ),
+            ),
+          ),
+        );
+
+        _animationController.forward(); // Start the animation
+        // print("Favoris chargés : $favorites");
+      });
+    } catch (error) {
+      // print("Error loading favorites: $error");
+    }
+  }
 
   bool isLoading = true;
-
   late AnimationController _animationController;
   late List<Animation<double>> _animations;
 
   @override
   void initState() {
     super.initState();
-    _animationController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1000),
-    );
+    _loadFavorites().then((_) {
+      setState(() {
+        _animationController = AnimationController(
+          vsync: this,
+          duration: const Duration(milliseconds: 1000),
+        );
 
-    _animations = List.generate(
-      favorites.length,
-      (index) => Tween<double>(begin: 0.0, end: 1.0).animate(
-        CurvedAnimation(
-          parent: _animationController,
-          curve: Interval(
-            (index / favorites.length) * 0.5,
-            ((index + 1) / favorites.length) * 0.5,
-            curve: Curves.easeOut,
+        _animations = List.generate(
+          favorites.length,
+          (index) => Tween<double>(begin: 0.0, end: 1.0).animate(
+            CurvedAnimation(
+              parent: _animationController,
+              curve: Interval(
+                (index / favorites.length) * 0.5,
+                ((index + 1) / favorites.length) * 0.5,
+                curve: Curves.easeOut,
+              ),
+            ),
           ),
-        ),
-      ),
-    );
+        );
 
+        _animationController.forward(); // Start the animation
+      });
+    });
     // Simuler un chargement
     Future.delayed(const Duration(seconds: 2), () {
       if (mounted) {
@@ -127,21 +170,30 @@ class _FavorisScreenState extends State<FavorisScreen>
             Expanded(
               child: isLoading
                   ? _buildShimmerGrid()
-                  : GridView.builder(
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        childAspectRatio: 1,
-                        crossAxisSpacing: 30,
-                        mainAxisSpacing: 0,
+                  : Visibility(
+                      visible: favorites.isNotEmpty,
+                      replacement: Center(
+                        child: Text(
+                          'Aucun favoris',
+                          style:
+                              AppTextStyles.body(color: AppColors.mediumGrey),
+                        ),
                       ),
-                      itemCount:
-                          favorites.length, // Nombre d'éléments dans la grille
-                      itemBuilder: (context, index) {
-                        return _buildFavoriteItem(index);
-                      },
+                      child: GridView.builder(
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 2,
+                          childAspectRatio: 1,
+                          crossAxisSpacing: 30,
+                          mainAxisSpacing: 0,
+                        ),
+                        itemCount: favorites.length,
+                        itemBuilder: (context, index) {
+                          return _buildFavoriteItem(index);
+                        },
+                      ),
                     ),
-            ),
+            )
           ],
         ),
         if (isSelectionMode)
@@ -154,14 +206,35 @@ class _FavorisScreenState extends State<FavorisScreen>
               width: 100,
               color: Colors.transparent,
               child: PrimaryButton(
-                text: 'Effacer',
-                onPressed: () {
-                  setState(() {
-                    favorites.removeWhere((item) =>
-                        selectedItems.contains(favorites.indexOf(item)));
-                    isSelectionMode = false;
-                    selectedItems.clear();
-                  });
+                text: 'Retirer des favoris',
+                onPressed: () async {
+                  final favoriteState =
+                      Provider.of<FavoriteProvider>(context, listen: false);
+                  try {
+                    final favoryMIdsToDelete = selectedItems
+                        .map((index) => favorites[index].id as String?)
+                        .whereType<String>()
+                        .toList();
+
+                    for (final favoryMId in favoryMIdsToDelete) {
+                      favoriteState.toggleFavorite(favoryMId);
+                      //await apiService.deleteRestoreUserFav(favoryMId);
+                    }
+                    setState(() {
+                      favorites.removeWhere((item) =>
+                          selectedItems.contains(favorites.indexOf(item)));
+                      isSelectionMode = false;
+                      selectedItems.clear();
+                    });
+
+                    SnackBarUtils.showSuccess(
+                        context: context,
+                        message: 'Favoris retirés avec succès');
+                  } catch (e) {
+                    SnackBarUtils.showError(
+                        context: context,
+                        message: 'Erreur lors de la suppression des favoris');
+                  }
                 },
               ),
             ),
@@ -171,10 +244,12 @@ class _FavorisScreenState extends State<FavorisScreen>
   }
 
   Widget _buildFavoriteItem(int index) {
-    if (index >= favorites.length) return Container();
+    if (index >= favorites.length) {
+      return Container();
+    }
 
     final item = favorites[index];
-
+    final image = getFilePathResto(item.logoUrl!);
     return AnimatedBuilder(
       animation: _animations[index],
       builder: (context, child) {
@@ -207,6 +282,12 @@ class _FavorisScreenState extends State<FavorisScreen>
                 isSelectionMode = false;
               }
             });
+          } else {
+            Navigator.pushNamed(
+              context,
+              AppRoutes.restaurantsmenuscreen,
+              arguments: {'restaurant': favorites[index]},
+            );
           }
         },
         child: Stack(
@@ -221,7 +302,13 @@ class _FavorisScreenState extends State<FavorisScreen>
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(15),
                           image: DecorationImage(
-                            image: AssetImage(item['image']!),
+                            image: item.logoUrl != null &&
+                                    item.logoUrl!
+                                        .isNotEmpty // Check for null and empty string
+                                ? NetworkImage(
+                                    image) // Access logo_url directly
+                                : const AssetImage(
+                                    'assets/images/fav1.png'), // Default image if logo_url is null or empty
                             fit: BoxFit.cover,
                           ),
                         ),
@@ -246,14 +333,14 @@ class _FavorisScreenState extends State<FavorisScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(item['name']!,
+                      Text(item.nomEtablissement,
                           style: AppTextStyles.body(fontWeight: "bold")),
                       const SizedBox(height: 5),
                       Row(
                         children: [
-                          Text(item['price']!,
-                              style: AppTextStyles.body(
-                                  size: "text7", color: AppColors.primaryRed)),
+                          // Text(item['openingHours'] ?? 'no',
+                          //     style: AppTextStyles.body(
+                          //         size: "text7", color: AppColors.primaryRed)),
                           Container(
                             height: 2,
                             width: 2,
@@ -263,7 +350,7 @@ class _FavorisScreenState extends State<FavorisScreen>
                               shape: BoxShape.circle,
                             ),
                           ),
-                          Text(item['restaurant']!,
+                          Text(item.commune,
                               style: AppTextStyles.body(
                                   size: "text7", color: AppColors.mediumGrey)),
                         ],

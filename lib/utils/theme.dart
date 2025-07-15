@@ -30,7 +30,7 @@ class AppTheme {
     appBarTheme: AppBarTheme(
       shadowColor: Colors.transparent,
       surfaceTintColor: Colors.transparent,
-      color: Colors.white,
+      color: Colors.transparent,
       centerTitle: true,
       elevation: 0,
       iconTheme: const IconThemeData(color: textColor),

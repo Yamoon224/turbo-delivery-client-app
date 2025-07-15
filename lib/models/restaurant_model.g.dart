@@ -15,17 +15,25 @@ RestaurantModel _$RestaurantModelFromJson(Map<String, dynamic> json) =>
       dateEdition: DateTime.parse(json['dateEdition'] as String),
       nomEtablissement: json['nomEtablissement'] as String,
       description: json['description'] as String,
-      email: json['email'] as String,
-      telephone: json['telephone'] as String,
+      email: RestaurantModel._validateEmail(json['email'] as String),
+      telephone: RestaurantModel._validatePhone(json['telephone'] as String),
       codePostal: json['codePostal'] as String,
       commune: json['commune'] as String,
       localisation: json['localisation'] as String,
       siteWeb: json['siteWeb'] as String?,
-      logo: json['logo'] as String,
-      logoUrl: json['logo_Url'] as String,
+      logo: json['logo'] as String?,
+      logoUrl: json['logo_Url'] as String?,
       dateService: DateTime.parse(json['dateService'] as String),
-      documentUrl: json['documentUrl'] as String,
+      documentUrl: json['documentUrl'] as String?,
       cni: json['cni'] as String,
+      pictures: (json['pictures'] as List<dynamic>)
+          .map((e) => PictureModel.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      openingHours: (json['openingHours'] as List<dynamic>)
+          .map((e) => OpeningHoursModel.fromJson(e as Map<String, dynamic>))
+          .toList(),
+      idLocation: json['idLocation'] as String?,
+      isOpen: json['isOpen'] as bool,
     );
 
 Map<String, dynamic> _$RestaurantModelToJson(RestaurantModel instance) =>
@@ -47,5 +55,9 @@ Map<String, dynamic> _$RestaurantModelToJson(RestaurantModel instance) =>
       'logo_Url': instance.logoUrl,
       'dateService': instance.dateService.toIso8601String(),
       'documentUrl': instance.documentUrl,
+      'idLocation': instance.idLocation,
+      'isOpen': instance.isOpen,
       'cni': instance.cni,
+      'pictures': instance.pictures,
+      'openingHours': instance.openingHours,
     };

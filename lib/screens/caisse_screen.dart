@@ -1,12 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_tabler_icons/flutter_tabler_icons.dart';
+import 'package:provider/provider.dart';
 
+import '../api/api_client.dart';
+import '../models/address_model.dart';
+import '../models/dish_model.dart';
+import '../models/recipient_model.dart';
+import '../repositories/user_repository.dart';
 import '../routes/app_routes.dart';
 import '../utils/app_text_styles.dart';
 import '../utils/appcolors.dart';
+import '../utils/get_file_path.dart';
+import '../utils/snackbar_utils.dart';
 import '../widgets/custom_loading_overlay.dart';
 import '../widgets/gradient_text.dart';
 import '../widgets/primary_button.dart';
+import '../models/cart_item_model.dart';
+import '../providers/cart_provider.dart';
+import '../services/api_service.dart';
 
 class CaisseScreen extends StatefulWidget {
   const CaisseScreen({super.key});
@@ -25,37 +37,117 @@ class _CaisseScreenState extends State<CaisseScreen>
   DateTime _selectedDate = DateTime.now();
   TimeOfDay _selectedTime = TimeOfDay.now();
   bool _isDeliveryScheduled = false;
+  String _serviceFee = '0';
+  String _deliveryFee = '0';
+  final ApiService _apiService = ApiService(UserRepository(ApiClient()));
+
+  List<CartItemModel> get orderItems =>
+      Provider.of<CartProvider>(context, listen: false).itemsWithDetails;
+
+  List<String> _payMethodEnums = [];
+
+  String _selectedPayMethod = 'PAY_ESPECE';
 
   void _onSuivantPressed() async {
+    if (_isLoading) return;
+
+    if (_thirdPartyInfo['addressId'] == null) {
+      SnackBarUtils.showCustomSnackBar(
+        context: context,
+        message:
+            'Veuillez renseigner une adresse de livraison ou un destinataire',
+        duration: const Duration(seconds: 3),
+      );
+      return;
+    }
+
+    setState(() => _isLoading = true);
+
+    try {
+      final Map<String, dynamic> payload = {
+        "payMethod": _selectedPayMethod,
+        "restoId": Provider.of<CartProvider>(context, listen: false)
+            .currentRestaurant
+            ?.id,
+      };
+
+      if (_thirdPartyInfo['addressId'] != null) {
+        payload["adresseId"] = _thirdPartyInfo['addressId'];
+      } else if (_thirdPartyInfo['recipientId'] != null) {
+        payload["destinataireId"] = _thirdPartyInfo['recipientId'];
+      }
+
+      if (_isDeliveryScheduled) {
+        payload["scheduledDeliveryedDelivery"] = {
+          "date": _selectedDate.toIso8601String(),
+          "time": "${_selectedTime.hour}:${_selectedTime.minute}"
+        };
+      }
+      payload["serviceFee"] = _serviceFee;
+      payload["deliveryFee"] = _deliveryFee;
+      print(payload);
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const Dialog(
+          child: CustomLoadingOverlay(),
+        ),
+      );
+
+      final response = await _apiService.createOrder(payload);
+
+      if (response != null) {
+        Provider.of<CartProvider>(context, listen: false).clearCart();
+
+        Navigator.of(context).pop();
+
+        SnackBarUtils.showSuccess(
+          context: context,
+          message: 'Votre commande a été créée avec succès !',
+        );
+
+        await Future.delayed(const Duration(milliseconds: 500));
+        Navigator.of(context).pushNamedAndRemoveUntil(
+            AppRoutes.homescreen, (route) => route.isFirst);
+      } else {
+        throw Exception('Erreur lors de la création de la commande');
+      }
+    } catch (e) {
+      print(e);
+      try {
+        SnackBarUtils.showError(
+            context: context, message: (e as ValidationException).message);
+      } catch (e) {
+        SnackBarUtils.showError(
+            context: context,
+            message: "Une erreur est survenue Veuillez réessayer plus tard");
+      }
+      setState(() => _isLoading = false);
+      Navigator.of(context).pop();
+    }
+  }
+
+  Future<void> _fetchPayMethodEnums() async {
+    final response = await _apiService.getPayMethodEnums();
     setState(() {
-      _isLoading = true;
+      _payMethodEnums = response;
     });
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (context) => const Dialog(
-        child: CustomLoadingOverlay(),
-      ),
-    );
-    await Future.delayed(const Duration(seconds: 3));
-    Navigator.of(context).pop();
+  }
 
+  Future<void> _fetchServiceFee() async {
+    final serviceFee = await _apiService.getServiceFee();
     setState(() {
-      _isLoading = false;
+      _serviceFee = serviceFee;
+      _deliveryFee = "0";
     });
-
-    Navigator.pop(context);
-    Navigator.pop(context);
-    Navigator.pop(context);
-    Navigator.pop(context);
-
-    // Logique pour passer à l'étape suivante
   }
 
   @override
   void initState() {
     super.initState();
     _paymentTabController = TabController(length: 2, vsync: this);
+    _fetchPayMethodEnums();
+    _fetchServiceFee();
   }
 
   @override
@@ -63,21 +155,6 @@ class _CaisseScreenState extends State<CaisseScreen>
     _paymentTabController.dispose();
     super.dispose();
   }
-
-  List<Map<String, dynamic>> orderItems = [
-    {
-      'name': 'Double Burger au fromage',
-      'image': 'assets/images/food4.png',
-      'price': 8500,
-      'quantity': 1,
-    },
-    {
-      'name': 'Burger au poulet',
-      'image': 'assets/images/food3.png',
-      'price': 8500,
-      'quantity': 1,
-    },
-  ];
 
   @override
   Widget build(BuildContext context) {
@@ -114,54 +191,198 @@ class _CaisseScreenState extends State<CaisseScreen>
   }
 
   Widget _buildOrderSection() {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.white,
-        border: Border.all(color: AppColors.lightGrey),
-        borderRadius: BorderRadius.circular(15),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          GradientText(
-            'Votre commande',
-            style: AppTextStyles.body(size: "text4", fontWeight: "bold"),
+    return Consumer<CartProvider>(
+      builder: (context, cartProvider, _) {
+        final items = cartProvider.itemsWithDetails;
+        final total = cartProvider.totalAmount;
+
+        return Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: AppColors.white,
+            border: Border.all(color: AppColors.lightGrey),
+            borderRadius: BorderRadius.circular(15),
           ),
-          const SizedBox(height: 8),
-          Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Vous avez ${orderItems.length} articles chez',
-                style: AppTextStyles.body(),
-              ),
               GradientText(
-                ' Agha',
-                style: AppTextStyles.body(fontWeight: "bold"),
+                'Votre commande',
+                style: AppTextStyles.body(size: "text4", fontWeight: "bold"),
               ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Text(
+                    'Vous avez ${items.length} articles chez',
+                    style: AppTextStyles.body(),
+                  ),
+                  GradientText(
+                    ' ${cartProvider.currentRestaurant?.nomEtablissement ?? ""}',
+                    style: AppTextStyles.body(fontWeight: "bold"),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              ListView.separated(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: items.length,
+                separatorBuilder: (_, __) => const SizedBox(height: 16),
+                itemBuilder: (context, index) {
+                  final item = items[index];
+                  return _buildOrderItem(item);
+                },
+              ),
+              _buildOrderSummary(total),
             ],
           ),
-          const SizedBox(height: 16),
-          ListView.separated(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            itemCount: orderItems.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 16),
-            itemBuilder: (context, index) {
-              final item = orderItems[index];
-              return _buildOrderItem(
-                item['name'],
-                item['image'],
-                item['price'],
-                item['quantity'],
-                index,
-              );
-            },
+        );
+      },
+    );
+  }
+
+  Widget _buildOrderItem(CartItemModel item) {
+    return Consumer<CartProvider>(builder: (context, cartProvider, _) {
+      if (item.dish == null) {
+        return const SizedBox(); // ou un widget d'erreur approprié
+      }
+
+      return SizedBox(
+        height: 80,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(15),
+              child: item.dish?.imageUrl != null &&
+                      item.dish!.imageUrl.isNotEmpty
+                  ? Image.network(
+                      getFilePathResto(item.dish!.imageUrl),
+                      width: 80,
+                      height: 80,
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) => Container(
+                        width: 80,
+                        height: 80,
+                        color: Colors.grey[300],
+                        child: const Icon(Icons.error),
+                      ),
+                    )
+                  : Container(
+                      width: 80,
+                      height: 80,
+                      color: Colors.grey[300],
+                      child: const Icon(Icons.image),
+                    ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    item.dish?.libelle ?? '',
+                    style: AppTextStyles.body(size: "text4"),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      _buildCartControls(item.dish!, cartProvider, item),
+                      GradientText(
+                        '${item.totalAmount} F CFA',
+                        style: AppTextStyles.body(size: "text4"),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    });
+  }
+
+  Widget _buildCartControls(
+      DishModel dish, CartProvider cartProvider, CartItemModel cartItem) {
+    return Container(
+      height: 32,
+      width: 100,
+      padding: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: BoxDecoration(
+        color: AppColors.lightGrey.withOpacity(0.3),
+        borderRadius: BorderRadius.circular(15),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Container(
+            height: 20,
+            width: 20,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.lightGrey,
+            ),
+            child: GestureDetector(
+              child: const Icon(TablerIcons.minus,
+                  size: 15, color: AppColors.white),
+              onTap: () async {
+                HapticFeedback.lightImpact();
+                if (cartItem.quantity! > 1) {
+                  try {
+                    await _apiService.updateCart(cartItem.id!);
+                    cartProvider.decrementQuantity(cartItem.id!);
+                  } catch (e) {
+                    debugPrint('Erreur lors de la mise à jour du panier: $e');
+                  }
+                }
+              },
+            ),
           ),
-          _buildOrderSummary(),
+          Text('${cartItem.quantity}'),
+          Container(
+            height: 20,
+            width: 20,
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: AppColors.linearGradient,
+            ),
+            child: GestureDetector(
+              child: const Icon(TablerIcons.plus,
+                  size: 15, color: AppColors.white),
+              onTap: () async {
+                final updatedCartItem = cartItem.copyWith(
+                  quantity: cartItem.quantity! + 1,
+                  totalAmount: dish.price * (cartItem.quantity! + 1),
+                );
+                try {
+                  await _apiService.addToCart(updatedCartItem);
+                  cartProvider.addItem(updatedCartItem);
+                } catch (e) {
+                  debugPrint('Erreur lors de la mise à jour du panier: $e');
+                }
+              },
+            ),
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _buildOrderSummary(double total) {
+    return Column(
+      children: [
+        _buildSummaryRow('Sous-total', '${total.toStringAsFixed(0)} F CFA'),
+        _buildSummaryRow('Frais de services', '$_serviceFee F CFA'),
+        _buildSummaryRow('Livraison', '$_deliveryFee F CFA'),
+        const Divider(height: 32, color: AppColors.lightGrey),
+        _buildSummaryRow('Total',
+            '${(total + int.parse(_serviceFee) + int.parse(_deliveryFee)).toStringAsFixed(0)} F CFA',
+            isTotal: true),
+      ],
     );
   }
 
@@ -211,41 +432,60 @@ class _CaisseScreenState extends State<CaisseScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      _thirdPartyInfo['position'] ??
-                          'Ajoutez des informations sur la destination',
-                      style: AppTextStyles.body(),
-                    ),
-                  ),
-                  _buildQuantityButton(
-                    TablerIcons.plus,
-                    AppColors.primaryRed,
-                    gradient: AppColors.linearGradient,
-                    onPressed: () async {
-                      final result = await Navigator.pushNamed(
-                              context, AppRoutes.addpositionscreen)
-                          as Map<String, dynamic>?;
+              GestureDetector(
+                onTap: () async {
+                  final result = await Navigator.pushNamed(
+                      context, AppRoutes.addpositionscreen) as AddressModel?;
+                  print(result?.id);
 
-                      if (result != null) {
-                        setState(() {
-                          _thirdPartyInfo = {
-                            ..._thirdPartyInfo,
-                            'position': result['position'],
-                          };
-                        });
-                      }
-                    },
-                  ),
-                ],
+                  if (result != null) {
+                    setState(() {
+                      _thirdPartyInfo = {
+                        ..._thirdPartyInfo,
+                        'position': result.position,
+                        'libelle': result.libelle,
+                        'addressId': result.id,
+                      };
+                    });
+                    final deliveryFee = await _apiService.getDeliveryFee(
+                        result.position ?? "",
+                        Provider.of<CartProvider>(context, listen: false)
+                                .currentRestaurant
+                                ?.localisation ??
+                            "");
+                    setState(() {
+                      _deliveryFee =
+                          deliveryFee["fraisLivraison"]["price"].toString();
+                    });
+                    print(_deliveryFee);
+                  }
+                },
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        _thirdPartyInfo['position'] == null
+                            ? 'Ajoutez des informations sur la destination'
+                            : "${_thirdPartyInfo['libelle']} - ${_thirdPartyInfo['position']}",
+                        style: AppTextStyles.body(),
+                      ),
+                    ),
+                    _buildQuantityButton(
+                      TablerIcons.plus,
+                      AppColors.primaryRed,
+                      gradient: AppColors.linearGradient,
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 5),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: _buildPhoneNumberSection(),
-              ),
+              if (_thirdPartyInfo['recipientPhone'] != null)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 5),
+                    _buildPhoneNumberSection(),
+                  ],
+                ),
             ],
           ),
         ),
@@ -270,7 +510,7 @@ class _CaisseScreenState extends State<CaisseScreen>
             const Icon(TablerIcons.phone, size: 20),
             const SizedBox(width: 5),
             Text(
-              "+225 05 05 06 88 99",
+              _thirdPartyInfo['recipientPhone'] ?? '',
               style: AppTextStyles.body(),
             ),
             const SizedBox(width: 5),
@@ -283,7 +523,7 @@ class _CaisseScreenState extends State<CaisseScreen>
               ),
               child: const Center(
                 child: Icon(
-                  TablerIcons.edit,
+                  TablerIcons.address_book,
                   color: AppColors.white,
                   size: 15,
                 ),
@@ -496,6 +736,7 @@ class _CaisseScreenState extends State<CaisseScreen>
           IconButton(
             onPressed: onPlus,
             icon: const Icon(Icons.add, size: 20),
+            padding: EdgeInsets.zero,
           ),
           Text(
             value,
@@ -504,6 +745,7 @@ class _CaisseScreenState extends State<CaisseScreen>
           IconButton(
             onPressed: onMinus,
             icon: const Icon(Icons.remove, size: 20),
+            padding: EdgeInsets.zero,
           ),
         ],
       ),
@@ -541,7 +783,7 @@ class _CaisseScreenState extends State<CaisseScreen>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   GradientText(
-                    'Envoi à Mr ${_thirdPartyInfo!['name']}',
+                    'Envoi à ${_thirdPartyInfo['name']}',
                     style:
                         AppTextStyles.body(size: "text5", fontWeight: "bold"),
                   ),
@@ -558,7 +800,8 @@ class _CaisseScreenState extends State<CaisseScreen>
               onPressed: () {
                 setState(() {
                   _thirdPartyInfo = {
-                    'position': _thirdPartyInfo!['position']!,
+                    'position': _thirdPartyInfo['position'],
+                    'libelle': _thirdPartyInfo['libelle'],
                     'name': null,
                     'phone': null,
                   };
@@ -573,13 +816,14 @@ class _CaisseScreenState extends State<CaisseScreen>
         onTap: () async {
           final result = await Navigator.pushNamed(
                   context, AppRoutes.thirdpartyinformationsscreen)
-              as Map<String, String>?;
+              as RecipientModel?;
           if (result != null) {
             setState(() {
               _thirdPartyInfo = {
-                ...?_thirdPartyInfo,
-                'name': result['name']!,
-                'phone': result['phone']!,
+                ..._thirdPartyInfo,
+                'name': result.name,
+                'recipientPhone': result.phoneNumber,
+                'recipientId': result.id,
               };
             });
           }
@@ -618,76 +862,6 @@ class _CaisseScreenState extends State<CaisseScreen>
     }
   }
 
-  // Mise à jour de la méthode _buildOrderItem
-  Widget _buildOrderItem(
-      String name, String imagePath, int price, int quantity, int index) {
-    return SizedBox(
-      height: 80,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(15),
-            child: Image.asset(
-              imagePath,
-              width: 80,
-              height: 80,
-              fit: BoxFit.cover,
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name,
-                  style: AppTextStyles.body(size: "text4"),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Container(
-                      height: 32,
-                      width: 100,
-                      padding: const EdgeInsets.symmetric(horizontal: 10),
-                      decoration: BoxDecoration(
-                        color: AppColors.lightGrey.withOpacity(0.3),
-                        borderRadius: BorderRadius.circular(15),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          _buildQuantityButton(
-                            TablerIcons.minus,
-                            AppColors.lightGrey,
-                            onPressed: () => _updateQuantity(index, -1),
-                          ),
-                          Text('$quantity'),
-                          _buildQuantityButton(
-                            TablerIcons.plus,
-                            AppColors.primaryRed,
-                            gradient: AppColors.linearGradient,
-                            onPressed: () => _updateQuantity(index, 1),
-                          ),
-                        ],
-                      ),
-                    ),
-                    GradientText(
-                      '${price.toString()} F CFA',
-                      style: AppTextStyles.body(size: "text4"),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   // Mise à jour de la méthode _buildQuantityButton
   Widget _buildQuantityButton(IconData icon, Color color,
       {Gradient? gradient, VoidCallback? onPressed}) {
@@ -702,56 +876,6 @@ class _CaisseScreenState extends State<CaisseScreen>
           color: color,
         ),
         child: Icon(icon, size: 15, color: AppColors.white),
-      ),
-    );
-  }
-
-  // Nouvelle méthode pour mettre à jour la quantité
-  void _updateQuantity(int index, int change) {
-    setState(() {
-      orderItems[index]['quantity'] =
-          (orderItems[index]['quantity'] + change).clamp(0, 99);
-      if (orderItems[index]['quantity'] == 0) {
-        orderItems.removeAt(index);
-      }
-    });
-  }
-
-  // Mise à jour de la méthode _buildOrderSummary
-  Widget _buildOrderSummary() {
-    int total = 0;
-    for (var item in orderItems) {
-      total += ((item['price'] as int) * (item['quantity'] as int));
-    }
-
-    return Column(
-      children: [
-        for (var item in orderItems)
-          _buildSummaryRow('${item['name']} (${item['quantity']})',
-              '${(item['price'] * item['quantity'])} F CFA'),
-        _buildSummaryRow('Frais de services', '1 500 F CFA'),
-        _buildSummaryRow('Livraison', '1 000 F CFA'),
-        const Divider(height: 32, color: AppColors.lightGrey),
-        _buildSummaryRow('Total', '${(total + 2500)} F CFA', isTotal: true),
-      ],
-    );
-  }
-
-  Widget _buildSummaryRow(String label, String amount, {bool isTotal = false}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          isTotal
-              ? GradientText(label,
-                  style: AppTextStyles.body(fontWeight: "bold", size: "text4"))
-              : Text(label, style: AppTextStyles.body()),
-          isTotal
-              ? GradientText(amount,
-                  style: AppTextStyles.body(fontWeight: "bold", size: "text4"))
-              : Text(amount, style: AppTextStyles.body()),
-        ],
       ),
     );
   }
@@ -777,8 +901,8 @@ class _CaisseScreenState extends State<CaisseScreen>
             width: double.infinity,
             child: TabBar(
               controller: _paymentTabController,
-              tabAlignment: TabAlignment.fill, // Changé de center à fill
-              isScrollable: false, // Changé de true à false
+              tabAlignment: TabAlignment.fill,
+              isScrollable: false,
               dividerHeight: 0,
               indicatorSize: TabBarIndicatorSize.tab,
               labelStyle: AppTextStyles.body(color: AppColors.white),
@@ -787,37 +911,52 @@ class _CaisseScreenState extends State<CaisseScreen>
                 gradient: AppColors.linearGradient,
                 borderRadius: BorderRadius.circular(10),
               ),
+              onTap: (index) {
+                setState(() {
+                  _selectedPayMethod = index == 0 ? 'PAY_ESPECE' : 'PAY_ONLINE';
+                });
+              },
               tabs: const [
                 SizedBox(
                   height: 40,
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center, // Ajouté
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(TablerIcons.cash, color: AppColors.lightGrey),
                       SizedBox(width: 10),
-                      Tab(
-                        child: Text(
-                          'En espèces',
-                        ),
-                      ),
+                      Tab(child: Text('En espèces')),
                     ],
                   ),
                 ),
                 SizedBox(
                   height: 40,
                   child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center, // Ajouté
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Tab(
-                        child: Text(
-                          'Payer en ligne',
-                        ),
-                      ),
+                      Tab(child: Text('Payer en ligne')),
                     ],
                   ),
                 ),
               ],
               padding: EdgeInsets.zero,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSummaryRow(String label, String value, {bool isTotal = false}) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: AppTextStyles.body()),
+          Text(
+            value,
+            style: AppTextStyles.body(
+              fontWeight: isTotal ? "bold" : "regular",
             ),
           ),
         ],
